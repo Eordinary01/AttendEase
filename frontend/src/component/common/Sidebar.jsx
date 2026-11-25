@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { GraduationCap, Link2, LogOut, X, Check } from 'lucide-react';
+import { GraduationCap, Link2, LogOut, X, Check, Search } from 'lucide-react';
 import NavGroup from './NavGroup';
 import NavItem from './NavItem';
 import api from '../../utils/api';
@@ -37,6 +37,7 @@ export const Sidebar = ({
 }) => {
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
+  const [navFilter, setNavFilter] = useState('');
 
   useEffect(() => {
     if (mobileOpen && onMobileClose) onMobileClose();
@@ -122,18 +123,54 @@ export const Sidebar = ({
           </div>
         )}
 
+        {/* Sidebar Quick-Filter (when expanded) */}
+        {!isIconOnly && (
+          <div className="px-3 pt-2.5">
+            <div className="relative flex items-center">
+              <Search className="w-3.5 h-3.5 text-ink-faint absolute left-2.5 pointer-events-none" />
+              <input
+                type="text"
+                value={navFilter}
+                onChange={(e) => setNavFilter(e.target.value)}
+                placeholder="Filter modules..."
+                aria-label="Filter navigation modules"
+                className="w-full pl-8 pr-7 py-1.5 text-xs bg-surface-subtle/80 border border-line rounded-lg text-ink placeholder-ink-faint outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-colors"
+              />
+              {navFilter && (
+                <button
+                  type="button"
+                  onClick={() => setNavFilter('')}
+                  aria-label="Clear navigation filter"
+                  className="absolute right-2 p-0.5 text-ink-faint hover:text-ink rounded cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Scrollable Navigation Groups */}
         <nav
           aria-label="Sidebar Navigation"
           className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 space-y-3 scrollbar-thin scrollbar-thumb-line"
         >
           {groups.map((section) => {
+            const q = navFilter.trim().toLowerCase();
             const filteredItems = (section.items || []).filter((item) => {
-              if (!item.permission) return true;
-              if (Array.isArray(item.permission)) {
-                return item.permission.some((p) => can(p));
+              if (item.permission) {
+                const hasPerm = Array.isArray(item.permission)
+                  ? item.permission.some((p) => can(p))
+                  : can(item.permission);
+                if (!hasPerm) return false;
               }
-              return can(item.permission);
+              if (!q) return true;
+              const matchesLabel = item.label?.toLowerCase().includes(q);
+              const matchesGroup = section.group?.toLowerCase().includes(q);
+              const matchesKeywords =
+                Array.isArray(item.keywords) &&
+                item.keywords.some((k) => k.toLowerCase().includes(q));
+              return matchesLabel || matchesGroup || matchesKeywords;
             });
             if (filteredItems.length === 0) return null;
 
@@ -142,7 +179,7 @@ export const Sidebar = ({
                 key={section.group}
                 title={section.group}
                 collapsed={isIconOnly}
-                isGroupCollapsed={isGroupCollapsed ? isGroupCollapsed(section.group) : false}
+                isGroupCollapsed={q ? false : isGroupCollapsed ? isGroupCollapsed(section.group) : false}
                 onToggle={() => onToggleGroup && onToggleGroup(section.group)}
               >
                 {filteredItems.map((item) => {

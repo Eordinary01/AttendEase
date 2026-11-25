@@ -267,13 +267,13 @@ const PricingModal = ({
         />
 
         {/* Modal Panel */}
-        <div className="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle max-w-6xl w-full relative">
+        <div className="inline-block align-bottom bg-surface rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle max-w-6xl w-full relative">
           {/* Institutional Roofline Strip */}
           <div className="h-[2.5px] w-full bg-gradient-to-r from-primary via-primary-light to-secondary shrink-0" />
 
           {/* Header */}
           <div
-            className="px-6 py-5 border-b border-gray-100 flex items-start justify-between"
+            className="px-6 py-5 border-b border-line flex items-start justify-between"
             style={{
               background: `linear-gradient(135deg, ${themeColors.primary}10, ${themeColors.secondary}10)`,
             }}
@@ -284,11 +284,11 @@ const PricingModal = ({
                   className="w-5 h-5"
                   style={{ color: themeColors.primary }}
                 />
-                <h3 className="text-xl font-bold text-gray-900">
+                <h3 className="text-xl font-bold text-ink">
                   {context ? "Upgrade Your Plan" : "Choose Your Plan"}
                 </h3>
               </div>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-ink-soft">
                 {context
                   ? "You've hit a limit on your current plan. Upgrade to continue."
                   : "Pick the plan that's right for your institution."}
@@ -298,7 +298,7 @@ const PricingModal = ({
               onClick={onClose}
               className="p-2 hover:bg-white/60 rounded-full transition flex-shrink-0"
             >
-              <X className="w-5 h-5 text-gray-500" />
+              <X className="w-5 h-5 text-ink-soft" />
             </button>
           </div>
 
@@ -339,12 +339,12 @@ const PricingModal = ({
             {/* Billing cycle toggle */}
             {!loading && !error && !successMessage && plans.length > 0 && (
               <div className="flex justify-center mb-6">
-                <div className="inline-flex bg-gray-100 rounded-full p-1">
+                <div className="inline-flex bg-surface-subtle rounded-full p-1">
                   <button
                     onClick={() => setBillingCycle("monthly")}
                     className={`px-5 py-2 rounded-full text-sm font-medium transition ${billingCycle === "monthly"
-                        ? "bg-white text-gray-900 shadow-sm"
-                        : "text-gray-500 hover:text-gray-700"
+                        ? "bg-surface text-ink shadow-sm"
+                        : "text-ink-soft hover:text-ink-muted"
                       }`}
                   >
                     Monthly
@@ -352,8 +352,8 @@ const PricingModal = ({
                   <button
                     onClick={() => setBillingCycle("yearly")}
                     className={`px-5 py-2 rounded-full text-sm font-medium transition flex items-center gap-1.5 ${billingCycle === "yearly"
-                        ? "bg-white text-gray-900 shadow-sm"
-                        : "text-gray-500 hover:text-gray-700"
+                        ? "bg-surface text-ink shadow-sm"
+                        : "text-ink-soft hover:text-ink-muted"
                       }`}
                   >
                     Yearly
@@ -376,7 +376,7 @@ const PricingModal = ({
                 <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center mb-4">
                   <AlertCircle className="w-7 h-7 text-red-500" />
                 </div>
-                <p className="text-gray-700 font-medium mb-1">
+                <p className="text-ink-muted font-medium mb-1">
                   Couldn't load plans
                 </p>
                 <button
@@ -432,14 +432,14 @@ const PricingModal = ({
             {!loading && !error && !successMessage && plans.length === 0 && (
               <div className="text-center py-16">
                 <TrendingUp className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                <p className="text-gray-500">No plans are available right now.</p>
+                <p className="text-ink-soft">No plans are available right now.</p>
               </div>
             )}
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between flex-wrap gap-2">
-            <p className="text-xs text-gray-500">
+          <div className="px-6 py-4 bg-surface-subtle border-t border-line flex items-center justify-between flex-wrap gap-2">
+            <p className="text-xs text-ink-soft">
               {effectivePlanCode
                 ? `Your current plan: ${effectivePlanCode.charAt(0).toUpperCase() + effectivePlanCode.slice(1)}`
                 : "Prices shown in INR. Taxes may apply."}
@@ -467,7 +467,7 @@ const PricingModal = ({
               )}
               <button
                 onClick={onClose}
-                className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition"
+                className="px-4 py-2 text-sm text-ink-muted hover:text-ink hover:bg-surface-subtle rounded-lg transition"
               >
                 Maybe later
               </button>
@@ -515,7 +515,7 @@ const PlanCard = ({
     <div
       className={`relative rounded-2xl border-2 p-5 flex flex-col transition-all ${highlight
           ? "border-transparent shadow-lg"
-          : "border-gray-200 hover:border-gray-300 hover:shadow-md"
+          : "border-line hover:border-line-strong hover:shadow-md"
         }`}
       style={
         highlight
@@ -550,9 +550,9 @@ const PlanCard = ({
 
       {/* Plan name + description */}
       <div className="mt-2">
-        <h4 className="text-lg font-bold text-gray-900">{plan.name}</h4>
+        <h4 className="text-lg font-bold text-ink">{plan.name}</h4>
         {plan.description && (
-          <p className="text-xs text-gray-500 mt-1 min-h-[2rem]">
+          <p className="text-xs text-ink-soft mt-1 min-h-[2rem]">
             {plan.description}
           </p>
         )}
@@ -561,24 +561,24 @@ const PlanCard = ({
       {/* Price */}
       <div className="mt-4 mb-4">
         <div className="flex items-baseline gap-1">
-          <span className="text-3xl font-bold text-gray-900">
+          <span className="text-3xl font-bold text-ink">
             {price === 0 ? "Free" : formatPrice(price, plan.pricing?.currency || 'INR')}
           </span>
           {price !== 0 && (
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-ink-soft">
               /{billingCycle === "yearly" ? "year" : "month"}
             </span>
           )}
         </div>
         {billingCycle === "yearly" && price !== 0 && (
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-xs text-ink-soft mt-1">
             ≈ {formatPrice(Math.round(price / 12), plan.pricing?.currency || 'INR')}/mo billed yearly
           </p>
         )}
       </div>
 
       {/* Limits */}
-      <div className="space-y-2 mb-4 pb-4 border-b border-gray-100">
+      <div className="space-y-2 mb-4 pb-4 border-b border-line">
         <PlanLimitRow
           icon={<GraduationCap className="w-3.5 h-3.5" />}
           label="Students"
@@ -612,7 +612,7 @@ const PlanCard = ({
             .filter(([, enabled]) => enabled === true)
             .slice(0, 6)
             .map(([key]) => (
-              <div key={key} className="flex items-center gap-2 text-xs text-gray-600">
+              <div key={key} className="flex items-center gap-2 text-xs text-ink-muted">
                 <Check className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />
                 <span className="capitalize">
                   {key.replace(/_/g, " ")}
@@ -626,7 +626,7 @@ const PlanCard = ({
         onClick={onSelect}
         disabled={isCurrent || upgradingAny}
         className={`w-full py-2.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 ${isCurrent
-            ? "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200"
+            ? "bg-surface-subtle text-ink-soft cursor-not-allowed border border-line"
             : isDowngrade
               ? "bg-rose-50/80 text-rose-800 border border-rose-200 hover:bg-rose-100 active:scale-[0.98]"
               : "text-white hover:opacity-90 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
@@ -657,11 +657,11 @@ const PlanCard = ({
 
 const PlanLimitRow = ({ icon, label, value }) => (
   <div className="flex items-center justify-between text-xs">
-    <span className="flex items-center gap-1.5 text-gray-500">
-      <span className="text-gray-400">{icon}</span>
+    <span className="flex items-center gap-1.5 text-ink-soft">
+      <span className="text-ink-soft">{icon}</span>
       {label}
     </span>
-    <span className="font-semibold text-gray-700">{value}</span>
+    <span className="font-semibold text-ink-muted">{value}</span>
   </div>
 );
 

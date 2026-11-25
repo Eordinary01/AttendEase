@@ -101,15 +101,15 @@ export const MaintenanceMode = () => {
           {title}
         </h1>
 
-        <p className="text-slate-400 text-sm leading-relaxed max-w-md mb-8 font-normal">
+        <p className="text-ink-soft text-sm leading-relaxed max-w-md mb-8 font-normal">
           {message}
         </p>
 
         {/* Minimal Digital Countdown Timer */}
         {maintenanceData?.endAt && countdown.totalSeconds > 0 && (
           <div className="mb-8 p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 w-full">
-            <div className="flex items-center justify-center gap-2 text-[11px] font-mono text-slate-400 uppercase tracking-wider mb-3">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
+            <div className="flex items-center justify-center gap-2 text-[11px] font-mono text-ink-soft uppercase tracking-wider mb-3">
+              <Clock className="w-3.5 h-3.5 text-ink-soft" />
               <span>Estimated Time Remaining</span>
             </div>
 
@@ -118,23 +118,23 @@ export const MaintenanceMode = () => {
                 <span className="text-2xl sm:text-3xl font-bold text-white font-mono tabular-nums">
                   {String(countdown.hours).padStart(2, '0')}
                 </span>
-                <p className="text-[10px] text-slate-400 uppercase font-mono mt-1">Hours</p>
+                <p className="text-[10px] text-ink-soft uppercase font-mono mt-1">Hours</p>
               </div>
               <div className="bg-slate-950/80 rounded-xl py-3 border border-slate-800/60">
                 <span className="text-2xl sm:text-3xl font-bold text-white font-mono tabular-nums">
                   {String(countdown.minutes).padStart(2, '0')}
                 </span>
-                <p className="text-[10px] text-slate-400 uppercase font-mono mt-1">Minutes</p>
+                <p className="text-[10px] text-ink-soft uppercase font-mono mt-1">Minutes</p>
               </div>
               <div className="bg-slate-950/80 rounded-xl py-3 border border-slate-800/60">
                 <span className="text-2xl sm:text-3xl font-bold text-amber-300 font-mono tabular-nums">
                   {String(countdown.seconds).padStart(2, '0')}
                 </span>
-                <p className="text-[10px] text-slate-400 uppercase font-mono mt-1">Seconds</p>
+                <p className="text-[10px] text-ink-soft uppercase font-mono mt-1">Seconds</p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-400 mt-3 font-mono">
+            <p className="text-xs text-ink-soft mt-3 font-mono">
               Expected restoration:{' '}
               <span className="text-slate-200 font-medium">
                 {new Date(maintenanceData.endAt).toLocaleTimeString([], {
@@ -164,7 +164,7 @@ export const MaintenanceMode = () => {
             className="px-4 py-2.5 rounded-xl bg-slate-900/60 hover:bg-slate-900 border border-slate-800 text-slate-300 hover:text-white font-medium text-xs sm:text-sm flex items-center gap-1.5 transition-colors"
           >
             <span>Live Status Page</span>
-            <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+            <ExternalLink className="w-3.5 h-3.5 text-ink-soft" />
           </a>
         </div>
 
@@ -172,7 +172,7 @@ export const MaintenanceMode = () => {
         <div className="mt-8">
           <button
             onClick={() => setShowBypassModal(true)}
-            className="text-xs text-slate-400 hover:text-slate-200 underline underline-offset-4 transition-colors inline-flex items-center gap-1.5"
+            className="text-xs text-ink-soft hover:text-slate-200 underline underline-offset-4 transition-colors inline-flex items-center gap-1.5"
           >
             <KeyRound className="w-3.5 h-3.5" />
             <span>Authorized staff bypass</span>
@@ -180,7 +180,7 @@ export const MaintenanceMode = () => {
         </div>
 
         {/* Security & Data Integrity Note */}
-        <div className="mt-10 flex items-center gap-2 text-xs text-slate-400">
+        <div className="mt-10 flex items-center gap-2 text-xs text-ink-soft">
           <ShieldCheck className="w-4 h-4 text-emerald-400" />
           <span>Encrypted data partitions remain protected. Zero data loss.</span>
         </div>
@@ -192,7 +192,7 @@ export const MaintenanceMode = () => {
           <div className="bg-[#10141D] border border-slate-800 rounded-2xl p-6 w-full max-w-md shadow-2xl relative">
             <button
               onClick={() => setShowBypassModal(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg"
+              className="absolute top-4 right-4 text-ink-soft hover:text-white p-1 rounded-lg"
             >
               <X className="w-4 h-4" />
             </button>
@@ -201,7 +201,7 @@ export const MaintenanceMode = () => {
               <KeyRound className="w-5 h-5 text-amber-400" />
               <h3 className="text-base font-semibold text-white">Administrative Bypass</h3>
             </div>
-            <p className="text-xs text-slate-400 mb-4 leading-relaxed">
+            <p className="text-xs text-ink-soft mb-4 leading-relaxed">
               Authorized personnel may enter their assigned maintenance bypass key to access the
               platform during downtime.
             </p>
@@ -216,7 +216,7 @@ export const MaintenanceMode = () => {
                     setBypassInput(e.target.value);
                     setBypassError('');
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 font-mono outline-none focus:border-slate-600 transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-ink-faint font-mono outline-none focus:border-slate-600 transition-colors"
                 />
                 {bypassError && <p className="text-xs text-rose-400 mt-1">{bypassError}</p>}
               </div>
@@ -225,13 +225,13 @@ export const MaintenanceMode = () => {
                 <button
                   type="button"
                   onClick={() => setShowBypassModal(false)}
-                  className="px-3.5 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                  className="px-3.5 py-2 rounded-xl text-xs text-ink-soft hover:text-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-white hover:bg-slate-200 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition-colors"
+                  className="px-4 py-2 rounded-xl bg-surface hover:bg-surface-container text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition-colors"
                 >
                   <span>Authorize Access</span>
                   <ArrowRight className="w-3.5 h-3.5" />

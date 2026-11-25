@@ -350,21 +350,21 @@ const UploadEnrollments = () => {
   };
 
   return (
-    <div className="max-w-4xl space-y-6 font-sans antialiased text-slate-800">
+    <div className="max-w-4xl space-y-6 font-sans antialiased text-ink">
       {/* 1. Header Strip */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
             Bulk Student Enrollment Intake
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-ink-soft mt-1">
             Batch intake and roster provisioning for {tenantInfo?.name || "your institution"}
           </p>
         </div>
 
         <button
           onClick={downloadSample}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold shadow-xs transition-all self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-surface hover:bg-surface-subtle text-ink-muted border border-line rounded-xl text-xs font-semibold shadow-xs transition-all self-start sm:self-auto"
         >
           <Download className="w-3.5 h-3.5 text-primary" />
           <span>Download Sample CSV</span>
@@ -374,15 +374,15 @@ const UploadEnrollments = () => {
       {activeTab === "csv" && (
         <>
           {/* 2. Schema Specification Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+      <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-4">
+        <div className="flex items-center justify-between border-b border-line pb-3">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-primary-soft border border-primary/20 flex items-center justify-center text-primary">
               <FileText className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900">CSV Header Specification</h3>
-              <p className="text-xs text-slate-500">Ensure column headers match exactly to enable automated schema parsing</p>
+              <h3 className="text-sm font-bold text-ink">CSV Header Specification</h3>
+              <p className="text-xs text-ink-soft">Ensure column headers match exactly to enable automated schema parsing</p>
             </div>
           </div>
           <span className="text-[11px] font-mono font-bold text-primary-dark bg-primary-soft px-2.5 py-0.5 rounded border border-primary/20">
@@ -392,7 +392,7 @@ const UploadEnrollments = () => {
 
         <div className="space-y-3 text-xs">
           <div>
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5 font-mono">
+            <span className="text-[11px] font-bold text-ink-soft uppercase tracking-wider block mb-1.5 font-mono">
               Mandatory Fields:
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -408,14 +408,14 @@ const UploadEnrollments = () => {
           </div>
 
           <div>
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5 font-mono">
+            <span className="text-[11px] font-bold text-ink-soft uppercase tracking-wider block mb-1.5 font-mono">
               Optional Metadata Fields:
             </span>
             <div className="flex flex-wrap gap-1.5">
               {optionalColumns.map((col) => (
                 <span
                   key={col}
-                  className="font-mono text-xs font-medium px-2 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200"
+                  className="font-mono text-xs font-medium px-2 py-1 rounded-lg bg-surface-subtle text-ink-muted border border-line"
                 >
                   {col}
                 </span>
@@ -426,7 +426,7 @@ const UploadEnrollments = () => {
       </div>
 
       {/* 3. Drag & Drop Upload Zone */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+      <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-4">
         <form onSubmit={handleUpload} className="space-y-4">
           <div
             onDragEnter={handleDrag}
@@ -439,7 +439,7 @@ const UploadEnrollments = () => {
                 ? "border-primary bg-primary-soft/40 scale-[1.01]"
                 : file
                 ? "border-emerald-500 bg-emerald-50/20"
-                : "border-slate-300 hover:border-primary/40 hover:bg-slate-50/60"
+                : "border-line-strong hover:border-primary/40 hover:bg-surface-subtle"
             }`}
           >
             <input
@@ -461,17 +461,17 @@ const UploadEnrollments = () => {
 
               {file ? (
                 <div>
-                  <p className="text-sm font-bold text-slate-900">{file.name}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-sm font-bold text-ink">{file.name}</p>
+                  <p className="text-xs text-ink-soft mt-0.5">
                     {(file.size / 1024).toFixed(1)} KB • Ready for intake processing
                   </p>
                 </div>
               ) : (
                 <div>
-                  <p className="text-sm font-bold text-slate-900">
+                  <p className="text-sm font-bold text-ink">
                     Click to select CSV roster, or drag and drop file here
                   </p>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-ink-soft mt-0.5">
                     Standard comma-separated format up to 5MB
                   </p>
                 </div>
@@ -483,10 +483,10 @@ const UploadEnrollments = () => {
           {loading && uploadProgress > 0 && (
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs font-mono">
-                <span className="text-slate-600 font-semibold">Streaming Records...</span>
+                <span className="text-ink-muted font-semibold">Streaming Records...</span>
                 <span className="font-bold text-primary">{uploadProgress}%</span>
               </div>
-              <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+              <div className="w-full bg-surface-subtle rounded-full h-2 overflow-hidden">
                 <div
                   className="bg-primary h-full rounded-full transition-all duration-300"
                   style={{ width: `${uploadProgress}%` }}
@@ -505,7 +505,7 @@ const UploadEnrollments = () => {
                   setFile(null);
                   if (fileInputRef.current) fileInputRef.current.value = "";
                 }}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition"
+                className="px-4 py-2 bg-surface-subtle hover:bg-surface-container text-ink-muted rounded-xl text-xs font-semibold transition"
               >
                 Clear Selection
               </button>
@@ -557,15 +557,15 @@ const UploadEnrollments = () => {
 
       {/* 5. Summary KPI Breakdown */}
       {uploadSummary && (
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 space-y-4">
-          <h3 className="text-base font-bold text-slate-900">Intake Audit Summary</h3>
+        <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-4">
+          <h3 className="text-base font-bold text-ink">Intake Audit Summary</h3>
 
           <div className="grid grid-cols-3 gap-3">
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block font-mono">
+            <div className="p-4 rounded-xl bg-surface-subtle border border-line">
+              <span className="text-[11px] font-bold text-ink-soft uppercase tracking-wider block font-mono">
                 Total Rows
               </span>
-              <span className="text-2xl font-black text-slate-900 font-sans mt-1 block">
+              <span className="text-2xl font-black text-ink font-sans mt-1 block">
                 {uploadSummary.total}
               </span>
             </div>
@@ -592,8 +592,8 @@ const UploadEnrollments = () => {
           {/* Errors list if any */}
           {uploadSummary.errors?.length > 0 && (
             <div className="space-y-2 pt-2">
-              <span className="text-xs font-bold text-slate-700 block">Row-Level Ingestion Warnings:</span>
-              <div className="max-h-48 overflow-y-auto space-y-1.5 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs font-mono">
+              <span className="text-xs font-bold text-ink-muted block">Row-Level Ingestion Warnings:</span>
+              <div className="max-h-48 overflow-y-auto space-y-1.5 p-3 bg-surface-subtle rounded-xl border border-line text-xs font-mono">
                 {uploadSummary.errors.map((err, idx) => (
                   <div key={idx} className="text-rose-600 flex items-start gap-1.5">
                     <span>•</span>
@@ -613,15 +613,15 @@ const UploadEnrollments = () => {
       {activeTab === "admissions" && (
         <div className="space-y-6">
           {/* Batch Selector Card */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-primary-soft border border-primary/20 flex items-center justify-center text-primary">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Direct Admissions Ingestion Pipeline</h3>
-                  <p className="text-xs text-slate-500">
+                  <h3 className="text-sm font-bold text-ink">Direct Admissions Ingestion Pipeline</h3>
+                  <p className="text-xs text-ink-soft">
                     Ingest verified applicant merit lists without Excel export or manual manipulation
                   </p>
                 </div>
@@ -632,23 +632,23 @@ const UploadEnrollments = () => {
             </div>
 
             {stagingBatches.length === 0 ? (
-              <div className="py-8 text-center text-slate-500 space-y-2">
+              <div className="py-8 text-center text-ink-soft space-y-2">
                 <Layers className="w-8 h-8 mx-auto text-slate-300" />
-                <p className="text-sm font-semibold text-slate-800">No Staged Admissions Batches Waiting</p>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">
+                <p className="text-sm font-semibold text-ink">No Staged Admissions Batches Waiting</p>
+                <p className="text-xs text-ink-soft max-w-md mx-auto">
                   When the Admissions committee approves a merit list and clicks <em>"Stage Batch for Enrollment"</em> in Admissions Intake, the batch appears here automatically for Registrar section allocation.
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1.5 uppercase font-mono tracking-wider">
+                  <label className="text-xs font-bold text-ink-muted block mb-1.5 uppercase font-mono tracking-wider">
                     Select Staged Admissions Batch:
                   </label>
                   <select
                     value={selectedBatchId}
                     onChange={(e) => handleSelectBatch(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-primary transition font-medium"
+                    className="w-full px-3.5 py-2.5 text-sm bg-surface-subtle border border-line rounded-xl text-ink focus:outline-none focus:border-primary transition font-medium"
                   >
                     <option value="">-- Choose a staged intake batch to review and allocate --</option>
                     {stagingBatches.map((b) => (
@@ -664,7 +664,7 @@ const UploadEnrollments = () => {
 
           {/* Staged Batch Details & Section Allocation */}
           {batchLoading && (
-            <div className="p-8 bg-white rounded-2xl border border-slate-200 text-center text-slate-500 flex items-center justify-center gap-2">
+            <div className="p-8 bg-surface rounded-2xl border border-line text-center text-ink-soft flex items-center justify-center gap-2">
               <Loader2 className="w-5 h-5 animate-spin text-primary" />
               <span className="text-sm font-medium">Loading batch applicants and live section capacities...</span>
             </div>
@@ -673,26 +673,26 @@ const UploadEnrollments = () => {
           {selectedBatch && !batchLoading && !enrollResult && (
             <div className="space-y-6">
               {/* Batch Metadata & Allocation Strategy */}
-              <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-4">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-xs font-bold text-primary bg-primary-soft px-2.5 py-0.5 rounded border border-primary/20">
                         {selectedBatch.batchNumber}
                       </span>
-                      <h4 className="text-base font-bold text-slate-900">{selectedBatch.title}</h4>
+                      <h4 className="text-base font-bold text-ink">{selectedBatch.title}</h4>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-xs text-ink-soft mt-1">
                       Program: <strong>{selectedBatch.courseId?.name || "All Degree Programs"}</strong> • Sem {selectedBatch.semester} • Term {selectedBatch.academicYear} • Staged by {selectedBatch.stagedBy?.name || "Admissions"}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-600">Allocation Strategy:</span>
+                    <span className="text-xs font-bold text-ink-muted">Allocation Strategy:</span>
                     <select
                       value={allocationStrategy}
                       onChange={(e) => handleStrategyChange(e.target.value)}
-                      className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-800 focus:outline-none focus:border-primary"
+                      className="px-3 py-1.5 text-xs bg-surface-subtle border border-line rounded-lg font-semibold text-ink focus:outline-none focus:border-primary"
                     >
                       <option value="waterfill">Water-Fill (Fill Section A, then B)</option>
                       <option value="balanced">Balanced (Even Distribution)</option>
@@ -703,7 +703,7 @@ const UploadEnrollments = () => {
 
                 {/* Section Seat Occupancy Preview */}
                 <div>
-                  <span className="text-xs font-bold text-slate-700 block mb-2 uppercase font-mono tracking-wider">
+                  <span className="text-xs font-bold text-ink-muted block mb-2 uppercase font-mono tracking-wider">
                     Target Section Capacity Meters:
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -721,16 +721,16 @@ const UploadEnrollments = () => {
                           className={`p-3.5 rounded-xl border transition ${
                             isOver
                               ? "bg-rose-50/50 border-rose-300"
-                              : "bg-slate-50 border-slate-200"
+                              : "bg-surface-subtle border-line"
                           }`}
                         >
                           <div className="flex items-center justify-between text-xs font-bold mb-1">
-                            <span className="font-mono text-slate-900">Section {sec.name}</span>
-                            <span className={isOver ? "text-rose-600" : "text-slate-600"}>
+                            <span className="font-mono text-ink">Section {sec.name}</span>
+                            <span className={isOver ? "text-rose-600" : "text-ink-muted"}>
                               {totalAfterEnroll} / {capacity} Seats
                             </span>
                           </div>
-                          <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden mb-1.5">
+                          <div className="w-full bg-surface-container rounded-full h-2 overflow-hidden mb-1.5">
                             <div
                               className={`h-2 rounded-full transition-all ${
                                 isOver ? "bg-rose-500" : pct >= 80 ? "bg-amber-500" : "bg-emerald-500"
@@ -738,7 +738,7 @@ const UploadEnrollments = () => {
                               style={{ width: `${pct}%` }}
                             />
                           </div>
-                          <div className="flex justify-between text-[11px] text-slate-500">
+                          <div className="flex justify-between text-[11px] text-ink-soft">
                             <span>+{stagedForSec} new from batch</span>
                             <span>{Math.max(0, capacity - totalAfterEnroll)} left</span>
                           </div>
@@ -750,22 +750,22 @@ const UploadEnrollments = () => {
               </div>
 
                 {/* Applicants Manifest Table */}
-                <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-                <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+                <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
+                <div className="p-4 border-b border-line flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Users className="w-4 h-4 text-primary" />
-                    <span className="text-sm font-bold text-slate-900">
+                    <span className="text-sm font-bold text-ink">
                       Applicants Manifest ({selectedBatch.applicants?.length || 0})
                     </span>
                   </div>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-ink-soft">
                     Dual email provisioning active: Institutional address + Personal activation delivery
                   </span>
                 </div>
 
                 <div className="overflow-x-auto max-h-80 overflow-y-auto">
                   <table className="w-full text-left border-collapse text-xs">
-                    <thead className="bg-slate-50 border-b border-slate-200 font-mono uppercase text-slate-500 sticky top-0">
+                    <thead className="bg-surface-subtle border-b border-line font-mono uppercase text-ink-soft sticky top-0">
                       <tr>
                         <th className="py-2.5 px-3">App #</th>
                         <th className="py-2.5 px-3">Student Name</th>
@@ -775,29 +775,29 @@ const UploadEnrollments = () => {
                         <th className="py-2.5 px-3">Assigned Section</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-line">
                       {selectedBatch.applicants?.map((app) => (
-                        <tr key={app.applicantId} className="hover:bg-slate-50/60 transition">
+                        <tr key={app.applicantId} className="hover:bg-surface-subtle transition">
                           <td className="py-2.5 px-3 font-mono font-bold text-primary">
                             {app.applicationNumber}
                           </td>
-                          <td className="py-2.5 px-3 font-semibold text-slate-900">
+                          <td className="py-2.5 px-3 font-semibold text-ink">
                             {app.name}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-600 font-mono text-[11px]">
+                          <td className="py-2.5 px-3 text-ink-muted font-mono text-[11px]">
                             {app.email}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-600">
+                          <td className="py-2.5 px-3 text-ink-muted">
                             {app.branch || "General"}
                           </td>
-                          <td className="py-2.5 px-3 font-mono font-bold text-slate-800">
+                          <td className="py-2.5 px-3 font-mono font-bold text-ink">
                             {app.meritScore ? `${app.meritScore}%` : "—"}
                           </td>
                           <td className="py-2.5 px-3">
                             <select
                               value={allocations[app.applicantId] || "A"}
                               onChange={(e) => handleManualSectionOverride(app.applicantId, e.target.value)}
-                              className="px-2 py-1 bg-white border border-slate-200 rounded font-mono font-bold text-slate-800 focus:outline-none focus:border-primary text-xs"
+                              className="px-2 py-1 bg-surface border border-line rounded font-mono font-bold text-ink focus:outline-none focus:border-primary text-xs"
                             >
                               {batchSections.map((s) => (
                                 <option key={s.name} value={s.name}>
@@ -812,8 +812,8 @@ const UploadEnrollments = () => {
                   </table>
                 </div>
 
-                <div className="p-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <div className="text-xs text-slate-500">
+                <div className="p-4 bg-surface-subtle border-t border-line flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div className="text-xs text-ink-soft">
                     Executing enrollment locks the batch, generates official student profiles, and provisions institutional Google/M365 email accounts.
                   </div>
                   <button
@@ -841,13 +841,13 @@ const UploadEnrollments = () => {
 
           {/* Enrollment Success Summary */}
           {enrollResult && (
-            <div className="bg-white rounded-2xl border border-emerald-200 shadow-sm p-6 space-y-4">
+            <div className="bg-surface rounded-2xl border border-emerald-200 shadow-sm p-6 space-y-4">
               <div className="flex items-center gap-3 text-emerald-700">
                 <div className="w-10 h-10 rounded-2xl bg-emerald-100 flex items-center justify-center">
                   <CheckCircle2 className="w-6 h-6 text-emerald-600" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900">
+                  <h3 className="text-base font-extrabold text-ink">
                     Staged Enrollment & Dual Identity Provisioning Completed!
                   </h3>
                   <p className="text-xs text-emerald-700 font-medium">
@@ -857,11 +857,11 @@ const UploadEnrollments = () => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block font-mono">
+                <div className="p-4 rounded-xl bg-surface-subtle border border-line">
+                  <span className="text-[11px] font-bold text-ink-soft uppercase tracking-wider block font-mono">
                     Students Enrolled
                   </span>
-                  <span className="text-2xl font-black text-slate-900 mt-1 block">
+                  <span className="text-2xl font-black text-ink mt-1 block">
                     {enrollResult.enrolledCount}
                   </span>
                 </div>
@@ -885,7 +885,7 @@ const UploadEnrollments = () => {
                 </div>
               </div>
 
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1">
+              <div className="p-3.5 bg-surface-subtle rounded-xl border border-line text-xs text-ink-muted space-y-1">
                 <p>
                   <strong>Dual Email Verification:</strong> Students can log in using their newly minted institutional email address (or roll number), while activation instructions and password setup links were dispatched to their registered personal email.
                 </p>
@@ -899,7 +899,7 @@ const UploadEnrollments = () => {
                     setSelectedBatch(null);
                     setSelectedBatchId("");
                   }}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
+                  className="px-4 py-2 bg-ink text-surface rounded-xl text-xs font-bold hover:bg-ink/90 transition"
                 >
                   Process Another Batch
                 </button>

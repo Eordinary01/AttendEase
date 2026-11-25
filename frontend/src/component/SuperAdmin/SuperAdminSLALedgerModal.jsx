@@ -174,29 +174,29 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
     <Modal isOpen={isOpen} onClose={onClose} size="xl">
       <div className="space-y-6 max-h-[85vh] flex flex-col font-sans">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4 shrink-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-4 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-700">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">
+              <h2 className="text-xl font-bold text-ink">
                 SLA Automated Governance & Outage Simulator
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-ink-soft mt-0.5">
                 Real-time contractual uptime verification, automated breach credits, and sandbox simulation.
               </p>
             </div>
           </div>
 
           {/* Tab Switcher */}
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 border border-slate-200 rounded-xl self-start sm:self-auto">
+          <div className="inline-flex items-center gap-1 p-1 bg-surface-subtle border border-line rounded-xl self-start sm:self-auto">
             <button
               onClick={() => setActiveTab("ledger")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
                 activeTab === "ledger"
-                  ? "bg-white text-indigo-700 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-surface text-indigo-700 shadow-xs"
+                  : "text-ink-muted hover:text-ink"
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
@@ -207,7 +207,7 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
                 activeTab === "simulator"
                   ? "bg-indigo-600 text-white shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-ink-muted hover:text-ink"
               }`}
             >
               <Zap className="w-3.5 h-3.5" />
@@ -252,11 +252,11 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
           <div className="space-y-4 flex-1 flex flex-col min-h-0">
             {/* Top Metric Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <div className="p-3 bg-surface-subtle border border-line rounded-xl">
+                <div className="text-[11px] font-semibold text-ink-soft uppercase tracking-wider">
                   Total Audit Records
                 </div>
-                <div className="text-xl font-black text-slate-900 mt-1">
+                <div className="text-xl font-black text-ink mt-1">
                   {entries.length}
                 </div>
               </div>
@@ -279,12 +279,12 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+              <div className="p-3 bg-surface-subtle border border-line rounded-xl flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <div className="text-[11px] font-semibold text-ink-soft uppercase tracking-wider">
                     Monthly Job
                   </div>
-                  <div className="text-xs font-bold text-slate-700 mt-1">
+                  <div className="text-xs font-bold text-ink-muted mt-1">
                     Cron: 1st / Mo
                   </div>
                 </div>
@@ -303,26 +303,26 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
             {/* Filter and Search Bar */}
             <div className="flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0">
               <div className="relative flex-1 w-full">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-ink-soft absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Search by claim ref, campus name, or incident reason..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-line bg-surface focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
               <div className="flex items-center gap-2 self-stretch sm:self-auto">
-                <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs">
+                <div className="flex items-center gap-1.5 bg-surface-subtle p-1 rounded-xl text-xs">
                   {["all", "approved", "applied"].map((status) => (
                     <button
                       key={status}
                       onClick={() => setFilterStatus(status)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-bold capitalize transition ${
                         filterStatus === status
-                          ? "bg-white text-indigo-700 shadow-xs"
-                          : "text-slate-500 hover:text-slate-800"
+                          ? "bg-surface text-indigo-700 shadow-xs"
+                          : "text-ink-soft hover:text-ink"
                       }`}
                     >
                       {status === "all" ? "All" : status}
@@ -342,9 +342,9 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
             </div>
 
             {/* Table Container */}
-            <div className="flex-1 overflow-y-auto border border-slate-200 rounded-xl min-h-[220px]">
+            <div className="flex-1 overflow-y-auto border border-line rounded-xl min-h-[220px]">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 sticky top-0 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
+                <thead className="bg-surface-subtle sticky top-0 border-b border-line text-ink-soft font-bold uppercase text-[10px]">
                   <tr>
                     <th className="py-2.5 px-3">Claim Reference</th>
                     <th className="py-2.5 px-3">Campus / Tenant</th>
@@ -354,31 +354,31 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
                     <th className="py-2.5 px-3 text-right">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line">
                   {loading ? (
                     <tr>
-                      <td colSpan="6" className="text-center py-10 text-slate-400">
+                      <td colSpan="6" className="text-center py-10 text-ink-soft">
                         <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-indigo-500" />
                         Loading automated SLA records...
                       </td>
                     </tr>
                   ) : filteredEntries.length === 0 ? (
                     <tr>
-                      <td colSpan="6" className="text-center py-10 text-slate-400">
+                      <td colSpan="6" className="text-center py-10 text-ink-soft">
                         No credit ledger records found. Use the <strong>Outage Simulator</strong> tab to test automated credit generation.
                       </td>
                     </tr>
                   ) : (
                     filteredEntries.map((entry) => (
-                      <tr key={entry._id} className="hover:bg-slate-50/60 transition">
-                        <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
+                      <tr key={entry._id} className="hover:bg-surface-subtle transition">
+                        <td className="py-2.5 px-3 font-mono font-bold text-ink">
                           {entry.claimReference}
                         </td>
                         <td className="py-2.5 px-3">
-                          <span className="font-semibold text-slate-800">
+                          <span className="font-semibold text-ink">
                             {entry.tenantId?.name || "Institution"}
                           </span>
-                          <span className="text-[10px] text-slate-400 block font-mono">
+                          <span className="text-[10px] text-ink-soft block font-mono">
                             {entry.tenantId?.subdomain || "portal"}
                           </span>
                         </td>
@@ -386,14 +386,14 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
                           <span className="font-extrabold text-indigo-600">
                             ₹{entry.creditAmount?.toLocaleString()}
                           </span>
-                          <span className="text-[10px] text-slate-500 ml-1">
+                          <span className="text-[10px] text-ink-soft ml-1">
                             ({entry.creditPercent}%)
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-slate-600">
+                        <td className="py-2.5 px-3 text-ink-muted">
                           {entry.billingCycle}
                         </td>
-                        <td className="py-2.5 px-3 max-w-xs truncate text-slate-600" title={entry.reason}>
+                        <td className="py-2.5 px-3 max-w-xs truncate text-ink-muted" title={entry.reason}>
                           {entry.reason}
                         </td>
                         <td className="py-2.5 px-3 text-right">
@@ -430,7 +430,7 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
 
             {/* Presets */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+              <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider mb-2">
                 Quick SLA Tier Presets
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -440,12 +440,12 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
                   className={`p-3 rounded-xl border text-left transition ${
                     simMinutes === 5 && !simIsMaintenance
                       ? "bg-indigo-50 border-indigo-400 text-indigo-900 shadow-xs"
-                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                      : "bg-surface border-line text-ink-muted hover:bg-surface-subtle"
                   }`}
                 >
                   <div className="text-xs font-extrabold">5 Mins Downtime</div>
                   <div className="text-[10px] text-indigo-600 font-semibold mt-0.5">Tier 1: 10% Credit</div>
-                  <div className="text-[10px] text-slate-400 mt-1">&gt; 4.32m breach</div>
+                  <div className="text-[10px] text-ink-soft mt-1">&gt; 4.32m breach</div>
                 </button>
 
                 <button
@@ -454,12 +454,12 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
                   className={`p-3 rounded-xl border text-left transition ${
                     simMinutes === 25 && !simIsMaintenance
                       ? "bg-indigo-50 border-indigo-400 text-indigo-900 shadow-xs"
-                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                      : "bg-surface border-line text-ink-muted hover:bg-surface-subtle"
                   }`}
                 >
                   <div className="text-xs font-extrabold">25 Mins Downtime</div>
                   <div className="text-[10px] text-indigo-600 font-semibold mt-0.5">Tier 2: 25% Credit</div>
-                  <div className="text-[10px] text-slate-400 mt-1">&gt; 21.6m breach</div>
+                  <div className="text-[10px] text-ink-soft mt-1">&gt; 21.6m breach</div>
                 </button>
 
                 <button
@@ -468,12 +468,12 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
                   className={`p-3 rounded-xl border text-left transition ${
                     simMinutes === 50 && !simIsMaintenance
                       ? "bg-indigo-50 border-indigo-400 text-indigo-900 shadow-xs"
-                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                      : "bg-surface border-line text-ink-muted hover:bg-surface-subtle"
                   }`}
                 >
                   <div className="text-xs font-extrabold">50 Mins Downtime</div>
                   <div className="text-[10px] text-indigo-600 font-semibold mt-0.5">Tier 3: 50% Credit</div>
-                  <div className="text-[10px] text-slate-400 mt-1">&gt; 43.2m max breach</div>
+                  <div className="text-[10px] text-ink-soft mt-1">&gt; 43.2m max breach</div>
                 </button>
 
                 <button
@@ -482,12 +482,12 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
                   className={`p-3 rounded-xl border text-left transition ${
                     simIsMaintenance
                       ? "bg-amber-50 border-amber-400 text-amber-900 shadow-xs"
-                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                      : "bg-surface border-line text-ink-muted hover:bg-surface-subtle"
                   }`}
                 >
                   <div className="text-xs font-extrabold">Maintenance Window</div>
                   <div className="text-[10px] text-amber-700 font-semibold mt-0.5">0% (Excluded)</div>
-                  <div className="text-[10px] text-slate-400 mt-1">Contractually exempt</div>
+                  <div className="text-[10px] text-ink-soft mt-1">Contractually exempt</div>
                 </button>
               </div>
             </div>
@@ -495,13 +495,13 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
             {/* Configuration Controls */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-ink-muted mb-1">
                   Target Tenant Scope
                 </label>
                 <select
                   value={simTenantId}
                   onChange={(e) => setSimTenantId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-line-strong bg-surface focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   <option value="">Platform-Wide (All Active Enterprise Tenants)</option>
                   {tenants.map((t) => (
@@ -510,19 +510,19 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
                     </option>
                   ))}
                 </select>
-                <span className="text-[10px] text-slate-400 mt-0.5 block">
+                <span className="text-[10px] text-ink-soft mt-0.5 block">
                   Select AttendEase Demo Academy for isolated sandbox testing.
                 </span>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-ink-muted mb-1">
                   Incident Severity
                 </label>
                 <select
                   value={simImpact}
                   onChange={(e) => setSimImpact(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-line-strong bg-surface focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   <option value="critical">Critical (Core API / Database Outage)</option>
                   <option value="major">Major (Performance Degradation)</option>
@@ -534,20 +534,20 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-ink-muted mb-1">
                   Incident Title
                 </label>
                 <input
                   type="text"
                   value={simTitle}
                   onChange={(e) => setSimTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-line-strong bg-surface focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold text-slate-700">
+                  <label className="text-xs font-bold text-ink-muted">
                     Downtime Duration (Minutes)
                   </label>
                   <span className="text-xs font-mono font-bold text-indigo-700">
@@ -585,26 +585,26 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-emerald-200 text-xs">
                   <div>
-                    <span className="text-slate-500 block text-[10px]">Downtime</span>
-                    <span className="font-bold text-slate-900">{simResult.downtimeMinutes} mins</span>
+                    <span className="text-ink-soft block text-[10px]">Downtime</span>
+                    <span className="font-bold text-ink">{simResult.downtimeMinutes} mins</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[10px]">Calculated Credit</span>
+                    <span className="text-ink-soft block text-[10px]">Calculated Credit</span>
                     <span className="font-extrabold text-emerald-700 text-sm">₹{simResult.creditsCalculated}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[10px]">Incident Status</span>
-                    <span className="font-bold text-slate-900 capitalize">{simResult.incident?.status}</span>
+                    <span className="text-ink-soft block text-[10px]">Incident Status</span>
+                    <span className="font-bold text-ink capitalize">{simResult.incident?.status}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[10px]">Incident ID</span>
-                    <span className="font-mono text-[10px] text-slate-600">{simResult.incident?._id?.slice(-8)}</span>
+                    <span className="text-ink-soft block text-[10px]">Incident ID</span>
+                    <span className="font-mono text-[10px] text-ink-muted">{simResult.incident?._id?.slice(-8)}</span>
                   </div>
                 </div>
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
               <Button
                 type="button"
                 variant="outline"

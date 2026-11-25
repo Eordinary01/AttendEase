@@ -53,6 +53,7 @@ import SkipLink from './SkipLink';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import CommandPalette from './CommandPalette';
+import KeyboardShortcutsModal from './KeyboardShortcutsModal';
 import DemoBanner from './DemoBanner';
 import TrialBanner from './TrialBanner';
 import SurveyModal from './SurveyModal';
@@ -252,7 +253,46 @@ export const AppShell = ({ role, userName, userId, onLogout, children }) => {
   // Layout & Navigation State
   const [mobileOpen, setMobileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const { collapsed, setCollapsed, toggleGroup, isGroupCollapsed } = useSidebarState(role);
+
+  // Track recently visited routes for CommandPalette Recents
+  useEffect(() => {
+    const groupsForRole = roleNav[role] || [];
+    const matchedRoute = groupsForRole
+      .flatMap((g) => g.items || [])
+      .find((item) => item.to === location.pathname);
+    if (!matchedRoute) return;
+    try {
+      const stored = localStorage.getItem('attendease:recent-nav');
+      const paths = stored ? JSON.parse(stored) : [];
+      const next = [matchedRoute.to, ...paths.filter((p) => p !== matchedRoute.to)].slice(0, 10);
+      localStorage.setItem('attendease:recent-nav', JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  }, [location.pathname, role]);
+
+  // Global '?' Keyboard Shortcuts Cheatsheet trigger
+  useEffect(() => {
+    const handleShortcutKey = (e) => {
+      if (e.key !== '?' || e.metaKey || e.ctrlKey || e.altKey || commandOpen) return;
+      const target = e.target;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+        return;
+      }
+      e.preventDefault();
+      setShortcutsOpen((prev) => !prev);
+    };
+    const handleOpenEvent = () => setShortcutsOpen(true);
+    window.addEventListener('keydown', handleShortcutKey);
+    window.addEventListener('attendease:open-shortcuts', handleOpenEvent);
+    return () => {
+      window.removeEventListener('keydown', handleShortcutKey);
+      window.removeEventListener('attendease:open-shortcuts', handleOpenEvent);
+    };
+  }, [commandOpen]);
 
   // Tenant Branding & Modules
   const cachedBranding = role !== 'super_admin' ? getCachedTenantBranding() : null;
@@ -502,6 +542,12 @@ export const AppShell = ({ role, userName, userId, onLogout, children }) => {
         open={commandOpen}
         onClose={() => setCommandOpen(false)}
         groups={groups}
+      />
+
+      {/* Keyboard Shortcuts Cheatsheet (?) */}
+      <KeyboardShortcutsModal
+        isOpen={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
       />
 
       {/* Institutional In-App Feedback & CSAT Survey Modal */}

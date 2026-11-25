@@ -23,7 +23,7 @@ import {
   FileText,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis } from "recharts";
 import api from "../../utils/api";
 import { formatDateDMY } from "../../utils/dateUtils";
 import Card from "../common/ui/Card";
@@ -503,44 +503,111 @@ export default function ParentDashboard() {
           </Card>
         </div>
 
-        {/* Attendance Distribution Chart (1 col) */}
-        <Card>
-          <h2 className="text-base font-extrabold text-ink mb-4">Attendance Ratio</h2>
-          {pieData.length === 0 ? (
-            <EmptyState title="No session data" description="Session pie distribution will appear here." />
-          ) : (
-            <div className="h-60">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={85}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {pieData.map((entry, i) => (
-                      <Cell key={i} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-
-          <div className="flex justify-center gap-4 mt-2 pt-3 border-t border-line/60">
-            {pieData.map((d) => (
-              <div key={d.name} className="flex items-center gap-1.5 text-xs font-semibold">
-                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: d.color }} />
-                <span className="text-ink-soft">{d.name}</span>
-                <span className="font-mono text-ink">({d.value})</span>
+        {/* Attendance Distribution & Subject Chart (1 col) */}
+        <div className="space-y-6">
+          <Card>
+            <h2 className="text-base font-extrabold text-ink mb-4">Attendance Ratio</h2>
+            {pieData.length === 0 ? (
+              <EmptyState title="No session data" description="Session pie distribution will appear here." />
+            ) : (
+              <div className="h-52">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={pieData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={50}
+                      outerRadius={78}
+                      paddingAngle={4}
+                      dataKey="value"
+                    >
+                      {pieData.map((entry, i) => (
+                        <Cell key={i} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "rgb(var(--color-surface))",
+                        border: "1px solid rgb(var(--color-line))",
+                        borderRadius: "8px",
+                        fontSize: "12px",
+                        color: "rgb(var(--color-ink))",
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
               </div>
-            ))}
-          </div>
-        </Card>
+            )}
+
+            <div className="flex justify-center gap-4 mt-2 pt-3 border-t border-line/60">
+              {pieData.map((d) => (
+                <div key={d.name} className="flex items-center gap-1.5 text-xs font-semibold">
+                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: d.color }} />
+                  <span className="text-ink-soft">{d.name}</span>
+                  <span className="font-mono text-ink">({d.value})</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          {subjectStats.length > 0 && (
+            <Card>
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm font-extrabold text-ink">Subject Comparison</h2>
+                <span className="text-[10px] font-mono text-ink-soft">75% UGC line</span>
+              </div>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={subjectStats.slice(0, 6).map((s) => ({
+                      code: s.subjectCode || s.subjectName?.slice(0, 8) || "Sub",
+                      pct: Math.round(s.percentage || 0),
+                    }))}
+                    margin={{ top: 6, right: 6, left: -24, bottom: 0 }}
+                  >
+                    <XAxis
+                      dataKey="code"
+                      tick={{ fontSize: 10, fill: "rgb(var(--color-ink-muted))" }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      domain={[0, 100]}
+                      tick={{ fontSize: 10, fill: "rgb(var(--color-ink-muted))" }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      cursor={{ fill: "rgb(var(--color-surface-subtle) / 0.5)" }}
+                      contentStyle={{
+                        backgroundColor: "rgb(var(--color-surface))",
+                        border: "1px solid rgb(var(--color-line))",
+                        borderRadius: "8px",
+                        fontSize: "11px",
+                        color: "rgb(var(--color-ink))",
+                      }}
+                    />
+                    <Bar dataKey="pct" name="Attendance %" radius={[5, 5, 0, 0]} maxBarSize={28}>
+                      {subjectStats.slice(0, 6).map((s, idx) => (
+                        <Cell
+                          key={`subj-bar-${idx}`}
+                          fill={
+                            (s.percentage || 0) >= 75
+                              ? "rgb(var(--color-status-success-text))"
+                              : (s.percentage || 0) >= 60
+                              ? "rgb(var(--color-status-warning-text))"
+                              : "rgb(var(--color-status-error-text))"
+                          }
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
+          )}
+        </div>
       </div>
 
       {/* ── 5. Examination Performance & Academic Results ── */}

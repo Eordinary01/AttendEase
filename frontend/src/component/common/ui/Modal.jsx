@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 const sizeMap = {
   sm: 'max-w-md',
@@ -23,6 +24,8 @@ const Modal = ({
 }) => {
   const modalRef = useRef(null);
   const prefersReducedMotion = useReducedMotion();
+
+  useFocusTrap(isOpen, modalRef);
 
   useEffect(() => {
     if (!isOpen) return;

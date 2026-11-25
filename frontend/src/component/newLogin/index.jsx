@@ -439,36 +439,42 @@ const NewLogin = ({ onLogin }) => {
 
       <div className="p-4 sm:p-6 lg:p-8 flex-1 flex flex-col justify-between relative z-10">
         {/* Top Navigation Bar */}
-        <header className={`max-w-6xl w-full mx-auto flex items-center justify-between py-2.5 px-5 rounded-2xl border backdrop-blur-xl transition-all mb-4 ${
+        <header className={`max-w-6xl w-full mx-auto flex items-center justify-between gap-2 py-2.5 px-3.5 sm:px-5 rounded-2xl border backdrop-blur-xl transition-all mb-4 ${
           hasWallpaper
-            ? 'bg-black/20 border-white/20 text-white shadow-lg'
+            ? 'bg-black/35 border-white/20 text-white shadow-lg'
             : 'bg-surface/80 border-line/60 text-ink shadow-xs'
         }`}>
           <div 
             onClick={() => navigate('/')}
-            className="flex items-center gap-2.5 cursor-pointer group"
+            className="flex items-center gap-2.5 cursor-pointer group min-w-0 flex-1"
           >
             {!isSuperAdminLoginRoute && hasTenantContext && tenantBranding?.logo ? (
               <img
                 src={tenantBranding.logo}
                 alt={tenantBranding.name || "Logo"}
-                className="h-9 w-9 rounded object-contain border border-primary/30 ring-2 ring-primary/15 p-1 bg-surface shadow-xs transition-transform group-hover:scale-105"
+                className="h-9 w-9 rounded object-contain border border-primary/30 ring-2 ring-primary/15 p-1 bg-surface shadow-xs transition-transform group-hover:scale-105 shrink-0"
               />
             ) : (
               <div 
-                className="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center shadow-xs transition-transform group-hover:scale-105"
+                className="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center shadow-xs transition-transform group-hover:scale-105 shrink-0"
               >
                 {isSuperAdminLoginRoute ? <Building2 className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
               </div>
             )}
-            <div>
-              <span className="text-sm font-bold tracking-tight text-ink group-hover:text-primary transition-colors">
+            <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className={`text-sm font-bold tracking-tight transition-colors truncate max-w-[175px] sm:max-w-none ${
+                hasWallpaper ? 'text-white group-hover:text-white/90' : 'text-ink group-hover:text-primary'
+              }`}>
                 {!isSuperAdminLoginRoute && hasTenantContext && tenantBranding?.name
                   ? tenantBranding.name
                   : "AttendEase"}
               </span>
               <span 
-                className="text-[10px] uppercase font-mono font-medium ml-2 px-2 py-0.5 rounded border border-primary/25 bg-primary-soft text-primary-ink shadow-xs"
+                className={`text-[10px] uppercase font-mono font-medium px-2 py-0.5 rounded border shadow-xs whitespace-nowrap shrink-0 ${
+                  hasWallpaper
+                    ? 'border-white/30 bg-white/15 text-white'
+                    : 'border-primary/25 bg-primary-soft text-primary-ink'
+                }`}
               >
                 {isSuperAdminLoginRoute
                   ? "Super Admin"
@@ -479,24 +485,30 @@ const NewLogin = ({ onLogin }) => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-1.5 text-xs text-ink-muted bg-surface border border-line px-2.5 py-1 rounded shadow-xs font-mono">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className={`hidden sm:flex items-center gap-1.5 text-xs border px-2.5 py-1 rounded shadow-xs font-mono ${
+              hasWallpaper
+                ? 'text-white/90 bg-white/10 border-white/25'
+                : 'text-ink-muted bg-surface border-line'
+            }`}>
               <span className="w-1.5 h-1.5 rounded-full bg-status-success-text" />
               <span>OPERATIONAL</span>
             </div>
             <button
               onClick={() => navigate('/')}
-              className="text-xs font-medium text-ink-muted hover:text-primary transition-colors cursor-pointer"
+              className={`text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                hasWallpaper ? 'text-white/90 hover:text-white' : 'text-ink-muted hover:text-primary'
+              }`}
             >
-              &larr; Platform Overview
+              &larr; <span className="hidden sm:inline">Platform </span>Overview
             </button>
           </div>
         </header>
 
         {/* Main 2-Column Hero & Login Section */}
-        <main className="max-w-6xl w-full mx-auto grid lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto py-4">
-          {/* Left Column: Brand & Value Prop */}
-          <div className="lg:col-span-7">
+        <main className="max-w-6xl w-full mx-auto grid lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center my-auto py-2 sm:py-4">
+          {/* Left Column: Brand & Value Prop (below form on mobile) */}
+          <div className="lg:col-span-7 order-2 lg:order-1">
             <div
               className={`rounded-3xl border transition-all ${
                 isSplitLayout
@@ -662,8 +674,8 @@ const NewLogin = ({ onLogin }) => {
           </div>
         </div>
 
-        {/* Right Column: Interactive Login Card */}
-        <div className="lg:col-span-5 w-full">
+        {/* Right Column: Interactive Login Card (first on mobile) */}
+        <div className="lg:col-span-5 w-full order-1 lg:order-2">
           <motion.div
             initial="hidden"
             animate="visible"
@@ -985,7 +997,7 @@ const NewLogin = ({ onLogin }) => {
           ? 'bg-black/25 border-white/20 text-white/90'
           : 'bg-surface/85 border-line/60 text-ink-muted'
       }`}>
-        <p>&copy; {new Date().getFullYear()} {tenantBranding?.name || "AttendEase Technologies Inc."}. All rights reserved.</p>
+        <p className="text-center sm:text-left">&copy; {new Date().getFullYear()} {tenantBranding?.name || "AttendEase Technologies Inc."} All rights reserved.</p>
         <div className="flex items-center gap-4 text-xs font-medium">
           <Link to="/privacy" className="text-ink-muted hover:text-primary transition-colors">Privacy Policy</Link>
           <span className="text-line">•</span>

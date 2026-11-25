@@ -7,6 +7,7 @@ import StatTile from "./common/ui/StatTile";
 import DashboardHeader from "./common/ui/DashboardHeader";
 import EmptyState from "./common/ui/EmptyState";
 import Table from "./common/ui/Table";
+import DataGrid from "./common/ui/DataGrid";
 import UniversalSpinner from "./common/ui/UniversalSpinner";
 import { formatDateDMY, formatDateReadable } from "../utils/dateUtils";
 
@@ -90,55 +91,70 @@ const FeePortal = () => {
 
   const transactionColumns = [
     {
+      key: "receiptNumber",
       header: "Receipt #",
+      sortValue: (row) => row.receiptNumber || "",
+      searchValue: (row) => `${row.receiptNumber || ""} ${row.feeId?.description || ""}`,
       cell: (row) => (
-        <span className="font-mono text-xs font-bold text-primary bg-primary-soft px-2.5 py-1 rounded-lg border border-primary-surface">
+        <span className="font-mono text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-lg border border-primary/20 whitespace-nowrap">
           {row.receiptNumber}
         </span>
       )
     },
     {
+      key: "description",
       header: "For Fee / Item",
+      sortValue: (row) => row.feeId?.description || `Semester ${row.feeId?.semester || 0}`,
       cell: (row) => (
-        <div>
-          <p className="font-bold text-slate-900 text-sm">
+        <div className="min-w-[140px]">
+          <p className="font-bold text-ink text-sm">
             {row.feeId?.description || (row.feeId?.semester ? `Semester ${row.feeId.semester} Tuition Fee` : "Tuition Fee")}
           </p>
-          {row.notes && <p className="text-xs text-slate-500 mt-0.5">{row.notes}</p>}
+          {row.notes && <p className="text-xs text-ink-soft mt-0.5">{row.notes}</p>}
         </div>
       )
     },
     {
+      key: "amount",
       header: "Amount Paid",
-      cell: (row) => <span className="font-bold text-emerald-600 text-sm font-mono">{formatCurrency(row.amount)}</span>
+      sortValue: (row) => Number(row.amount || 0),
+      cell: (row) => <span className="font-bold text-status-success-text text-sm font-mono whitespace-nowrap">{formatCurrency(row.amount)}</span>
     },
     {
+      key: "mode",
       header: "Payment Mode",
-      cell: (row) => <span className="capitalize text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200/80">{row.mode?.replace("_", " ")}</span>
+      sortValue: (row) => row.mode || "",
+      cell: (row) => <span className="capitalize text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-surface-subtle text-ink-muted border border-line whitespace-nowrap">{row.mode?.replace("_", " ")}</span>
     },
     {
+      key: "collectedBy",
       header: "Collected By",
-      cell: (row) => <span className="text-xs text-slate-600 font-medium">{row.collectedBy?.name || "Institution Admin"}</span>
+      cell: (row) => <span className="text-xs text-ink-muted font-medium whitespace-nowrap">{row.collectedBy?.name || "Institution Admin"}</span>
     },
     {
+      key: "transactionDate",
       header: "Date",
-      cell: (row) => <span className="text-slate-500 text-xs font-medium">{formatDateReadable(row.transactionDate, false)}</span>
+      sortValue: (row) => new Date(row.transactionDate || 0).getTime(),
+      cell: (row) => <span className="text-ink-soft text-xs font-medium whitespace-nowrap">{formatDateReadable(row.transactionDate, false)}</span>
     },
     {
+      key: "status",
       header: "Status",
+      sortValue: (row) => row.status || "",
       cell: (row) => <Badge tone={row.status === "completed" ? "success" : "neutral"} size="sm" className="capitalize font-semibold">{row.status}</Badge>
     },
     {
+      key: "action",
       header: "Action",
       cell: (row) => (
         <button
           onClick={() => handleDownloadReceipt(row.receiptNumber)}
           disabled={downloadingId === row.receiptNumber}
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary-soft hover:bg-primary-surface border border-primary-surface rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 border border-primary/20 rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
           title="Download Official Branded PDF Receipt"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>{downloadingId === row.receiptNumber ? "Downloading..." : "PDF Receipt"}</span>
+          <span>{downloadingId === row.receiptNumber ? "Downloading..." : "Receipt"}</span>
         </button>
       ),
     },
@@ -159,8 +175,8 @@ const FeePortal = () => {
           <div className="w-14 h-14 rounded-2xl bg-primary-soft border border-primary-surface flex items-center justify-center mx-auto mb-4 text-primary shadow-xs">
             <Lock className="w-7 h-7" />
           </div>
-          <h2 className="text-xl font-bold text-slate-900 mb-2">Institutional Fee Portal</h2>
-          <p className="text-slate-500 text-xs mb-4">Fee management is not active on your current institution plan tier.</p>
+          <h2 className="text-xl font-bold text-ink mb-2">Institutional Fee Portal</h2>
+          <p className="text-ink-soft text-xs mb-4">Fee management is not active on your current institution plan tier.</p>
         </Card>
       </div>
     );
@@ -171,7 +187,7 @@ const FeePortal = () => {
   const pastFees = fees.filter(f => f.isPastSemester);
 
   return (
-    <div className="space-y-6 font-sans antialiased text-slate-800">
+    <div className="space-y-6 font-sans antialiased text-ink">
       <DashboardHeader
         title="My Fees & Payment Ledger"
         subtitle="Track semester fee schedules, payment milestones, and official transaction receipts"
@@ -193,11 +209,11 @@ const FeePortal = () => {
                 <span>{downloadingId === transactions[0].receiptNumber ? "Generating..." : "Latest Receipt"}</span>
               </button>
             )}
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider hidden sm:inline">Filter Semester:</label>
+            <label className="text-xs font-bold text-ink-soft uppercase tracking-wider hidden sm:inline">Filter Semester:</label>
             <select
               value={semesterFilter}
               onChange={e => setSemesterFilter(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium cursor-pointer"
+              className="rounded-xl border border-line bg-surface px-3 py-1.5 text-xs text-ink outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium cursor-pointer"
             >
               <option value="">All Semesters</option>
               {Array.from({ length: totalSemesters || 8 }, (_, i) => i + 1).map(s => (
@@ -251,7 +267,7 @@ const FeePortal = () => {
                         <button
                           onClick={() => handleDownloadReceipt(currentFee.receiptNumber || currentFee._id, !currentFee.receiptNumber)}
                           disabled={downloadingId === (currentFee.receiptNumber || currentFee._id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-primary bg-white hover:bg-primary-soft border border-primary/30 rounded-lg shadow-xs transition cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-primary bg-surface hover:bg-primary-soft border border-primary/30 rounded-lg shadow-xs transition cursor-pointer disabled:opacity-50"
                           title="Download Official Branded PDF Receipt"
                         >
                           <Receipt className="w-3.5 h-3.5" />
@@ -261,10 +277,10 @@ const FeePortal = () => {
                         <button
                           onClick={() => handleDownloadReceipt(currentFee._id, true)}
                           disabled={downloadingId === currentFee._id}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg shadow-xs transition cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink-muted bg-surface hover:bg-surface-subtle border border-line rounded-lg shadow-xs transition cursor-pointer disabled:opacity-50"
                           title="Download Fee Demand Note / Challan"
                         >
-                          <FileText className="w-3.5 h-3.5 text-slate-500" />
+                          <FileText className="w-3.5 h-3.5 text-ink-soft" />
                           <span>{downloadingId === currentFee._id ? "Generating..." : "Demand Note (PDF)"}</span>
                         </button>
                       )}
@@ -319,11 +335,11 @@ const FeePortal = () => {
                   {Array.isArray(currentFee.instalments) && currentFee.instalments.length > 0 && (
                     <div className="pt-3 border-t border-line space-y-2">
                       <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                        <h4 className="text-xs font-bold text-ink-muted uppercase tracking-wider flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-primary" />
                           Semester Instalment Milestones ({currentFee.instalments.length} Parts)
                         </h4>
-                        <span className="text-xs text-slate-500">Scheduled Academic Terms</span>
+                        <span className="text-xs text-ink-soft">Scheduled Academic Terms</span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                         {currentFee.instalments.map((inst) => {
@@ -335,13 +351,13 @@ const FeePortal = () => {
                               className={`p-3 rounded-xl border transition-all ${isInstPaid ? 'bg-emerald-50/40 border-emerald-200' : isInstOverdue ? 'bg-red-50/40 border-red-200' : 'bg-surface border-line'}`}
                             >
                               <div className="flex items-center justify-between gap-1 mb-1">
-                                <span className="text-xs font-bold text-slate-900 truncate">{inst.title || `Instalment ${inst.instalmentNumber}`}</span>
+                                <span className="text-xs font-bold text-ink truncate">{inst.title || `Instalment ${inst.instalmentNumber}`}</span>
                                 {getStatusBadge(inst.status)}
                               </div>
-                              <p className="text-sm font-bold text-slate-900">{formatCurrency(inst.amount)}</p>
-                              <div className="flex items-center justify-between text-xs text-slate-500 mt-1 pt-1 border-t border-slate-200/50">
+                              <p className="text-sm font-bold text-ink">{formatCurrency(inst.amount)}</p>
+                              <div className="flex items-center justify-between text-xs text-ink-soft mt-1 pt-1 border-t border-line">
                                 <span>Due: <strong>{formatDateDMY(inst.dueDate)}</strong></span>
-                                <span className={isInstPaid ? 'text-emerald-600 font-semibold' : 'text-slate-600'}>
+                                <span className={isInstPaid ? 'text-emerald-600 font-semibold' : 'text-ink-muted'}>
                                   {isInstPaid ? 'Settled' : `Paid: ${formatCurrency(inst.paidAmount)}`}
                                 </span>
                               </div>
@@ -432,18 +448,18 @@ const FeePortal = () => {
               const isPaid = fee.status === "paid" || remaining === 0;
 
               return (
-                <div key={fee._id} className={`p-5 hover:bg-background transition ${isOverdue ? 'bg-red-50/40 border-l-4 border-l-red-400' : isPaid ? 'bg-emerald-50/15' : ''}`}>
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div className="flex-1 space-y-1">
+                <div key={fee._id} className={`p-4 sm:p-5 hover:bg-surface-subtle/60 transition ${isOverdue ? 'bg-status-error-bg/40 border-l-4 border-l-status-error-border' : isPaid ? 'bg-status-success-bg/25' : ''}`}>
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 min-w-0">
+                    <div className="flex-1 min-w-0 w-full space-y-1">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <span className="font-bold text-ink capitalize text-sm">{fee.feeType} Fee</span>
                         {getStatusBadge(fee.status)}
                         {fee.semester && <Badge tone={fee.semester % 2 === 1 ? "primary" : "info"}>Sem {fee.semester}</Badge>}
-                        {fee.courseId?.name && <Badge tone="neutral">{fee.courseId.name}</Badge>}
+                        {fee.courseId?.name && <Badge tone="neutral" className="max-w-full">{fee.courseId.name}</Badge>}
                         {fee.isCurrentSemester && <Badge tone="primary">Current</Badge>}
                         {fee.isUpcomingSemester && <Badge tone="neutral">Upcoming</Badge>}
                       </div>
-                      <p className="text-sm font-medium text-ink">{fee.description || `${fee.feeType} Fee for Semester ${fee.semester}`}</p>
+                      <p className="text-sm font-medium text-ink break-words">{fee.description || `${fee.feeType} Fee for Semester ${fee.semester}`}</p>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft pt-1">
                         <span>Window: <strong className="text-ink">{fee.windowLabel || (fee.semester % 2 !== 0 ? "July – Dec" : "Jan – Jun")}</strong></span>
                         <span>Due Date: <strong className="text-ink">{formatDateDMY(fee.dueDate)}</strong></span>
@@ -452,7 +468,7 @@ const FeePortal = () => {
                         {fee.lateFee > 0 && <span className="text-red-500 font-semibold">Late Fee: {formatCurrency(fee.lateFee)}</span>}
                       </div>
                     </div>
-                    <div className="text-right sm:ml-4 flex-shrink-0 flex flex-col items-end gap-1.5">
+                    <div className="w-full sm:w-auto sm:text-right sm:ml-4 flex-shrink-0 flex flex-row sm:flex-col items-center sm:items-end justify-between gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-line/60">
                       <p className="text-lg font-bold text-ink">{formatCurrency(remaining)}</p>
                       <p className={`text-xs font-semibold ${isPaid ? 'text-emerald-600' : 'text-amber-600'}`}>
                         {isPaid ? "Fully Settled" : "remaining due"}
@@ -461,7 +477,7 @@ const FeePortal = () => {
                         <button
                           onClick={() => handleDownloadReceipt(fee.receiptNumber || fee._id, !fee.receiptNumber)}
                           disabled={downloadingId === (fee.receiptNumber || fee._id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary-soft hover:bg-primary-surface border border-primary-surface rounded-lg transition-colors cursor-pointer disabled:opacity-50 mt-1"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 border border-primary/20 rounded-lg transition-colors cursor-pointer disabled:opacity-50 mt-1"
                           title="Download Official Fee Receipt PDF"
                         >
                           <Download className="w-3.5 h-3.5" />
@@ -471,10 +487,10 @@ const FeePortal = () => {
                         <button
                           onClick={() => handleDownloadReceipt(fee._id, true)}
                           disabled={downloadingId === fee._id}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50 mt-1"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-ink-muted bg-surface-subtle hover:bg-surface-container border border-line rounded-lg transition-colors cursor-pointer disabled:opacity-50 mt-1"
                           title="Download Official Fee Demand Note / Challan"
                         >
-                          <FileText className="w-3.5 h-3.5 text-slate-500" />
+                          <FileText className="w-3.5 h-3.5 text-ink-soft" />
                           <span>{downloadingId === fee._id ? "Generating..." : "Demand Note"}</span>
                         </button>
                       )}
@@ -503,12 +519,14 @@ const FeePortal = () => {
             icon={Receipt}
           />
         ) : (
-          <Table
+          <DataGrid
             columns={transactionColumns}
             data={transactions}
-            emptyTitle="No Transactions"
+            rowKey={(row) => row._id}
+            searchable
+            searchPlaceholder="Search receipts or fee descriptions..."
+            pagination={{ pageSize: 8 }}
             emptyMessage="No payment transactions recorded yet"
-            rowKey="_id"
           />
         )}
       </Card>

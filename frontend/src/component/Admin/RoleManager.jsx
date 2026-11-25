@@ -275,7 +275,7 @@ const RoleManager = () => {
   };
 
   return (
-    <div className="space-y-6 font-sans antialiased text-slate-800">
+    <div className="space-y-6 font-sans antialiased text-ink">
       <DashboardHeader
         greeting="Granular Role-Based Access Control"
         badge={`${roles.length} Roles Defined`}
@@ -301,7 +301,7 @@ const RoleManager = () => {
       )}
 
       {loading ? (
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm">
+        <div className="bg-surface rounded-2xl p-6 border border-line shadow-sm">
           <Skeleton rows={5} />
         </div>
       ) : roles.length === 0 ? (
@@ -316,24 +316,24 @@ const RoleManager = () => {
           {roles.map(role => (
             <div
               key={role._id}
-              className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm transition-all hover:border-primary/40"
+              className="bg-surface rounded-2xl p-5 border border-line shadow-sm transition-all hover:border-primary/40"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-primary-soft text-primary border border-primary-surface flex items-center justify-center shrink-0 shadow-xs">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0 shadow-xs">
                     <Shield className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-base font-bold text-slate-900 leading-tight">{role.name}</h3>
+                    <h3 className="text-base font-bold text-ink leading-tight">{role.name}</h3>
                     {role.description && (
-                      <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">{role.description}</p>
+                      <p className="text-xs text-ink-soft font-medium mt-1 leading-relaxed">{role.description}</p>
                     )}
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button 
                     onClick={() => openEdit(role)} 
-                    className="p-2 text-slate-400 hover:text-primary hover:bg-primary-soft rounded-xl transition-all shadow-xs border border-slate-200/60 bg-white" 
+                    className="p-2 text-ink-soft hover:text-primary hover:bg-primary/10 rounded-xl transition-all shadow-xs border border-line bg-surface" 
                     title="Edit Role"
                     aria-label={`Edit ${role.name}`}
                   >
@@ -341,7 +341,7 @@ const RoleManager = () => {
                   </button>
                   <button 
                     onClick={() => handleDelete(role._id)} 
-                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all shadow-xs border border-slate-200/60 bg-white" 
+                    className="p-2 text-ink-soft hover:text-status-error-text hover:bg-status-error-bg rounded-xl transition-all shadow-xs border border-line bg-surface" 
                     title="Delete Role"
                     aria-label={`Delete ${role.name}`}
                   >
@@ -351,14 +351,14 @@ const RoleManager = () => {
               </div>
 
               {role.permissions?.length > 0 && (
-                <div className="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap gap-1.5">
+                <div className="mt-4 pt-3.5 border-t border-line flex flex-wrap gap-1.5">
                   {role.permissions.map(p => {
                     const group = PERMISSION_GROUPS.find(g => g.permissions.some(pp => pp.key === p));
                     const perm = group?.permissions.find(pp => pp.key === p);
                     return (
                       <span
                         key={p}
-                        className="px-2.5 py-1 bg-slate-50 text-slate-700 border border-slate-200/90 rounded-lg text-[11px] font-semibold font-mono tracking-tight"
+                        className="px-2.5 py-1 bg-surface-subtle text-ink-muted border border-line rounded-lg text-[11px] font-semibold font-mono tracking-tight"
                       >
                         {perm?.label || p}
                       </span>
@@ -393,19 +393,19 @@ const RoleManager = () => {
             placeholder="What responsibilities does this role have?"
           />
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Assigned Permissions Matrix</label>
+            <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider mb-2">Assigned Permissions Matrix</label>
             <div className="grid md:grid-cols-2 gap-3">
               {PERMISSION_GROUPS.map(group => (
-                <div key={group.label} className="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80">
-                  <p className="text-[11px] font-bold text-slate-800 uppercase tracking-wider mb-2.5 pb-1 border-b border-slate-200/60">{group.label}</p>
+                <div key={group.label} className="p-3.5 bg-surface-subtle rounded-xl border border-line">
+                  <p className="text-[11px] font-bold text-ink uppercase tracking-wider mb-2.5 pb-1 border-b border-line">{group.label}</p>
                   <div className="space-y-2">
                     {group.permissions.map(perm => (
-                      <label key={perm.key} className="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors">
+                      <label key={perm.key} className="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-ink-muted hover:text-ink transition-colors">
                         <input
                           type="checkbox"
                           checked={formData.permissions.includes(perm.key)}
                           onChange={() => togglePermission(perm.key)}
-                          className="rounded border-slate-300 text-primary focus:ring-primary/20"
+                          className="rounded border-line-strong text-primary focus:ring-primary/20"
                         />
                         <span>{perm.label}</span>
                       </label>
@@ -415,7 +415,7 @@ const RoleManager = () => {
               ))}
             </div>
           </div>
-          <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-100">
+          <div className="flex justify-end gap-2.5 pt-4 border-t border-line">
             <Button type="button" variant="outline" size="sm" onClick={() => setShowForm(false)}>
               Cancel
             </Button>

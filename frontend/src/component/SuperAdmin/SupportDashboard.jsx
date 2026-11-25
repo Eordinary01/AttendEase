@@ -153,16 +153,16 @@ const SupportDashboard = () => {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
 
   return (
-    <div className="space-y-6 font-sans antialiased text-slate-900">
+    <div className="space-y-6 font-sans antialiased text-ink">
       {/* 1. Header Strip */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
               Institutional Helpdesk & Ticket Escalations
             </h1>
           </div>
-          <p className="text-sm text-slate-500 max-w-2xl leading-relaxed">
+          <p className="text-sm text-ink-soft max-w-2xl leading-relaxed">
             Statutory compliance inquiries, COE ticket discrepancies, and Tier-3 technical support tickets.
           </p>
         </div>
@@ -170,7 +170,7 @@ const SupportDashboard = () => {
         <div className="flex items-center gap-2.5">
           <button
             onClick={fetchTickets}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold shadow-xs transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-surface hover:bg-surface-subtle text-ink-muted border border-line rounded-xl text-xs font-semibold shadow-xs transition-all"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-primary ${loading ? "animate-spin" : ""}`} />
             <span>Refresh Queue</span>
@@ -195,12 +195,12 @@ const SupportDashboard = () => {
 
       {/* 2. Top Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex items-center justify-between">
+        <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+            <span className="text-[11px] font-bold text-ink-soft uppercase tracking-wider block">
               Open Inquiries
             </span>
-            <span className="text-3xl font-black text-slate-900 tabular-nums mt-1 block">
+            <span className="text-3xl font-black text-ink tabular-nums mt-1 block">
               {summary.open ?? 0}
             </span>
             <span className="text-[11px] text-amber-600 font-semibold mt-1 block">Awaiting First Response</span>
@@ -210,12 +210,12 @@ const SupportDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex items-center justify-between">
+        <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+            <span className="text-[11px] font-bold text-ink-soft uppercase tracking-wider block">
               In Investigation
             </span>
-            <span className="text-3xl font-black text-slate-900 tabular-nums mt-1 block">
+            <span className="text-3xl font-black text-ink tabular-nums mt-1 block">
               {summary.inProgress ?? 0}
             </span>
             <span className="text-[11px] text-primary font-semibold mt-1 block">Active Engineering Review</span>
@@ -225,12 +225,12 @@ const SupportDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex items-center justify-between">
+        <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+            <span className="text-[11px] font-bold text-ink-soft uppercase tracking-wider block">
               Resolved Cases
             </span>
-            <span className="text-3xl font-black text-slate-900 tabular-nums mt-1 block">
+            <span className="text-3xl font-black text-ink tabular-nums mt-1 block">
               {summary.resolved ?? 0}
             </span>
             <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Resolved & Archived</span>
@@ -242,9 +242,9 @@ const SupportDashboard = () => {
       </div>
 
       {/* 3. Filter Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+      <div className="bg-surface rounded-2xl border border-line shadow-sm p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 font-bold uppercase tracking-wider mr-2">
+          <div className="flex items-center gap-1.5 text-xs text-ink-soft font-bold uppercase tracking-wider mr-2">
             <Filter className="w-3.5 h-3.5 text-primary" />
             <span>Filter Queue:</span>
           </div>
@@ -252,7 +252,7 @@ const SupportDashboard = () => {
           <select
             value={filters.status}
             onChange={(e) => setFilters((prev) => ({ ...prev, status: e.target.value }))}
-            className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none"
+            className="px-3 py-1.5 bg-surface-subtle border border-line rounded-xl text-xs font-semibold text-ink-muted outline-none"
           >
             {STATUSES.map((s) => (
               <option key={s.value} value={s.value}>
@@ -264,7 +264,7 @@ const SupportDashboard = () => {
           <select
             value={filters.priority}
             onChange={(e) => setFilters((prev) => ({ ...prev, priority: e.target.value }))}
-            className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none"
+            className="px-3 py-1.5 bg-surface-subtle border border-line rounded-xl text-xs font-semibold text-ink-muted outline-none"
           >
             {PRIORITIES.map((p) => (
               <option key={p.value} value={p.value}>
@@ -276,7 +276,7 @@ const SupportDashboard = () => {
           <select
             value={filters.category}
             onChange={(e) => setFilters((prev) => ({ ...prev, category: e.target.value }))}
-            className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none"
+            className="px-3 py-1.5 bg-surface-subtle border border-line rounded-xl text-xs font-semibold text-ink-muted outline-none"
           >
             {CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
@@ -285,7 +285,7 @@ const SupportDashboard = () => {
             ))}
           </select>
 
-          <span className="text-xs text-slate-400 font-mono ml-auto">
+          <span className="text-xs text-ink-soft font-mono ml-auto">
             {tickets.length} tickets matching filters
           </span>
         </div>
@@ -295,7 +295,7 @@ const SupportDashboard = () => {
       {loading ? (
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-28 bg-white rounded-2xl border border-slate-200/80 p-5 animate-pulse" />
+            <div key={i} className="h-28 bg-surface rounded-2xl border border-line p-5 animate-pulse" />
           ))}
         </div>
       ) : tickets.length === 0 ? (
@@ -313,12 +313,12 @@ const SupportDashboard = () => {
             return (
               <div
                 key={t._id}
-                className="bg-white rounded-2xl border border-slate-200/90 shadow-sm transition-all overflow-hidden"
+                className="bg-surface rounded-2xl border border-line shadow-sm transition-all overflow-hidden"
               >
                 {/* Collapsed Header Bar */}
                 <div
                   onClick={() => toggleExpand(t._id)}
-                  className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/60 transition-colors"
+                  className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 cursor-pointer hover:bg-surface-subtle transition-colors"
                 >
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -331,7 +331,7 @@ const SupportDashboard = () => {
                             ? "bg-orange-50 text-orange-700 border border-orange-200"
                             : t.priority === "medium"
                             ? "bg-amber-50 text-amber-700 border border-amber-200"
-                            : "bg-slate-100 text-slate-600 border border-slate-200"
+                            : "bg-surface-subtle text-ink-muted border border-line"
                         }`}
                       >
                         {t.priority || "normal"}
@@ -346,7 +346,7 @@ const SupportDashboard = () => {
                             ? "text-primary-dark bg-primary-soft border-primary-surface"
                             : t.status === "resolved"
                             ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                            : "text-slate-600 bg-slate-100 border-slate-200"
+                            : "text-ink-muted bg-surface-subtle border-line"
                         }`}
                       >
                         <span
@@ -364,16 +364,16 @@ const SupportDashboard = () => {
                       </span>
 
                       {/* Category */}
-                      <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                      <span className="text-xs font-semibold text-ink-soft bg-surface-subtle px-2 py-0.5 rounded-md">
                         {t.category || "General"}
                       </span>
 
-                      <h3 className="font-bold text-sm text-slate-900 truncate">
+                      <h3 className="font-bold text-sm text-ink truncate">
                         {t.subject}
                       </h3>
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs text-slate-500 font-mono flex-wrap">
+                    <div className="flex items-center gap-3 text-xs text-ink-soft font-mono flex-wrap">
                       <span className="font-semibold text-primary-dark flex items-center gap-1">
                         <Building2 className="w-3.5 h-3.5" />
                         {t.tenantId?.name || "Institution Campus"}
@@ -395,13 +395,13 @@ const SupportDashboard = () => {
 
                 {/* Expanded Thread Drawer */}
                 {isExpanded && (
-                  <div className="p-5 bg-slate-50 border-t border-slate-100 space-y-5 text-xs">
+                  <div className="p-5 bg-surface-subtle border-t border-line space-y-5 text-xs">
                     {/* Inquiry Description */}
-                    <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <div className="bg-surface p-4 rounded-xl border border-line space-y-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">
                         Inquiry Statement / Description
                       </span>
-                      <p className="text-slate-800 leading-relaxed text-xs whitespace-pre-wrap">
+                      <p className="text-ink leading-relaxed text-xs whitespace-pre-wrap">
                         {t.description}
                       </p>
                     </div>
@@ -421,23 +421,23 @@ const SupportDashboard = () => {
 
                     {/* Internal Notes History */}
                     <div className="space-y-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft block">
                         Internal Administrative Audit Notes ({t.notes?.length || 0})
                       </span>
                       {t.notes && t.notes.length > 0 ? (
                         <div className="space-y-2 max-h-48 overflow-y-auto">
                           {t.notes.map((note, idx) => (
-                            <div key={idx} className="p-3 bg-white border border-slate-200 rounded-xl space-y-1">
-                              <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
-                                <span className="font-semibold text-slate-700">{note.addedBy?.name || "Super Administrator"}</span>
+                            <div key={idx} className="p-3 bg-surface border border-line rounded-xl space-y-1">
+                              <div className="flex items-center justify-between text-[10px] font-mono text-ink-soft">
+                                <span className="font-semibold text-ink-muted">{note.addedBy?.name || "Super Administrator"}</span>
                                 <span>{formatDateTime(note.createdAt)}</span>
                               </div>
-                              <p className="text-slate-700 text-xs">{note.content}</p>
+                              <p className="text-ink-muted text-xs">{note.content}</p>
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <p className="text-slate-400 text-xs italic">No internal notes appended yet.</p>
+                        <p className="text-ink-soft text-xs italic">No internal notes appended yet.</p>
                       )}
 
                       {/* Add Note Input */}
@@ -447,7 +447,7 @@ const SupportDashboard = () => {
                           placeholder="Append internal investigation note..."
                           value={noteInput[t._id] || ""}
                           onChange={(e) => setNoteInput((prev) => ({ ...prev, [t._id]: e.target.value }))}
-                          className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-xs"
+                          className="flex-1 px-3 py-2 bg-surface border border-line rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-xs"
                         />
                         <button
                           onClick={() => handleAddNote(t._id)}
@@ -461,15 +461,15 @@ const SupportDashboard = () => {
                     </div>
 
                     {/* Status & Resolution Form */}
-                    <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row gap-3 items-end">
+                    <div className="pt-4 border-t border-line flex flex-col sm:flex-row gap-3 items-end">
                       <div className="w-full sm:w-48">
-                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                        <label className="block text-[10px] font-bold text-ink-soft uppercase tracking-wider mb-1">
                           Update Status
                         </label>
                         <select
                           value={statusInput[t._id] || t.status}
                           onChange={(e) => setStatusInput((prev) => ({ ...prev, [t._id]: e.target.value }))}
-                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none cursor-pointer"
+                          className="w-full px-3 py-2 bg-surface border border-line rounded-xl text-xs font-semibold outline-none cursor-pointer"
                         >
                           <option value="open">Open</option>
                           <option value="in_progress">In Progress</option>
@@ -479,7 +479,7 @@ const SupportDashboard = () => {
                       </div>
 
                       <div className="flex-1 w-full">
-                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                        <label className="block text-[10px] font-bold text-ink-soft uppercase tracking-wider mb-1">
                           Resolution Summary Notes
                         </label>
                         <input
@@ -487,7 +487,7 @@ const SupportDashboard = () => {
                           placeholder="Summary of actions taken to resolve inquiry..."
                           value={resolutionInput[t._id] || ""}
                           onChange={(e) => setResolutionInput((prev) => ({ ...prev, [t._id]: e.target.value }))}
-                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                          className="w-full px-3 py-2 bg-surface border border-line rounded-xl text-xs outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                         />
                       </div>
 

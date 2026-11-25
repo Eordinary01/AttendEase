@@ -231,16 +231,16 @@ const SuperAdminMonitoring = () => {
   ];
 
   return (
-    <div className="space-y-6 font-sans antialiased text-slate-900">
+    <div className="space-y-6 font-sans antialiased text-ink">
       {/* 1. Header Strip */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
               Real-time System Monitoring & Telemetry
             </h1>
           </div>
-          <p className="text-sm text-slate-500 max-w-2xl leading-relaxed">
+          <p className="text-sm text-ink-soft max-w-2xl leading-relaxed">
             Multi-tenant network telemetry, HTTP gateway metrics, and cryptographic event logs.
           </p>
         </div>
@@ -252,7 +252,7 @@ const SuperAdminMonitoring = () => {
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
               live
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                : "bg-white text-slate-600 border-slate-200"
+                : "bg-surface text-ink-muted border-line"
             }`}
           >
             <span className="relative flex h-2 w-2">
@@ -266,7 +266,7 @@ const SuperAdminMonitoring = () => {
 
           <button
             onClick={handleRefresh}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold shadow-xs transition-all active:scale-[0.98]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-surface hover:bg-surface-subtle text-ink-muted border border-line rounded-xl text-xs font-semibold shadow-xs transition-all active:scale-[0.98]"
           >
             <RefreshCw className="w-3.5 h-3.5 text-primary" />
             <span>Refresh</span>
@@ -277,7 +277,7 @@ const SuperAdminMonitoring = () => {
             className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition ${
               autoRefresh
                 ? "bg-primary-soft text-primary-dark border-primary-surface"
-                : "bg-white text-slate-600 border-slate-200"
+                : "bg-surface text-ink-muted border-line"
             }`}
           >
             Auto-Sync: {autoRefresh ? "ON (15s)" : "OFF"}
@@ -299,20 +299,20 @@ const SuperAdminMonitoring = () => {
           return (
             <div
               key={idx}
-              className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between"
+              className="bg-surface p-4 rounded-2xl border border-line shadow-sm flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider truncate">
+                  <span className="text-[10px] font-bold text-ink-soft uppercase tracking-wider truncate">
                     {card.label}
                   </span>
                   <div className={`w-6 h-6 rounded-lg flex items-center justify-center border ${card.style}`}>
                     <Icon className="w-3.5 h-3.5" />
                   </div>
                 </div>
-                <p className="text-xl font-black text-slate-900 tabular-nums">{card.value}</p>
+                <p className="text-xl font-black text-ink tabular-nums">{card.value}</p>
               </div>
-              <span className="text-[10px] text-slate-400 font-medium mt-2 pt-2 border-t border-slate-100 block truncate">
+              <span className="text-[10px] text-ink-soft font-medium mt-2 pt-2 border-t border-line block truncate">
                 {card.subtitle}
               </span>
             </div>
@@ -323,11 +323,11 @@ const SuperAdminMonitoring = () => {
       {/* 3. Real-time Chart + Live Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Activity Area Chart (8-col) */}
-        <div className="lg:col-span-8 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="lg:col-span-8 bg-surface p-5 rounded-2xl border border-line shadow-sm space-y-4">
+          <div className="flex items-center justify-between border-b border-line pb-3">
             <div>
-              <h3 className="text-base font-bold text-slate-900">Cluster Request Volume — 24 Hours</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Aggregate HTTP telemetry across all tenant schemas</p>
+              <h3 className="text-base font-bold text-ink">Cluster Request Volume — 24 Hours</h3>
+              <p className="text-xs text-ink-soft mt-0.5">Aggregate HTTP telemetry across all tenant schemas</p>
             </div>
             <span className="text-xs font-mono font-bold text-primary-dark bg-primary-soft px-2.5 py-1 rounded-lg border border-primary-surface">
               {stats?.total?.toLocaleString() || 0} Total Calls
@@ -381,15 +381,15 @@ const SuperAdminMonitoring = () => {
         </div>
 
         {/* Live Streaming Feed (4-col) */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
-          <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="lg:col-span-4 bg-surface rounded-2xl border border-line shadow-sm overflow-hidden flex flex-col">
+          <div className="p-4 border-b border-line flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Radio className={`w-4 h-4 ${live ? "text-emerald-600 animate-pulse" : "text-slate-400"}`} />
-              <h3 className="text-sm font-bold text-slate-900">Live Gateway Feed</h3>
+              <Radio className={`w-4 h-4 ${live ? "text-emerald-600 animate-pulse" : "text-ink-soft"}`} />
+              <h3 className="text-sm font-bold text-ink">Live Gateway Feed</h3>
             </div>
             <span
               className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                live ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-500 border-slate-200"
+                live ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-surface-subtle text-ink-soft border-line"
               }`}
             >
               {live ? "Streaming" : "Paused"}
@@ -398,12 +398,12 @@ const SuperAdminMonitoring = () => {
 
           <div className="flex-1 overflow-y-auto max-h-[300px] p-3 space-y-2">
             {feed.length === 0 && !loadingStats && (
-              <p className="text-xs text-slate-400 text-center py-8">Waiting for gateway activity...</p>
+              <p className="text-xs text-ink-soft text-center py-8">Waiting for gateway activity...</p>
             )}
             {feed.map((item) => (
               <div
                 key={item._id}
-                className="p-2.5 rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-slate-50 transition-colors text-xs flex items-start gap-2.5"
+                className="p-2.5 rounded-xl border border-line bg-surface-subtle hover:bg-surface-subtle transition-colors text-xs flex items-start gap-2.5"
               >
                 <span
                   className={`mt-1 w-2 h-2 rounded-full shrink-0 ${
@@ -415,13 +415,13 @@ const SuperAdminMonitoring = () => {
                   }`}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-slate-900 truncate">{item.description}</p>
-                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                  <p className="font-semibold text-ink truncate">{item.description}</p>
+                  <p className="text-[11px] text-ink-soft truncate mt-0.5">
                     <span className="font-semibold text-primary">{item.tenantName}</span>
                     {item.userName && ` • ${item.userName}`}
                   </p>
-                  <div className="flex items-center gap-2 mt-1 font-mono text-[10px] text-slate-400">
-                    <span className="font-bold text-slate-700">{prettyMethod(item.method)}</span>
+                  <div className="flex items-center gap-2 mt-1 font-mono text-[10px] text-ink-soft">
+                    <span className="font-bold text-ink-muted">{prettyMethod(item.method)}</span>
                     <span>•</span>
                     <span>{item.statusCode}</span>
                     <span>•</span>
@@ -435,20 +435,20 @@ const SuperAdminMonitoring = () => {
       </div>
 
       {/* 4. Filterable Activity Logs Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
         {/* Table Header & Search Controls */}
-        <div className="p-5 border-b border-slate-100 space-y-4">
+        <div className="p-5 border-b border-line space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-slate-900">Historical Gateway Audit Logs</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="text-base font-bold text-ink">Historical Gateway Audit Logs</h3>
+              <p className="text-xs text-ink-soft mt-0.5">
                 Detailed request ledger with duration benchmarks and origin addresses ({pagination.total.toLocaleString()} records)
               </p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={handleClearFilters}
-                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold rounded-xl transition inline-flex items-center gap-1"
+                className="px-3 py-1.5 bg-surface-subtle hover:bg-surface-container text-ink-muted text-xs font-semibold rounded-xl transition inline-flex items-center gap-1"
               >
                 <Eraser className="w-3.5 h-3.5" />
                 <span>Clear Filters</span>
@@ -468,7 +468,7 @@ const SuperAdminMonitoring = () => {
             <select
               value={filters.tenantId}
               onChange={(e) => changeFilter("tenantId", e.target.value)}
-              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none text-slate-700 font-medium"
+              className="px-3 py-2 bg-surface-subtle border border-line rounded-xl outline-none text-ink-muted font-medium"
             >
               <option value="">All Campuses / Tenants</option>
               {tenants.map((t) => (
@@ -481,7 +481,7 @@ const SuperAdminMonitoring = () => {
             <select
               value={filters.method}
               onChange={(e) => changeFilter("method", e.target.value)}
-              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none text-slate-700 font-medium"
+              className="px-3 py-2 bg-surface-subtle border border-line rounded-xl outline-none text-ink-muted font-medium"
             >
               <option value="">All HTTP Methods</option>
               <option value="GET">GET</option>
@@ -494,7 +494,7 @@ const SuperAdminMonitoring = () => {
             <select
               value={filters.statusGroup}
               onChange={(e) => changeFilter("statusGroup", e.target.value)}
-              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none text-slate-700 font-medium"
+              className="px-3 py-2 bg-surface-subtle border border-line rounded-xl outline-none text-ink-muted font-medium"
             >
               <option value="">All Status Codes</option>
               <option value="2xx">2xx Success</option>
@@ -504,13 +504,13 @@ const SuperAdminMonitoring = () => {
             </select>
 
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" />
               <input
                 type="text"
                 placeholder="Endpoint pattern (e.g. /attendance)..."
                 value={filters.endpoint}
                 onChange={(e) => changeFilter("endpoint", e.target.value)}
-                className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white text-slate-900"
+                className="w-full pl-8 pr-3 py-2 bg-surface-subtle border border-line rounded-xl outline-none focus:bg-white text-ink"
               />
             </div>
           </div>
@@ -519,7 +519,7 @@ const SuperAdminMonitoring = () => {
         {/* Logs Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+            <thead className="bg-surface-subtle text-ink-soft font-bold uppercase tracking-wider text-[11px] border-b border-line">
               <tr>
                 <th className="py-3 px-5">Timestamp</th>
                 <th className="py-3 px-4">Campus Tenant</th>
@@ -531,38 +531,38 @@ const SuperAdminMonitoring = () => {
                 <th className="py-3 px-5 text-right">Origin IP</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {loadingLogs ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-500">
+                  <td colSpan={8} className="py-8 text-center text-ink-soft">
                     Loading gateway activity...
                   </td>
                 </tr>
               ) : logs.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-500">
+                  <td colSpan={8} className="py-8 text-center text-ink-soft">
                     No log records match current filter criteria.
                   </td>
                 </tr>
               ) : (
                 logs.map((row) => (
-                  <tr key={row._id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3 px-5 text-slate-500 font-mono text-[11px] whitespace-nowrap">
+                  <tr key={row._id} className="hover:bg-surface-subtle transition-colors">
+                    <td className="py-3 px-5 text-ink-soft font-mono text-[11px] whitespace-nowrap">
                       {formatDistanceToNow(new Date(row.createdAt), { addSuffix: true })}
                     </td>
-                    <td className="py-3 px-4 font-bold text-slate-900 truncate max-w-[150px]">
+                    <td className="py-3 px-4 font-bold text-ink truncate max-w-[150px]">
                       {row.tenantName}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="font-semibold text-slate-800">{row.userName}</span>
-                      <span className="text-slate-400 text-[10px] block font-mono">({row.userRole})</span>
+                      <span className="font-semibold text-ink">{row.userName}</span>
+                      <span className="text-ink-soft text-[10px] block font-mono">({row.userRole})</span>
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-primary-dark">
                       {prettyMethod(row.method)}
                     </td>
                     <td className="py-3 px-4 max-w-xs">
-                      <p className="font-medium text-slate-900 truncate">{row.description}</p>
-                      <p className="text-[11px] font-mono text-slate-400 truncate">{row.endpoint}</p>
+                      <p className="font-medium text-ink truncate">{row.description}</p>
+                      <p className="text-[11px] font-mono text-ink-soft truncate">{row.endpoint}</p>
                     </td>
                     <td className="py-3 px-4">
                       <span
@@ -577,10 +577,10 @@ const SuperAdminMonitoring = () => {
                         {row.statusCode}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-mono tabular-nums text-slate-700">
+                    <td className="py-3 px-4 font-mono tabular-nums text-ink-muted">
                       {row.responseTime != null ? `${row.responseTime} ms` : "—"}
                     </td>
-                    <td className="py-3 px-5 text-right font-mono text-slate-400 text-[11px]">
+                    <td className="py-3 px-5 text-right font-mono text-ink-soft text-[11px]">
                       {row.ipAddress || "127.0.0.1"}
                     </td>
                   </tr>
@@ -591,7 +591,7 @@ const SuperAdminMonitoring = () => {
         </div>
 
         {/* Pagination */}
-        <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <div className="p-4 border-t border-line flex items-center justify-between text-xs text-ink-soft">
           <span>
             Showing Page {pagination.page} of {pagination.pages} ({pagination.total.toLocaleString()} logs)
           </span>
@@ -599,14 +599,14 @@ const SuperAdminMonitoring = () => {
             <button
               onClick={() => fetchLogs(pagination.page - 1)}
               disabled={pagination.page <= 1 || loadingLogs}
-              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 font-semibold rounded-xl transition"
+              className="px-3 py-1.5 bg-surface-subtle hover:bg-surface-container disabled:opacity-50 text-ink-muted font-semibold rounded-xl transition"
             >
               Previous
             </button>
             <button
               onClick={() => fetchLogs(pagination.page + 1)}
               disabled={pagination.page >= pagination.pages || loadingLogs}
-              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 font-semibold rounded-xl transition"
+              className="px-3 py-1.5 bg-surface-subtle hover:bg-surface-container disabled:opacity-50 text-ink-muted font-semibold rounded-xl transition"
             >
               Next
             </button>

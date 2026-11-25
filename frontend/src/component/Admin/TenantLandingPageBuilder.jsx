@@ -190,7 +190,7 @@ export default function TenantLandingPageBuilder() {
             href={previewUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-all"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-surface/10 hover:bg-white/20 border border-white/20 text-white transition-all"
           >
             <ExternalLink className="w-3.5 h-3.5" /> Preview Public Portal
           </a>
@@ -208,7 +208,7 @@ export default function TenantLandingPageBuilder() {
       <form onSubmit={handleSave} className="space-y-6">
         {/* Basic CMS Settings */}
         <Card className="p-6 space-y-4">
-          <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+          <h3 className="text-sm font-bold text-ink uppercase tracking-wider flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-emerald-600" /> Hero & Institutional Overview
           </h3>
 
@@ -220,9 +220,9 @@ export default function TenantLandingPageBuilder() {
                 checked={form.enabled}
                 onChange={(e) => setForm({ ...form, enabled: e.target.checked })}
               />
-              <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+              <div className="w-11 h-6 bg-surface-container peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line-strong after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
             </label>
-            <span className="text-xs font-bold text-slate-700">
+            <span className="text-xs font-bold text-ink-muted">
               Enable Custom Public Website for this Institution
             </span>
           </div>
@@ -244,11 +244,11 @@ export default function TenantLandingPageBuilder() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
+            <label className="block text-xs font-bold text-ink-muted mb-1">
               About Our Institution Narrative
             </label>
             <textarea
-              className="w-full text-sm border border-slate-300 rounded-lg p-3 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              className="w-full text-sm border border-line-strong rounded-lg p-3 bg-surface text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               rows="3"
               value={form.aboutHtml}
               onChange={(e) => setForm({ ...form, aboutHtml: e.target.value })}
@@ -260,7 +260,7 @@ export default function TenantLandingPageBuilder() {
         {/* Admissions Intake Settings */}
         <Card className="p-6 space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+            <h3 className="text-sm font-bold text-ink uppercase tracking-wider flex items-center gap-2">
               <GraduationCap className="w-4 h-4 text-blue-600" /> Admissions Intake Banner & Status
             </h3>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -270,17 +270,17 @@ export default function TenantLandingPageBuilder() {
                 checked={form.admissionsOpen}
                 onChange={(e) => setForm({ ...form, admissionsOpen: e.target.checked })}
               />
-              <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-              <span className="ml-2 text-xs font-bold text-slate-700">Admissions Currently Open</span>
+              <div className="w-11 h-6 bg-surface-container peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line-strong after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+              <span className="ml-2 text-xs font-bold text-ink-muted">Admissions Currently Open</span>
             </label>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
+            <label className="block text-xs font-bold text-ink-muted mb-1">
               Admission Notice Announcement Text
             </label>
             <textarea
-              className="w-full text-sm border border-slate-300 rounded-lg p-3 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              className="w-full text-sm border border-line-strong rounded-lg p-3 bg-surface text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               rows="2"
               value={form.admissionsNotice}
               onChange={(e) => setForm({ ...form, admissionsNotice: e.target.value })}
@@ -291,7 +291,7 @@ export default function TenantLandingPageBuilder() {
 
         {/* Academic Programs Manager */}
         <Card className="p-6 space-y-4">
-          <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+          <h3 className="text-sm font-bold text-ink uppercase tracking-wider flex items-center gap-2">
             <GraduationCap className="w-4 h-4 text-purple-600" /> Academic Programs Offered
           </h3>
 
@@ -299,12 +299,12 @@ export default function TenantLandingPageBuilder() {
             {form.programsOffered.map((prog, idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-between p-3.5 bg-slate-50 border border-slate-200 rounded-xl"
+                className="flex items-center justify-between p-3.5 bg-surface-subtle border border-line rounded-xl"
               >
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-slate-900">{prog.title}</span>
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">
+                    <span className="font-bold text-sm text-ink">{prog.title}</span>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-surface-container text-ink-muted">
                       {prog.degree} &bull; {prog.duration}
                     </span>
                     <span className="text-[11px] font-semibold text-emerald-700">
@@ -312,13 +312,13 @@ export default function TenantLandingPageBuilder() {
                     </span>
                   </div>
                   {prog.eligibility && (
-                    <p className="text-xs text-slate-500">Eligibility: {prog.eligibility}</p>
+                    <p className="text-xs text-ink-soft">Eligibility: {prog.eligibility}</p>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => removeProgram(idx)}
-                  className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
+                  className="p-1.5 text-ink-soft hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -327,8 +327,8 @@ export default function TenantLandingPageBuilder() {
           </div>
 
           {/* Add Program Form */}
-          <div className="p-4 bg-slate-100/60 rounded-xl border border-slate-200 space-y-3">
-            <h4 className="text-xs font-bold text-slate-700">Add Academic Program</h4>
+          <div className="p-4 bg-surface-subtle rounded-xl border border-line space-y-3">
+            <h4 className="text-xs font-bold text-ink-muted">Add Academic Program</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               <Input
                 label="Program Title"
@@ -376,7 +376,7 @@ export default function TenantLandingPageBuilder() {
 
         {/* Campus Contact Information */}
         <Card className="p-6 space-y-4">
-          <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+          <h3 className="text-sm font-bold text-ink uppercase tracking-wider flex items-center gap-2">
             <MapPin className="w-4 h-4 text-red-500" /> Public Contact & Campus Location
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

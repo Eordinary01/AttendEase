@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
 import { formatDateDMY, formatDateTime } from "../../utils/dateUtils";
 import { logError } from "../../utils/logger";
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis } from "recharts";
 import {
   Building2,
   Users,
@@ -33,6 +33,7 @@ import Button from "../common/ui/Button";
 import Badge from "../common/ui/Badge";
 import Panel from "../common/ui/Panel";
 import Table from "../common/ui/Table";
+import DataGrid from "../common/ui/DataGrid";
 import StatTile from "../common/ui/StatTile";
 import ErrorState from "../common/ui/ErrorState";
 import SuperAdminMaintenanceModal from "./SuperAdminMaintenanceModal";
@@ -207,10 +208,25 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
     }
   };
 
-  const recentTenants = useMemo(() => {
-    return [...tenants]
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      .slice(0, 6);
+  const sortedTenants = useMemo(() => {
+    return [...tenants].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }, [tenants]);
+
+  const tenantPlanBreakdown = useMemo(() => {
+    const counts = { Free: 0, Basic: 0, Pro: 0, Enterprise: 0 };
+    tenants.forEach((t) => {
+      const plan = (t.subscription?.plan || "free").toLowerCase();
+      if (plan === "basic") counts.Basic += 1;
+      else if (plan === "professional" || plan === "pro") counts.Pro += 1;
+      else if (plan === "enterprise") counts.Enterprise += 1;
+      else counts.Free += 1;
+    });
+    return [
+      { tier: "Free", count: counts.Free, fill: "rgb(var(--color-ink-muted))" },
+      { tier: "Basic", count: counts.Basic, fill: "rgb(var(--color-primary))" },
+      { tier: "Pro", count: counts.Pro, fill: "rgb(var(--color-secondary))" },
+      { tier: "Enterprise", count: counts.Enterprise, fill: "rgb(var(--color-status-success-text))" },
+    ];
   }, [tenants]);
 
   const quickActions = [
@@ -246,7 +262,10 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
 
   const tenantColumns = [
     {
+      key: "name",
       header: "Institution & Campus",
+      sortValue: (row) => (row.name || "").toLowerCase(),
+      searchValue: (row) => `${row.name || ""} ${row.subdomain || ""}`,
       cell: (row) => (
         <div>
           <div className="font-semibold text-ink flex items-center gap-2">
@@ -259,8 +278,10 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
       ),
     },
     {
+      key: "plan",
       header: "Subscription Plan",
       align: "center",
+      sortValue: (row) => (row.subscription?.plan || "free").toLowerCase(),
       cell: (row) => (
         <Badge tone={getPlanTone(row.subscription?.plan)}>
           {(row.subscription?.plan || "free").toUpperCase()}
@@ -268,8 +289,10 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
       ),
     },
     {
+      key: "status",
       header: "Status",
       align: "center",
+      sortValue: (row) => (row.subscription?.status || "trial").toLowerCase(),
       cell: (row) => (
         <Badge tone={getStatusTone(row.subscription?.status)} dot>
           {(row.subscription?.status || "trial").toUpperCase()}
@@ -277,8 +300,10 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
       ),
     },
     {
+      key: "createdAt",
       header: "Provisioned",
       align: "right",
+      sortValue: (row) => new Date(row.createdAt || 0).getTime(),
       cell: (row) => (
         <span className="font-mono tnum text-[11px] text-ink-muted whitespace-nowrap">
           {formatDateDMY(row.createdAt)}
@@ -286,6 +311,7 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
       ),
     },
     {
+      key: "action",
       header: "Action",
       align: "right",
       cell: (row) => (
@@ -505,11 +531,14 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
               </Button>
             }
           >
-            <Table
+            <DataGrid
               columns={tenantColumns}
-              data={recentTenants}
-              keyField="_id"
+              data={sortedTenants}
+              rowKey={(row) => row._id}
               loading={loading}
+              searchable
+              searchPlaceholder="Search institutions or subdomains..."
+              pagination={{ pageSize: 6 }}
               emptyMessage="No institutional tenants provisioned yet."
             />
           </Panel>
@@ -605,6 +634,46 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
                   {platformStats.users.total.toLocaleString()}
                 </span>
               </div>
+            </div>
+          </Panel>
+
+          {/* Tenants by Plan Tier BarChart */}
+          <Panel
+            title="Tenants by Plan Tier"
+            subtitle="Active campus distribution across commercial plans"
+          >
+            <div className="h-44">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={tenantPlanBreakdown} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
+                  <XAxis
+                    dataKey="tier"
+                    tick={{ fontSize: 11, fill: "rgb(var(--color-ink-muted))" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fontSize: 11, fill: "rgb(var(--color-ink-muted))" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "rgb(var(--color-surface-subtle) / 0.5)" }}
+                    contentStyle={{
+                      backgroundColor: "rgb(var(--color-surface))",
+                      border: "1px solid rgb(var(--color-line))",
+                      borderRadius: "8px",
+                      fontSize: "11px",
+                      color: "rgb(var(--color-ink))",
+                    }}
+                  />
+                  <Bar dataKey="count" name="Institutions" radius={[6, 6, 0, 0]} maxBarSize={36}>
+                    {tenantPlanBreakdown.map((entry, idx) => (
+                      <Cell key={`tier-${idx}`} fill={entry.fill} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           </Panel>
 

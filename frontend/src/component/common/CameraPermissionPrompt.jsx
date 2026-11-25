@@ -102,7 +102,7 @@ export default function CameraPermissionPrompt({
       </p>
 
       {/* Privacy Guarantee Pill */}
-      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] text-slate-300 font-medium mb-5 shadow-2xs">
+      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface/5 border border-white/10 text-[11px] text-slate-300 font-medium mb-5 shadow-2xs">
         <Shield className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
         <span>Privacy Protected: Local edge processing only &bull; No video stored</span>
       </div>
@@ -110,7 +110,7 @@ export default function CameraPermissionPrompt({
       {/* Multi-Camera Selector (if available) */}
       {devices.length > 1 && onSelectDevice && (
         <div className="w-full max-w-xs mb-4 text-left">
-          <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+          <label className="block text-[11px] font-semibold text-ink-soft mb-1">
             Selected Video Device
           </label>
           <select
@@ -119,7 +119,7 @@ export default function CameraPermissionPrompt({
             className="w-full px-3 py-1.5 bg-slate-800/90 border border-white/15 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-primary/40"
           >
             {devices.map((d) => (
-              <option key={d.deviceId} value={d.deviceId} className="bg-slate-900 text-white">
+              <option key={d.deviceId} value={d.deviceId} className="bg-ink text-surface">
                 {d.label}
               </option>
             ))}
@@ -147,7 +147,7 @@ export default function CameraPermissionPrompt({
               type="button"
               disabled={requesting}
               onClick={handleRequest}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/10 hover:bg-white/15 text-white rounded-xl text-xs font-semibold transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-surface/10 hover:bg-white/15 text-white rounded-xl text-xs font-semibold transition"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${requesting ? "animate-spin" : ""}`} />
               <span>Retry</span>
@@ -161,7 +161,7 @@ export default function CameraPermissionPrompt({
                 setActiveBrowserTab("chrome");
                 setShowHelpModal(true);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-white/10 hover:bg-white/15 text-white border border-white/15 rounded-xl text-xs font-semibold transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-surface/10 hover:bg-white/15 text-white border border-white/15 rounded-xl text-xs font-semibold transition"
             >
               <HelpCircle className="w-3.5 h-3.5 text-amber-300" />
               <span>How to Unblock</span>
@@ -201,20 +201,20 @@ export default function CameraPermissionPrompt({
         title="How to Unblock Camera Permissions"
         size="md"
       >
-        <div className="space-y-4 text-xs font-sans text-slate-800">
-          <p className="text-slate-500 leading-relaxed">
+        <div className="space-y-4 text-xs font-sans text-ink">
+          <p className="text-ink-soft leading-relaxed">
             Your browser saved a previous choice to block camera access. Follow the steps below for your browser to re-enable it:
           </p>
 
           {/* Browser Tabs */}
-          <div className="flex border-b border-slate-200 gap-1 pb-1">
+          <div className="flex border-b border-line gap-1 pb-1">
             <button
               type="button"
               onClick={() => setActiveBrowserTab("chrome")}
               className={`px-3 py-1.5 rounded-lg font-bold text-xs transition ${
                 activeBrowserTab === "chrome"
                   ? "bg-primary text-white"
-                  : "text-slate-600 hover:bg-slate-100"
+                  : "text-ink-muted hover:bg-surface-subtle"
               }`}
             >
               Chrome / Edge
@@ -225,7 +225,7 @@ export default function CameraPermissionPrompt({
               className={`px-3 py-1.5 rounded-lg font-bold text-xs transition ${
                 activeBrowserTab === "safari"
                   ? "bg-primary text-white"
-                  : "text-slate-600 hover:bg-slate-100"
+                  : "text-ink-muted hover:bg-surface-subtle"
               }`}
             >
               Safari (Mac/iOS)
@@ -236,7 +236,7 @@ export default function CameraPermissionPrompt({
               className={`px-3 py-1.5 rounded-lg font-bold text-xs transition ${
                 activeBrowserTab === "mobile"
                   ? "bg-primary text-white"
-                  : "text-slate-600 hover:bg-slate-100"
+                  : "text-ink-muted hover:bg-surface-subtle"
               }`}
             >
               Mobile Browsers
@@ -256,14 +256,14 @@ export default function CameraPermissionPrompt({
 
           {/* Tab Content */}
           {activeBrowserTab === "chrome" && (
-            <div className="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div className="space-y-3 bg-surface-subtle p-3.5 rounded-xl border border-line">
               <div className="flex items-start gap-2.5">
                 <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
                   1
                 </span>
                 <div>
-                  <strong className="text-slate-900 block mb-0.5">Click the Lock or Site Settings Icon</strong>
-                  <span className="text-slate-600 leading-normal block">
+                  <strong className="text-ink block mb-0.5">Click the Lock or Site Settings Icon</strong>
+                  <span className="text-ink-muted leading-normal block">
                     In your address bar at the very top, click the <strong>Lock (🔒)</strong> or <strong>Tune/Sliders</strong> icon directly to the left of the URL.
                   </span>
                 </div>
@@ -274,8 +274,8 @@ export default function CameraPermissionPrompt({
                   2
                 </span>
                 <div>
-                  <strong className="text-slate-900 block mb-0.5">Toggle Camera to "Allow"</strong>
-                  <span className="text-slate-600 leading-normal block">
+                  <strong className="text-ink block mb-0.5">Toggle Camera to "Allow"</strong>
+                  <span className="text-ink-muted leading-normal block">
                     Find <strong>Camera</strong> in the permissions dropdown and switch it from <em>Block</em> to <strong>Allow</strong>.
                   </span>
                 </div>
@@ -286,8 +286,8 @@ export default function CameraPermissionPrompt({
                   3
                 </span>
                 <div>
-                  <strong className="text-slate-900 block mb-0.5">Refresh or Click Retry</strong>
-                  <span className="text-slate-600 leading-normal block">
+                  <strong className="text-ink block mb-0.5">Refresh or Click Retry</strong>
+                  <span className="text-ink-muted leading-normal block">
                     Click the <strong>Retry Permission</strong> button below or refresh your page.
                   </span>
                 </div>
@@ -296,14 +296,14 @@ export default function CameraPermissionPrompt({
           )}
 
           {activeBrowserTab === "safari" && (
-            <div className="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div className="space-y-3 bg-surface-subtle p-3.5 rounded-xl border border-line">
               <div className="flex items-start gap-2.5">
                 <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
                   1
                 </span>
                 <div>
-                  <strong className="text-slate-900 block mb-0.5">Safari Settings for this Website</strong>
-                  <span className="text-slate-600 leading-normal block">
+                  <strong className="text-ink block mb-0.5">Safari Settings for this Website</strong>
+                  <span className="text-ink-muted leading-normal block">
                     Go to <strong>Safari</strong> menu in the top bar &gt; <strong>Settings for This Website...</strong>
                   </span>
                 </div>
@@ -314,8 +314,8 @@ export default function CameraPermissionPrompt({
                   2
                 </span>
                 <div>
-                  <strong className="text-slate-900 block mb-0.5">Set Camera to "Allow"</strong>
-                  <span className="text-slate-600 leading-normal block">
+                  <strong className="text-ink block mb-0.5">Set Camera to "Allow"</strong>
+                  <span className="text-ink-muted leading-normal block">
                     Change <strong>Camera</strong> to <strong>Allow</strong>. On iPhone/iPad, go to iOS Settings &gt; Safari &gt; Camera &gt; Allow.
                   </span>
                 </div>
@@ -324,14 +324,14 @@ export default function CameraPermissionPrompt({
           )}
 
           {activeBrowserTab === "mobile" && (
-            <div className="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div className="space-y-3 bg-surface-subtle p-3.5 rounded-xl border border-line">
               <div className="flex items-start gap-2.5">
                 <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
                   1
                 </span>
                 <div>
-                  <strong className="text-slate-900 block mb-0.5">Address Bar Permissions</strong>
-                  <span className="text-slate-600 leading-normal block">
+                  <strong className="text-ink block mb-0.5">Address Bar Permissions</strong>
+                  <span className="text-ink-muted leading-normal block">
                     Tap the <strong>Lock / Information</strong> icon beside the website address or the three dots menu &gt; <strong>Site settings</strong>.
                   </span>
                 </div>
@@ -342,8 +342,8 @@ export default function CameraPermissionPrompt({
                   2
                 </span>
                 <div>
-                  <strong className="text-slate-900 block mb-0.5">Reset / Allow Camera Access</strong>
-                  <span className="text-slate-600 leading-normal block">
+                  <strong className="text-ink block mb-0.5">Reset / Allow Camera Access</strong>
+                  <span className="text-ink-muted leading-normal block">
                     Tap <strong>Permissions &gt; Camera</strong> and select <strong>Allow</strong>.
                   </span>
                 </div>
@@ -352,7 +352,7 @@ export default function CameraPermissionPrompt({
           )}
 
           {activeBrowserTab === "dev_ip" && (
-            <div className="space-y-3 bg-amber-500/10 p-3.5 rounded-xl border border-amber-500/30 text-slate-800">
+            <div className="space-y-3 bg-amber-500/10 p-3.5 rounded-xl border border-amber-500/30 text-ink">
               <div className="text-[11px] font-semibold text-amber-900 leading-relaxed">
                 Mobile browsers block hardware cameras on unencrypted HTTP local IPs (e.g. <code>http://10.X.X.X</code>). To test on your mobile device during development, enable Chrome's local testing flag:
               </div>
@@ -362,8 +362,8 @@ export default function CameraPermissionPrompt({
                   1
                 </span>
                 <div className="min-w-0">
-                  <strong className="text-slate-900 block mb-0.5">Open Flags in Mobile Chrome</strong>
-                  <span className="text-slate-600 leading-normal block font-mono text-[11px] bg-white/70 p-1 rounded border border-amber-200 select-all">
+                  <strong className="text-ink block mb-0.5">Open Flags in Mobile Chrome</strong>
+                  <span className="text-ink-muted leading-normal block font-mono text-[11px] bg-surface/70 p-1 rounded border border-amber-200 select-all">
                     chrome://flags/#unsafely-treat-insecure-origin-as-secure
                   </span>
                 </div>
@@ -374,11 +374,11 @@ export default function CameraPermissionPrompt({
                   2
                 </span>
                 <div className="min-w-0">
-                  <strong className="text-slate-900 block mb-0.5">Enable and Add This Origin</strong>
-                  <span className="text-slate-600 leading-normal block mb-1">
+                  <strong className="text-ink block mb-0.5">Enable and Add This Origin</strong>
+                  <span className="text-ink-muted leading-normal block mb-1">
                     Set the flag to <strong>Enabled</strong> and paste your laptop server URL:
                   </span>
-                  <div className="font-mono text-[11px] font-bold text-amber-950 bg-white p-1.5 rounded border border-amber-300 select-all break-all">
+                  <div className="font-mono text-[11px] font-bold text-amber-950 bg-surface p-1.5 rounded border border-amber-300 select-all break-all">
                     {typeof window !== "undefined" ? window.location.origin : "http://10.143.66.126:3000"}
                   </div>
                 </div>
@@ -389,8 +389,8 @@ export default function CameraPermissionPrompt({
                   3
                 </span>
                 <div>
-                  <strong className="text-slate-900 block mb-0.5">Relaunch Chrome &amp; Reload</strong>
-                  <span className="text-slate-600 leading-normal block">
+                  <strong className="text-ink block mb-0.5">Relaunch Chrome &amp; Reload</strong>
+                  <span className="text-ink-muted leading-normal block">
                     Tap the blue <strong>Relaunch</strong> button at the bottom of Chrome. Mobile Chrome will now treat this origin as secure and prompt for camera access normally!
                   </span>
                 </div>
@@ -399,11 +399,11 @@ export default function CameraPermissionPrompt({
           )}
 
           {/* Modal Footer */}
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <div className="flex justify-end gap-2 pt-2 border-t border-line">
             <button
               type="button"
               onClick={() => setShowHelpModal(false)}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs"
+              className="px-4 py-2 bg-surface-subtle hover:bg-surface-container text-ink-muted font-semibold rounded-xl text-xs"
             >
               Close
             </button>

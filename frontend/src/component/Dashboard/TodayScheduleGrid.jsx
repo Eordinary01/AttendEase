@@ -16,21 +16,21 @@ export default function TodayScheduleGrid({
       transition={{ ...cardEnter.transition, delay: 0.1 }}
       className="rounded-2xl bg-surface border border-line/70 p-6 shadow-card space-y-5"
     >
-      <div className="flex items-center justify-between pb-3 border-b border-line/50">
-        <div className="flex items-center gap-2">
-          <Clock className="w-4 h-4 text-primary" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-line/50">
+        <div className="flex items-center gap-2 min-w-0">
+          <Clock className="w-4 h-4 text-primary shrink-0" />
           <h3 className="text-base font-bold text-ink">
             Today's Academic Agenda — {currentDayName}
           </h3>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-primary px-2.5 py-0.5 rounded-full bg-primary/10">
+        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+          <span className="text-xs font-semibold text-primary px-2.5 py-0.5 rounded-full bg-primary/10 whitespace-nowrap">
             {todaySchedule.length} {todaySchedule.length === 1 ? 'Class' : 'Classes'} Scheduled
           </span>
           {onViewTimetable && (
             <button
               onClick={onViewTimetable}
-              className="text-xs text-primary font-bold hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs text-primary font-bold hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <span>Full Timetable</span>
               <span>→</span>

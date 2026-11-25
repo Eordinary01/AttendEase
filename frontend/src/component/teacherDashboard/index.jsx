@@ -583,12 +583,12 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
             animate={{ opacity: 1, y: 0 }}
             className="lg:col-span-2 rounded-2xl bg-surface border border-line/70 p-6 shadow-card space-y-4"
           >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-base font-bold text-ink">
                   Today's Classes — {currentDayName}
                 </h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 border border-sky-500/20">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-status-info-bg text-status-info-text border border-status-info-border whitespace-nowrap">
                   {todaySchedule.length} Scheduled
                 </span>
               </div>
@@ -597,6 +597,7 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
                 size="sm"
                 onClick={() => navigate("/face-attendance")}
                 leftIcon={Camera}
+                className="self-start sm:self-auto shrink-0 whitespace-nowrap"
               >
                 Launch Roll Call
               </Button>
@@ -651,10 +652,10 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
                           isNow
                             ? 'bg-primary text-white shadow-xs'
                             : isPast
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            ? 'bg-status-success-bg text-status-success-text border border-status-success-border'
                             : 'bg-surface-subtle text-ink-muted border border-line'
                         }`}>
-                          {isPast ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : `P${idx + 1}`}
+                          {isPast ? <CheckCircle2 className="w-4 h-4 text-status-success-text" /> : `P${idx + 1}`}
                         </div>
 
                         <div className="min-w-0">
@@ -666,15 +667,15 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
                               Sec {slot.section || "A"}
                             </span>
                             <span className="text-[11px] font-bold text-ink-muted">
-                              • Room {slot.room || "101"}
+                              • {String(slot.room || "101").toLowerCase().startsWith("room") ? slot.room : `Room ${slot.room || "101"}`}
                             </span>
                             {isNow && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 animate-pulse">
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-status-success-bg text-status-success-text border border-status-success-border animate-pulse">
                                 In Progress
                               </span>
                             )}
                             {isPast && (
-                              <span className="text-[10px] font-semibold text-emerald-700">
+                              <span className="text-[10px] font-semibold text-status-success-text">
                                 Conducted
                               </span>
                             )}

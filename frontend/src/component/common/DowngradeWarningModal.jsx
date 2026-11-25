@@ -158,7 +158,7 @@ const DowngradeWarningModal = ({
           initial={{ opacity: 0, scale: 0.92, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.92, y: 15 }}
-          className="relative w-full max-w-md bg-white border border-rose-100 rounded-3xl shadow-2xl shadow-rose-950/15 text-slate-800 overflow-hidden z-10"
+          className="relative w-full max-w-md bg-surface border border-rose-100 rounded-3xl shadow-2xl shadow-rose-950/15 text-ink overflow-hidden z-10"
         >
           {/* Top Decorative Zomato Accent Stripe */}
           <div className="h-2 bg-gradient-to-r from-rose-500 via-red-500 to-rose-400" />
@@ -166,7 +166,7 @@ const DowngradeWarningModal = ({
           {/* Close button */}
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition z-10"
+            className="absolute top-4 right-4 p-1.5 text-ink-soft hover:text-ink-muted hover:bg-surface-subtle rounded-full transition z-10"
           >
             <X className="w-4 h-4" />
           </button>
@@ -186,7 +186,7 @@ const DowngradeWarningModal = ({
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 tracking-wide uppercase">
                   🥺 Are you really leaving?
                 </span>
-                <h3 className="text-xl font-extrabold text-slate-900 tracking-tight mt-1">
+                <h3 className="text-xl font-extrabold text-ink tracking-tight mt-1">
                   Wait... Don't Break Our Heart!
                 </h3>
               </div>
@@ -199,15 +199,15 @@ const DowngradeWarningModal = ({
 
             {/* Feature & Limit Loss Comparison */}
             <div className="space-y-3 pt-1">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-center gap-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-ink-soft flex items-center justify-center gap-1">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
                 Things you'll lose on {targetPlan.name} plan:
               </p>
 
               {/* Reduced Limits */}
               {limitChanges.length > 0 && (
-                <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100 space-y-2">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <div className="bg-surface-subtle rounded-2xl p-3 border border-line space-y-2">
+                  <p className="text-[10px] font-bold text-ink-soft uppercase tracking-wider">
                     Limit Reductions
                   </p>
                   <div className="grid grid-cols-2 gap-2">
@@ -216,15 +216,15 @@ const DowngradeWarningModal = ({
                       return (
                         <div
                           key={idx}
-                          className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200/80 text-xs"
+                          className="flex items-center justify-between p-2 rounded-xl bg-surface border border-line text-xs"
                         >
-                          <span className="flex items-center gap-1 text-slate-600 font-medium">
+                          <span className="flex items-center gap-1 text-ink-muted font-medium">
                             <Icon className="w-3.5 h-3.5 text-amber-500" />
                             {item.label}
                           </span>
                           <span className="font-bold text-rose-600 flex items-center gap-0.5 text-[11px]">
-                            <span className="line-through text-slate-400">{item.from}</span>
-                            <ArrowRight className="w-2.5 h-2.5 text-slate-400" />
+                            <span className="line-through text-ink-soft">{item.from}</span>
+                            <ArrowRight className="w-2.5 h-2.5 text-ink-soft" />
                             {item.to}
                           </span>
                         </div>
@@ -236,8 +236,8 @@ const DowngradeWarningModal = ({
 
               {/* Lost Modules / Features */}
               {lostModules.length > 0 && (
-                <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100 space-y-1.5">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <div className="bg-surface-subtle rounded-2xl p-3 border border-line space-y-1.5">
+                  <p className="text-[10px] font-bold text-ink-soft uppercase tracking-wider">
                     Features Missed ({lostModules.length})
                   </p>
                   <div className="max-h-28 overflow-y-auto pr-1 space-y-1 custom-scrollbar">
@@ -268,7 +268,7 @@ const DowngradeWarningModal = ({
               <button
                 onClick={onConfirmDowngrade}
                 disabled={isDowngrading}
-                className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-ink-soft hover:text-rose-600 hover:bg-rose-50 transition flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 {isDowngrading ? (
                   <>

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 const sizeMap = {
   sm: 'max-w-xs',
@@ -23,6 +24,8 @@ export const Drawer = ({
 }) => {
   const drawerRef = useRef(null);
   const prefersReducedMotion = useReducedMotion();
+
+  useFocusTrap(open, drawerRef);
 
   const isBottom = side === 'bottom';
   const isLeft = side === 'left';

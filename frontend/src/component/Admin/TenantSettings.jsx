@@ -626,7 +626,7 @@ const TenantSettings = () => {
   }
 
   return (
-    <div className="space-y-6 font-sans antialiased text-slate-800">
+    <div className="space-y-6 font-sans antialiased text-ink">
       <DashboardHeader
         greeting="Institutional Configuration & Preferences"
         meta={`Custom branding, contact profiles, academic terms, and security parameters for ${tenantInfo?.name || "your campus"}`}
@@ -668,13 +668,13 @@ const TenantSettings = () => {
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 mb-6 overflow-x-auto hide-scrollbar">
+      <div className="flex border-b border-line mb-6 overflow-x-auto hide-scrollbar">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => handleTabSelect(tab.id)}
             className={`relative px-5 py-3 font-semibold text-xs transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer ${
-              activeTab === tab.id ? 'text-primary' : 'text-slate-500 hover:text-slate-900'
+              activeTab === tab.id ? 'text-primary' : 'text-ink-soft hover:text-ink'
             }`}
           >
             {tab.icon}
@@ -1293,7 +1293,7 @@ const TenantSettings = () => {
                         <img
                           src={logoPreview || formData.branding.logo}
                           alt="Logo preview"
-                          className="mx-auto h-20 w-20 object-contain rounded-xl border border-line bg-white p-2"
+                          className="mx-auto h-20 w-20 object-contain rounded-xl border border-line bg-surface p-2"
                           onError={(e) => { e.target.style.display = "none"; }}
                         />
                         <button
@@ -1345,7 +1345,7 @@ const TenantSettings = () => {
                         <img
                           src={faviconPreview || formData.branding.favicon}
                           alt="Favicon preview"
-                          className="mx-auto h-16 w-16 object-contain rounded-lg border border-line bg-white p-1"
+                          className="mx-auto h-16 w-16 object-contain rounded-lg border border-line bg-surface p-1"
                           onError={(e) => { e.target.style.display = "none"; }}
                         />
                         <button
@@ -2085,22 +2085,22 @@ const TenantSettings = () => {
               )}
 
               {/* Quick Action Presets */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div className="p-4 rounded-2xl bg-surface-subtle border border-line">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <Zap className="w-4 h-4 text-amber-500" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 font-mono">
+                    <span className="text-xs font-bold uppercase tracking-wider text-ink-muted font-mono">
                       Quick Maintenance Actions
                     </span>
                   </div>
-                  <span className="text-[11px] text-slate-500">Instant one-click activation</span>
+                  <span className="text-[11px] text-ink-soft">Instant one-click activation</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={(e) => handleSaveCampusMaintenance(e, false, { durationMinutes: 5, isAdvance: false })}
                     disabled={savingMaintenance}
-                    className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-slate-800 text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-xl bg-surface border border-line hover:border-amber-500 hover:bg-amber-50 text-ink text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
                   >
                     <Clock className="w-3.5 h-3.5 text-amber-600" />
                     <span>5 Min Immediate Test</span>
@@ -2109,7 +2109,7 @@ const TenantSettings = () => {
                     type="button"
                     onClick={(e) => handleSaveCampusMaintenance(e, false, { durationMinutes: 15, isAdvance: false })}
                     disabled={savingMaintenance}
-                    className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-slate-800 text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-xl bg-surface border border-line hover:border-amber-500 hover:bg-amber-50 text-ink text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
                   >
                     <Clock className="w-3.5 h-3.5 text-amber-600" />
                     <span>15 Min Downtime</span>
@@ -2118,7 +2118,7 @@ const TenantSettings = () => {
                     type="button"
                     onClick={(e) => handleSaveCampusMaintenance(e, false, { durationMinutes: 30, isAdvance: false })}
                     disabled={savingMaintenance}
-                    className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-slate-800 text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-xl bg-surface border border-line hover:border-amber-500 hover:bg-amber-50 text-ink text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
                   >
                     <Clock className="w-3.5 h-3.5 text-amber-600" />
                     <span>30 Min Downtime</span>
@@ -2127,7 +2127,7 @@ const TenantSettings = () => {
                     type="button"
                     onClick={(e) => handleSaveCampusMaintenance(e, false, { durationMinutes: 60, isAdvance: false })}
                     disabled={savingMaintenance}
-                    className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-slate-800 text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-xl bg-surface border border-line hover:border-amber-500 hover:bg-amber-50 text-ink text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
                   >
                     <Clock className="w-3.5 h-3.5 text-amber-600" />
                     <span>1 Hour Downtime</span>
@@ -2136,7 +2136,7 @@ const TenantSettings = () => {
                     type="button"
                     onClick={(e) => handleSaveCampusMaintenance(e, false, { advanceMinutes: 15, durationMinutes: 45, isAdvance: true })}
                     disabled={savingMaintenance}
-                    className="px-3 py-1.5 rounded-xl bg-white border border-yellow-300 hover:border-yellow-500 hover:bg-yellow-50 text-yellow-900 text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-xl bg-surface border border-yellow-300 hover:border-yellow-500 hover:bg-yellow-50 text-yellow-900 text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
                   >
                     <Radio className="w-3.5 h-3.5 text-yellow-600" />
                     <span>15 Min Advance Notice</span>
@@ -2146,12 +2146,12 @@ const TenantSettings = () => {
 
               {/* Maintenance Settings Card */}
               <Card>
-                <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                <div className="flex items-center justify-between pb-4 mb-4 border-b border-line">
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">
+                    <h3 className="text-base font-bold text-ink">
                       Scheduled Maintenance Window Configuration
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-ink-soft mt-0.5">
                       Configure planned maintenance windows for semester rollover, hardware upgrades, or database maintenance.
                     </p>
                   </div>
@@ -2162,14 +2162,14 @@ const TenantSettings = () => {
                       onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, isEnabled: e.target.checked }))}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    <div className="w-11 h-6 bg-surface-container peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line-strong after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                   </label>
                 </div>
 
                 <div className="space-y-4">
                   {/* Schedule Mode Selector */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-2">
+                    <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider font-mono mb-2">
                       Activation Timing Mode
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -2179,14 +2179,14 @@ const TenantSettings = () => {
                         className={`p-3 rounded-xl border text-left transition flex flex-col justify-between ${
                           campusMaintenance.scheduleType === "now"
                             ? "border-primary bg-primary/5 text-primary"
-                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"
+                            : "border-line hover:border-line-strong bg-surface text-ink-muted"
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-bold">Immediate Downtime</span>
                           <Power className="w-3.5 h-3.5" />
                         </div>
-                        <span className="text-[11px] text-slate-500">Lock portal starting right now</span>
+                        <span className="text-[11px] text-ink-soft">Lock portal starting right now</span>
                       </button>
 
                       <button
@@ -2195,14 +2195,14 @@ const TenantSettings = () => {
                         className={`p-3 rounded-xl border text-left transition flex flex-col justify-between ${
                           campusMaintenance.scheduleType === "countdown"
                             ? "border-amber-500 bg-amber-50/50 text-amber-900"
-                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"
+                            : "border-line hover:border-line-strong bg-surface text-ink-muted"
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-bold">Advance Notice</span>
                           <Radio className="w-3.5 h-3.5 text-amber-600" />
                         </div>
-                        <span className="text-[11px] text-slate-500">Display banner countdown before lock</span>
+                        <span className="text-[11px] text-ink-soft">Display banner countdown before lock</span>
                       </button>
 
                       <button
@@ -2211,14 +2211,14 @@ const TenantSettings = () => {
                         className={`p-3 rounded-xl border text-left transition flex flex-col justify-between ${
                           campusMaintenance.scheduleType === "scheduled"
                             ? "border-primary bg-primary/5 text-primary"
-                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"
+                            : "border-line hover:border-line-strong bg-surface text-ink-muted"
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-bold">Custom Window</span>
                           <Clock className="w-3.5 h-3.5" />
                         </div>
-                        <span className="text-[11px] text-slate-500">Specific start and completion dates</span>
+                        <span className="text-[11px] text-ink-soft">Specific start and completion dates</span>
                       </button>
                     </div>
                   </div>
@@ -2226,7 +2226,7 @@ const TenantSettings = () => {
                   {/* Mode-specific timing controls */}
                   {campusMaintenance.scheduleType === "now" && (
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                      <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider font-mono mb-1.5">
                         Downtime Duration
                       </label>
                       <div className="flex flex-wrap gap-2">
@@ -2243,8 +2243,8 @@ const TenantSettings = () => {
                             onClick={() => setCampusMaintenance(prev => ({ ...prev, immediateDurationMinutes: d.val }))}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                               campusMaintenance.immediateDurationMinutes === d.val
-                                ? "bg-slate-900 text-white shadow-xs"
-                                : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                                ? "bg-ink text-surface shadow-xs"
+                                : "bg-surface-subtle hover:bg-surface-container text-ink-muted"
                             }`}
                           >
                             {d.label}
@@ -2257,7 +2257,7 @@ const TenantSettings = () => {
                   {campusMaintenance.scheduleType === "countdown" && (
                     <div className="grid md:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                        <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider font-mono mb-1.5">
                           Advance Notice Delay
                         </label>
                         <div className="flex flex-wrap gap-2">
@@ -2274,7 +2274,7 @@ const TenantSettings = () => {
                               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                                 campusMaintenance.countdownMinutes === d.val
                                   ? "bg-amber-600 text-white shadow-xs"
-                                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                                  : "bg-surface-subtle hover:bg-surface-container text-ink-muted"
                               }`}
                             >
                               {d.label}
@@ -2283,14 +2283,14 @@ const TenantSettings = () => {
                         </div>
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                        <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider font-mono mb-1.5">
                           Estimated Completion Time (Optional)
                         </label>
                         <input
                           type="datetime-local"
                           value={campusMaintenance.endAt}
                           onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, endAt: e.target.value }))}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:border-primary outline-none"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs font-mono focus:border-primary outline-none"
                         />
                       </div>
                     </div>
@@ -2299,75 +2299,75 @@ const TenantSettings = () => {
                   {campusMaintenance.scheduleType === "scheduled" && (
                     <div className="grid md:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                        <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider font-mono mb-1.5">
                           Maintenance Start Time
                         </label>
                         <input
                           type="datetime-local"
                           value={campusMaintenance.startAt}
                           onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, startAt: e.target.value }))}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:border-primary outline-none"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs font-mono focus:border-primary outline-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                        <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider font-mono mb-1.5">
                           Estimated Completion Time
                         </label>
                         <input
                           type="datetime-local"
                           value={campusMaintenance.endAt}
                           onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, endAt: e.target.value }))}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:border-primary outline-none"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs font-mono focus:border-primary outline-none"
                         />
                       </div>
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                    <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider font-mono mb-1.5">
                       Announcement Title
                     </label>
                     <input
                       type="text"
                       value={campusMaintenance.title}
                       onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, title: e.target.value }))}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:border-primary outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs focus:border-primary outline-none"
                       placeholder="e.g. Campus Scheduled Server Maintenance"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                    <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider font-mono mb-1.5">
                       Downtime Announcement Notice
                     </label>
                     <textarea
                       rows={3}
                       value={campusMaintenance.message}
                       onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, message: e.target.value }))}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:border-primary outline-none resize-none leading-relaxed"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-line text-xs focus:border-primary outline-none resize-none leading-relaxed"
                       placeholder="Explain to students why the portal is unavailable and when it will be back..."
                     />
                   </div>
 
                   {/* Student View Live Preview */}
-                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                  <div className="p-4 bg-surface-subtle rounded-xl border border-line space-y-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft font-mono">
                       Student / Faculty Notice Preview
                     </span>
-                    <div className="p-3 bg-white rounded-lg border border-slate-200/80 shadow-xs flex items-start gap-3">
+                    <div className="p-3 bg-surface rounded-lg border border-line shadow-xs flex items-start gap-3">
                       <div className="p-2 rounded-md bg-amber-50 text-amber-600 mt-0.5">
                         <Wrench className="w-4 h-4" />
                       </div>
                       <div>
-                        <h5 className="text-xs font-bold text-slate-900">
+                        <h5 className="text-xs font-bold text-ink">
                           {campusMaintenance.title || `${tenantInfo?.branding?.institutionName || tenantInfo?.name || "Institution"} System Maintenance`}
                         </h5>
-                        <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                        <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
                           {campusMaintenance.message || "Classes and attendance will resume shortly."}
                         </p>
                         {campusMaintenance.endAt && (
-                          <div className="mt-1.5 flex items-center gap-1 text-[11px] font-mono text-slate-500">
-                            <Clock className="w-3 h-3 text-slate-400" />
+                          <div className="mt-1.5 flex items-center gap-1 text-[11px] font-mono text-ink-soft">
+                            <Clock className="w-3 h-3 text-ink-soft" />
                             <span>Estimated restoration: {new Date(campusMaintenance.endAt).toLocaleString()}</span>
                           </div>
                         )}
@@ -2376,12 +2376,12 @@ const TenantSettings = () => {
                   </div>
 
                   <div className="pt-2 flex items-center justify-between flex-wrap gap-3">
-                    <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-ink-muted">
                       <input
                         type="checkbox"
                         checked={campusMaintenance.notify}
                         onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, notify: e.target.checked }))}
-                        className="rounded border-slate-300 text-primary focus:ring-primary w-4 h-4"
+                        className="rounded border-line-strong text-primary focus:ring-primary w-4 h-4"
                       />
                       <span>Broadcast real-time alert via SSE to active browser sessions</span>
                     </label>
@@ -2450,7 +2450,7 @@ const TenantSettings = () => {
                         }
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                      <div className="w-11 h-6 bg-surface-container peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line-strong after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                     </label>
                   </div>
 

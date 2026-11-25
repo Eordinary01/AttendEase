@@ -465,7 +465,7 @@ export default function StudentEventPortal() {
               <p className="text-xs text-ink-muted">{selectedPassEvent.venue}</p>
             </div>
 
-            <div className="relative mx-auto w-52 h-52 bg-white p-4 rounded-2xl border border-line shadow-pop flex items-center justify-center">
+            <div className="relative mx-auto w-52 h-52 bg-surface p-4 rounded-2xl border border-line shadow-pop flex items-center justify-center">
               {dynamicQrToken ? (
                 <QRCodeSVG value={dynamicQrToken} size={176} level="H" includeMargin={false} />
               ) : (
@@ -498,7 +498,7 @@ export default function StudentEventPortal() {
       <Modal isOpen={Boolean(selectedCertificate)} onClose={() => setSelectedCertificate(null)} title="Official Certificate of Participation" size="lg">
         {selectedCertificate && (
           <div className="space-y-4">
-            <div className="p-8 rounded-2xl bg-gradient-to-b from-white to-slate-50 border-4 border-double border-amber-600/30 text-center space-y-4 text-slate-800 shadow-level2 relative overflow-hidden font-serif">
+            <div className="p-8 rounded-2xl bg-gradient-to-b from-white to-slate-50 border-4 border-double border-amber-600/30 text-center space-y-4 text-ink shadow-level2 relative overflow-hidden font-serif">
               {/* Institutional Crest */}
               {selectedCertificate.institutionLogo ? (
                 <img src={selectedCertificate.institutionLogo} alt="Institution Logo" className="mx-auto h-16 w-auto object-contain" />
@@ -509,37 +509,37 @@ export default function StudentEventPortal() {
               )}
 
               <div>
-                <h2 className="text-xl font-bold uppercase tracking-widest text-slate-900 font-sans">
+                <h2 className="text-xl font-bold uppercase tracking-widest text-ink font-sans">
                   {selectedCertificate.institutionName}
                 </h2>
-                <p className="text-xs uppercase tracking-wider text-slate-500 font-sans mt-0.5">Certificate of Verified Participation</p>
+                <p className="text-xs uppercase tracking-wider text-ink-soft font-sans mt-0.5">Certificate of Verified Participation</p>
               </div>
 
-              <p className="text-xs italic text-slate-600">This is to officially certify that</p>
-              <h3 className="text-2xl font-bold text-slate-900 border-b border-amber-600/40 pb-1.5 inline-block px-8">
+              <p className="text-xs italic text-ink-muted">This is to officially certify that</p>
+              <h3 className="text-2xl font-bold text-ink border-b border-amber-600/40 pb-1.5 inline-block px-8">
                 {selectedCertificate.studentName}
               </h3>
-              <p className="text-xs text-slate-600 font-sans">
+              <p className="text-xs text-ink-muted font-sans">
                 Roll Number: <strong>{selectedCertificate.studentRollNo}</strong> • Course: <strong>{selectedCertificate.studentCourse}</strong>
               </p>
 
-              <p className="text-xs leading-relaxed max-w-lg mx-auto text-slate-700 font-sans">
+              <p className="text-xs leading-relaxed max-w-lg mx-auto text-ink-muted font-sans">
                 has successfully attended and satisfied the verified stay requirement for the institutional symposium
-                <strong className="block text-sm text-slate-900 mt-1 font-serif">"{selectedCertificate.eventTitle}"</strong>
+                <strong className="block text-sm text-ink mt-1 font-serif">"{selectedCertificate.eventTitle}"</strong>
                 conducted at {selectedCertificate.eventVenue} on {new Date(selectedCertificate.startDate).toLocaleDateString()}.
               </p>
 
               {/* Seal & QR Verification */}
-              <div className="pt-4 border-t border-slate-200 flex items-center justify-between text-left font-sans text-[11px] text-slate-500">
+              <div className="pt-4 border-t border-line flex items-center justify-between text-left font-sans text-[11px] text-ink-soft">
                 <div className="space-y-0.5">
-                  <p>Verified Duration: <strong className="text-slate-800">{selectedCertificate.durationMinutes} Minutes</strong></p>
+                  <p>Verified Duration: <strong className="text-ink">{selectedCertificate.durationMinutes} Minutes</strong></p>
                   <p>Issue Date: <strong>{new Date(selectedCertificate.issuedAt).toLocaleDateString()}</strong></p>
-                  <p className="font-mono text-[9px] text-slate-400">Seal: {selectedCertificate.proofHash?.substring(0, 24)}...</p>
+                  <p className="font-mono text-[9px] text-ink-soft">Seal: {selectedCertificate.proofHash?.substring(0, 24)}...</p>
                 </div>
                 {selectedCertificate.verificationQr && (
                   <div className="text-center">
-                    <img src={selectedCertificate.verificationQr} alt="Verification QR" className="w-16 h-16 border border-slate-300 p-0.5 rounded bg-white shadow-2xs" />
-                    <span className="text-[9px] text-slate-400 block mt-0.5 font-mono">Scan to Verify</span>
+                    <img src={selectedCertificate.verificationQr} alt="Verification QR" className="w-16 h-16 border border-line-strong p-0.5 rounded bg-surface shadow-2xs" />
+                    <span className="text-[9px] text-ink-soft block mt-0.5 font-mono">Scan to Verify</span>
                   </div>
                 )}
               </div>

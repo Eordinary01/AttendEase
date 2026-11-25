@@ -887,7 +887,7 @@ export default function InstitutionalIdentityConsole() {
                   </tr>
                 ) : (
                   accounts.map((acc) => (
-                    <tr key={acc._id} className="hover:bg-surface-subtle/60 dark:hover:bg-slate-800/40">
+                    <tr key={acc._id} className="hover:bg-surface-subtle/60 dark:hover:bg-ink/90/40">
                       <td className="px-6 py-4">
                         <div className="font-semibold text-ink dark:text-white">
                           {acc.userId?.name || 'Academic User'}

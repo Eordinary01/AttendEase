@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Search, Clock, X, CornerDownLeft, Moon, RefreshCw, Users, Zap } from 'lucide-react';
+import { Search, Clock, X, CornerDownLeft, Moon, RefreshCw, Users, Zap, Keyboard } from 'lucide-react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { getInitialTheme, toggleTheme } from '../../utils/themeManager';
 import api from '../../utils/api';
@@ -49,6 +49,15 @@ export const CommandPalette = ({
       keywords: ['reload', 'sync', 'refresh'],
       run: () => window.location.reload(),
     },
+    {
+      id: 'action-shortcuts',
+      type: 'action',
+      label: 'Keyboard Shortcuts Cheatsheet (?)',
+      group: 'Quick Action',
+      icon: Keyboard,
+      keywords: ['keys', 'hotkeys', 'shortcuts', 'help', '?'],
+      run: () => window.dispatchEvent(new Event('attendease:open-shortcuts')),
+    },
   ], []);
 
   // Flatten all navigation items with groups
@@ -62,8 +71,9 @@ export const CommandPalette = ({
     return [...list, ...quickActions];
   }, [groups, quickActions]);
 
-  // Load recently visited pages
+  // Load recently visited pages (re-evaluated whenever palette opens)
   const recentPages = useMemo(() => {
+    if (!open) return quickActions;
     try {
       const stored = localStorage.getItem(RECENT_SEARCHES_KEY);
       const paths = stored ? JSON.parse(stored) : [];
@@ -75,7 +85,7 @@ export const CommandPalette = ({
     } catch {
       return quickActions;
     }
-  }, [allItems, quickActions]);
+  }, [allItems, quickActions, open]);
 
   // Debounced live student lookup for Admin / Teacher when typing >= 2 chars
   useEffect(() => {

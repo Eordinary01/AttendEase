@@ -212,7 +212,7 @@ export default function AcademicEvalDock({
           <FlaskConical className="w-4 h-4 animate-pulse text-amber-300" />
           <span>🔬 Empirical Paper Evaluation Mode (DEBUG_EVAL)</span>
           {counts.total > 0 && (
-            <span className="ml-1 px-2 py-0.5 bg-white/20 rounded-full text-[10px] font-mono">
+            <span className="ml-1 px-2 py-0.5 bg-surface/20 rounded-full text-[10px] font-mono">
               {counts.total} rows
             </span>
           )}
@@ -230,7 +230,7 @@ export default function AcademicEvalDock({
                 <h3 className="text-xs font-extrabold tracking-wide text-white uppercase">
                   Academic Paper Empirical Logger
                 </h3>
-                <p className="text-[10px] text-slate-400 font-mono">
+                <p className="text-[10px] text-ink-soft font-mono">
                   Traceable Raw Event Logging (Zero-Interpolation)
                 </p>
               </div>
@@ -238,7 +238,7 @@ export default function AcademicEvalDock({
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="p-1 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition cursor-pointer"
+              className="p-1 hover:bg-white/10 rounded-lg text-ink-soft hover:text-white transition cursor-pointer"
             >
               <ChevronDown className="w-4 h-4" />
             </button>
@@ -248,7 +248,7 @@ export default function AcademicEvalDock({
             {/* Live Status Counter Bar */}
             <div className="grid grid-cols-5 gap-1.5 p-2.5 bg-slate-950/60 border border-slate-800 rounded-2xl text-center font-mono">
               <div className="p-1.5 bg-slate-900 rounded-xl">
-                <span className="text-[10px] text-slate-400 block">Total Rows</span>
+                <span className="text-[10px] text-ink-soft block">Total Rows</span>
                 <span className="text-xs font-black text-amber-400">{counts.total}</span>
               </div>
               <div className="p-1.5 bg-emerald-950/40 border border-emerald-500/20 rounded-xl">
@@ -282,7 +282,7 @@ export default function AcademicEvalDock({
                     className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition cursor-pointer ${
                       config.groundTruth === "genuine"
                         ? "bg-emerald-600 text-white shadow-sm shadow-emerald-500/50"
-                        : "bg-slate-800 text-slate-400 hover:text-slate-200"
+                        : "bg-slate-800 text-ink-soft hover:text-slate-200"
                     }`}
                   >
                     ✓ GENUINE (Enrolled)
@@ -293,7 +293,7 @@ export default function AcademicEvalDock({
                     className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition cursor-pointer ${
                       config.groundTruth === "impostor"
                         ? "bg-rose-600 text-white shadow-sm shadow-rose-500/50"
-                        : "bg-slate-800 text-slate-400 hover:text-slate-200"
+                        : "bg-slate-800 text-ink-soft hover:text-slate-200"
                     }`}
                   >
                     ✖ IMPOSTOR / ATTACK
@@ -304,7 +304,7 @@ export default function AcademicEvalDock({
               {/* Probe Label & Attack Modality */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-semibold text-slate-400">Probe Subject Identifier:</label>
+                  <label className="text-[10px] font-semibold text-ink-soft">Probe Subject Identifier:</label>
                   <input
                     type="text"
                     value={config.probeUserLabel}
@@ -315,7 +315,7 @@ export default function AcademicEvalDock({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-semibold text-slate-400">Attack / Presentation Type:</label>
+                  <label className="text-[10px] font-semibold text-ink-soft">Attack / Presentation Type:</label>
                   <select
                     value={config.attackType}
                     onChange={(e) => setConfig((p) => ({ ...p, attackType: e.target.value }))}
@@ -334,7 +334,7 @@ export default function AcademicEvalDock({
               {/* Lighting & Pose Condition */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-semibold text-slate-400">Lighting Condition:</label>
+                  <label className="text-[10px] font-semibold text-ink-soft">Lighting Condition:</label>
                   <select
                     value={config.lightingCondition}
                     onChange={(e) => setConfig((p) => ({ ...p, lightingCondition: e.target.value }))}
@@ -347,7 +347,7 @@ export default function AcademicEvalDock({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-semibold text-slate-400">Head Pose Angle:</label>
+                  <label className="text-[10px] font-semibold text-ink-soft">Head Pose Angle:</label>
                   <select
                     value={config.poseCondition}
                     onChange={(e) => setConfig((p) => ({ ...p, poseCondition: e.target.value }))}
@@ -434,7 +434,7 @@ export default function AcademicEvalDock({
                       ? "bg-amber-400 text-slate-950 scale-102"
                       : cameraActive && detected.length > 0
                       ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-500/25"
-                      : "bg-slate-800 text-slate-500 cursor-not-allowed"
+                      : "bg-slate-800 text-ink-soft cursor-not-allowed"
                   }`}
                 >
                   <Camera className="w-4 h-4" />
@@ -448,7 +448,7 @@ export default function AcademicEvalDock({
                 </button>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] px-1 text-slate-400">
+              <div className="flex items-center justify-between text-[11px] px-1 text-ink-soft">
                 <label className="flex items-center gap-2 cursor-pointer select-none">
                   <input
                     type="checkbox"
@@ -483,12 +483,12 @@ export default function AcademicEvalDock({
             {/* Recent 5 Events Table Preview */}
             {recentEvents.length > 0 && (
               <div className="space-y-1.5 pt-1">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <span className="text-[10px] font-bold text-ink-soft uppercase tracking-wider">
                   Last Logged Event Rows (Raw Sample):
                 </span>
                 <div className="bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden text-[10px] font-mono">
                   <table className="w-full text-left">
-                    <thead className="bg-slate-900 text-slate-400 border-b border-slate-800">
+                    <thead className="bg-slate-900 text-ink-soft border-b border-slate-800">
                       <tr>
                         <th className="p-1.5">Truth</th>
                         <th className="p-1.5">Probe</th>

@@ -1237,14 +1237,16 @@ export default function TenantPublicPortal() {
                 {/* Prestigious Editorial Metadata Tag */}
                 <div
                   style={{ color: heroBg.textColor || undefined }}
-                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold ${heroBg.isDark ? 'bg-white/10 text-white border-white/20' : 'bg-white text-slate-800 border-slate-200'} border shadow-2xs font-mono`}
+                  className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold ${heroBg.isDark ? 'bg-white/10 text-white border-white/20' : 'bg-white text-slate-800 border-slate-200'} border shadow-2xs font-mono max-w-full whitespace-nowrap overflow-hidden`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <InlineEditText
-                    value={editableConfig?.customBadge ?? currentConfig?.customBadge ?? `[ ESTD. 1994 // ACCREDITED GRADE A++ // AISHE ${portal.code || 'C-12849'} ]`}
-                    onChange={(val) => setEditableConfig((prev) => ({ ...prev, customBadge: val }))}
-                    isEditing={isCanvasEditMode}
-                  />
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                  <span className="truncate">
+                    <InlineEditText
+                      value={editableConfig?.customBadge ?? currentConfig?.customBadge ?? `[ ESTD. 1994 // ACCREDITED GRADE A++ // AISHE ${portal.code || 'C-12849'} ]`}
+                      onChange={(val) => setEditableConfig((prev) => ({ ...prev, customBadge: val }))}
+                      isEditing={isCanvasEditMode}
+                    />
+                  </span>
                 </div>
 
                 <h2
@@ -1665,9 +1667,9 @@ export default function TenantPublicPortal() {
         <div className={`w-full ${contentWidthClass} mx-auto relative z-10 text-center`}>
           <div className="max-w-3xl mx-auto space-y-6">
             {currentConfig?.customBadge && (
-              <div className="inline-flex items-center gap-2 bg-white px-4 py-1.5 rounded-full text-xs font-semibold text-slate-800 border border-slate-200 font-mono shadow-2xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>{currentConfig.customBadge}</span>
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 bg-white px-2.5 sm:px-4 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold text-slate-800 border border-slate-200 font-mono shadow-2xs max-w-full whitespace-nowrap overflow-hidden">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <span className="truncate">{currentConfig.customBadge}</span>
               </div>
             )}
 
@@ -1739,7 +1741,7 @@ export default function TenantPublicPortal() {
           <div className="grid md:grid-cols-2 gap-10 items-center">
             <div className="space-y-5 text-left">
               {currentConfig?.customBadge && (
-                <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-white text-slate-800 border border-slate-200 font-mono shadow-2xs">
+                <span className="inline-block text-[10px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1 rounded-full bg-white text-slate-800 border border-slate-200 font-mono shadow-2xs max-w-full whitespace-nowrap truncate">
                   {currentConfig.customBadge}
                 </span>
               )}
@@ -2442,7 +2444,7 @@ export default function TenantPublicPortal() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 relative z-10">
           {/* Bento Card 1: Autonomous Systems & Advanced AI Research Lab */}
           <div
-            className={`p-7 rounded-3xl transition-all border flex flex-col justify-between md:col-span-2 relative group/card1 ${
+            className={`p-5 sm:p-7 rounded-3xl transition-all border flex flex-col justify-between md:col-span-2 relative group/card1 ${
               bento1Bg.hasImage
                 ? 'border-white/20 text-white shadow-2xl overflow-hidden'
                 : bento1Bg.bgColor
@@ -2476,8 +2478,8 @@ export default function TenantPublicPortal() {
               </button>
             )}
             <div className="space-y-4 relative z-10">
-              <div className="flex items-center justify-between">
-                <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono border ${bento1Dark ? 'bg-white/10 text-blue-300 border-white/20' : 'bg-blue-50 text-blue-700 border-blue-200'}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] sm:text-xs font-mono border max-w-full ${bento1Dark ? 'bg-white/10 text-blue-300 border-white/20' : 'bg-blue-50 text-blue-700 border-blue-200'}`}>
                   <Cpu className="w-3.5 h-3.5 shrink-0" />
                   <InlineEditText
                     value={card1.badge}
@@ -2485,7 +2487,7 @@ export default function TenantPublicPortal() {
                     isEditing={isCanvasEditMode}
                   />
                 </div>
-                <span className={`text-[10px] font-mono font-semibold px-2.5 py-0.5 rounded-full border ${bento1Dark ? 'bg-white/10 text-slate-300 border-white/20' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+                <span className={`text-[10px] font-mono font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 ${bento1Dark ? 'bg-white/10 text-slate-300 border-white/20' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
                   <InlineEditText
                     value={card1.tag}
                     onChange={(val) => handleUpdateBentoCard(0, 'tag', val)}
@@ -3461,9 +3463,9 @@ export default function TenantPublicPortal() {
                 />
               )}
 
-              <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 relative z-10">
+              <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 relative z-10">
                 {/* Institution Brand Monogram & Name */}
-                <div className="flex items-center gap-3 shrink-0 max-w-[280px] sm:max-w-sm xl:max-w-md">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 sm:flex-initial sm:max-w-sm xl:max-w-md">
                   {logo ? (
                     <img
                       src={logo}
@@ -3510,7 +3512,7 @@ export default function TenantPublicPortal() {
                         />
                       </span>
                       {showNaacBadge && collegeMetadata?.naacGrade && (
-                        <span className="inline-flex items-center gap-0.5 bg-amber-50 text-amber-800 px-1.5 py-0.2 rounded-full text-[9px] font-bold border border-amber-300 shrink-0 font-mono">
+                        <span className="hidden sm:inline-flex items-center gap-0.5 bg-amber-50 text-amber-800 px-1.5 py-0.2 rounded-full text-[9px] font-bold border border-amber-300 shrink-0 font-mono">
                           <Award className="w-2.5 h-2.5 text-amber-600" /> NAAC {collegeMetadata.naacGrade}
                         </span>
                       )}
@@ -3629,7 +3631,7 @@ export default function TenantPublicPortal() {
                   {currentConfig?.admissionsOpen && (
                     <button
                       onClick={() => setIsApplyModalOpen(true)}
-                      className="px-3 sm:px-4 py-2 text-xs font-bold text-white rounded-xl shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-1.5"
+                      className="hidden sm:inline-flex px-3 sm:px-4 py-2 text-xs font-bold text-white rounded-xl shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all items-center gap-1.5 whitespace-nowrap"
                       style={{ backgroundColor: activeThemeColors.primary }}
                     >
                       <Sparkles className="w-3.5 h-3.5" />
