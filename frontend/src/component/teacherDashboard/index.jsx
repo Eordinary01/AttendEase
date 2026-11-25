@@ -16,18 +16,27 @@ import {
   BookOpen,
   CalendarDays,
   Shield,
+  Clock,
+  Sparkles,
+  AlertTriangle,
+  CheckCircle2,
+  Play,
+  ArrowRight,
+  TrendingDown,
 } from "lucide-react";
 
 import api from "../../utils/api";
 import { logError } from "../../utils/logger";
 import { useTheme } from "../../contexts/ThemeContexts";
+import { usePermissions } from "../../contexts/PermissionsContext";
 import DashboardHeader from "../common/ui/DashboardHeader";
-import StatValue from "../common/ui/StatValue";
+import StatTile from "../common/ui/StatTile";
 import Button from "../common/ui/Button";
 import Badge from "../common/ui/Badge";
 import EmptyState from "../common/ui/EmptyState";
 import Modal from "../common/ui/Modal";
 import { getDateBadgeParts } from "../../utils/dateUtils";
+import { useUndoToast } from "../common/UndoToast";
 
 function hexToRgbStr(hex = "#6366f1") {
   const h = hex.replace("#", "");
@@ -49,6 +58,8 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
   };
 
   const navigate = useNavigate();
+  const { can } = usePermissions();
+  const { showUndoToast } = useUndoToast();
   const currentUserId = userId || localStorage.getItem("userId");
 
   // ── States ─────────────────────────────────────────────────────────────────
@@ -62,6 +73,7 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
   const [holidays, setHolidays] = useState([]);
   const [myRoles, setMyRoles] = useState([]);
   const [pendingLeavesCount, setPendingLeavesCount] = useState(0);
+  const [defaulters, setDefaulters] = useState([]);
 
   // Modals
   const [selectedFile, setSelectedFile] = useState(null);
@@ -79,7 +91,9 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
       else setRefreshing(true);
 
       const uid = currentUserId || localStorage.getItem("userId");
-      const [ticketsRes, assignmentsRes, calRes, ttRes, rolesRes, leavesRes] =
+      const canViewReports = typeof can === "function" ? can("reports:view") : false;
+
+      const [ticketsRes, assignmentsRes, calRes, ttRes, rolesRes, leavesRes, reportsRes] =
         await Promise.allSettled([
           api.get(`/tickets/teacher/pending`),
           uid ? api.get(`/subjects/teacher/${uid}/assignments`) : Promise.resolve({ data: {} }),
@@ -87,6 +101,9 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
           api.get("/timetable/teacher").catch(() => ({ data: { data: [] } })),
           api.get("/roles/my-roles").catch(() => ({ data: {} })),
           api.get("/leaves/teacher/pending").catch(() => ({ data: {} })),
+          canViewReports
+            ? api.get("/reports/attendance", { skipToast: true }).catch(() => ({ data: {} }))
+            : Promise.resolve({ data: {} }),
         ]);
 
       if (ticketsRes.status === "fulfilled") {
@@ -113,13 +130,19 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
         const lList = leavesRes.value.data?.data || [];
         setPendingLeavesCount(Array.isArray(lList) ? lList.length : 0);
       }
+      if (reportsRes.status === "fulfilled" && reportsRes.value.data?.data) {
+        const d = reportsRes.value.data.data;
+        const records = Array.isArray(d.records) ? d.records : [];
+        const atRisk = records.filter((r) => Number(r.attendancePercentage || r.percentage || 100) < 75);
+        setDefaulters(atRisk.slice(0, 5));
+      }
     } catch (err) {
       logError("Teacher Bento Workspace fetch", err);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [currentUserId]);
+  }, [currentUserId, can]);
 
   useEffect(() => {
     fetchData();
@@ -145,6 +168,83 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
     });
   }, [teacherTimetable, currentDayName]);
 
+  const currentSlotInfo = useMemo(() => {
+    if (todaySchedule.length === 0) return null;
+    const now = new Date();
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+    // 1. Check for a slot happening right now
+    for (let slot of todaySchedule) {
+      let startMin = 0;
+      let endMin = 0;
+      if (slot.startTime && slot.endTime) {
+        const [sh, sm] = slot.startTime.split(':').map(Number);
+        const [eh, em] = slot.endTime.split(':').map(Number);
+        startMin = (sh || 9) * 60 + (sm || 0);
+        endMin = (eh || 10) * 60 + (em || 0);
+      } else if (slot.time && slot.time.includes('-')) {
+        const [st, et] = slot.time.split('-').map((s) => s.trim());
+        const [sh, sm] = (st || '09:00').split(':').map(Number);
+        const [eh, em] = (et || '10:00').split(':').map(Number);
+        startMin = (sh || 9) * 60 + (sm || 0);
+        endMin = (eh || 10) * 60 + (em || 0);
+      } else {
+        startMin = 9 * 60;
+        endMin = 10 * 60;
+      }
+
+      if (currentMinutes >= startMin && currentMinutes <= endMin) {
+        return {
+          slot,
+          status: 'active',
+          remainingMinutes: Math.max(1, endMin - currentMinutes),
+          timeStr: slot.time || `${slot.startTime || '09:00'} - ${slot.endTime || '10:00'}`,
+        };
+      }
+    }
+
+    // 2. Check for the next upcoming slot later today (must start in future)
+    const upcomingSlots = todaySchedule
+      .map((slot) => {
+        let startMin = 0;
+        let endMin = 0;
+        if (slot.startTime && slot.endTime) {
+          const [sh, sm] = slot.startTime.split(':').map(Number);
+          const [eh, em] = slot.endTime.split(':').map(Number);
+          startMin = (sh || 9) * 60 + (sm || 0);
+          endMin = (eh || 10) * 60 + (em || 0);
+        } else if (slot.time && slot.time.includes('-')) {
+          const [st, et] = slot.time.split('-').map((s) => s.trim());
+          const [sh, sm] = (st || '09:00').split(':').map(Number);
+          const [eh, em] = (et || '10:00').split(':').map(Number);
+          startMin = (sh || 9) * 60 + (sm || 0);
+          endMin = (eh || 10) * 60 + (em || 0);
+        } else {
+          startMin = 9 * 60;
+          endMin = 10 * 60;
+        }
+        return { slot, startMin, endMin };
+      })
+      .filter((s) => s.startMin > currentMinutes)
+      .sort((a, b) => a.startMin - b.startMin);
+
+    if (upcomingSlots.length > 0) {
+      const next = upcomingSlots[0];
+      const diff = next.startMin - currentMinutes;
+      if (diff <= 60) {
+        return {
+          slot: next.slot,
+          status: 'upcoming',
+          startsInMinutes: diff,
+          timeStr: next.slot.time || `${next.slot.startTime || '09:00'} - ${next.slot.endTime || '10:00'}`,
+        };
+      }
+    }
+
+    // If all classes today have finished or are in the past, return null (no stale standby)
+    return null;
+  }, [todaySchedule]);
+
   const teacherSections = useMemo(() => {
     return [...new Set(myAssignments.map((a) => a.section).filter(Boolean))].sort();
   }, [myAssignments]);
@@ -167,16 +267,35 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
   }, [tickets, ticketSearch, filterSection]);
 
   // ── Actions ────────────────────────────────────────────────────────────────
-  const handleVerify = async (ticketId, verificationStatus, verificationRemarks = "") => {
-    try {
-      await api.put(`/tickets/${ticketId}/verify`, {
-        verificationStatus,
-        verificationRemarks,
-      });
-      fetchData(true);
-    } catch (err) {
-      alert(err.response?.data?.message || "Error verifying proof");
-    }
+  const handleVerify = (ticketId, verificationStatus, verificationRemarks = "") => {
+    const previousTickets = [...tickets];
+    const target = tickets.find((t) => (t._id || t.id) === ticketId);
+    const scholarName = target?.student?.name || "Scholar";
+    const actionLabel = verificationStatus === "approved" ? "Approved" : "Rejected";
+
+    // 1. Optimistic removal (0ms UI latency)
+    setTickets((prev) => prev.filter((t) => (t._id || t.id) !== ticketId));
+
+    // 2. Linear-grade Undo Toast with countdown bar
+    showUndoToast({
+      message: `${actionLabel} leave for ${scholarName}`,
+      duration: 5000,
+      onUndo: () => {
+        setTickets(previousTickets);
+      },
+      onCommit: async () => {
+        try {
+          await api.put(`/tickets/${ticketId}/verify`, {
+            verificationStatus,
+            verificationRemarks,
+          });
+          fetchData(true);
+        } catch (err) {
+          setTickets(previousTickets);
+          window.notifyToast?.(err.response?.data?.message || "Failed to commit verification decision.", "error");
+        }
+      },
+    });
   };
 
   const handleFileClick = async (ticketId, file) => {
@@ -225,8 +344,35 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
   const subjectCodes = myAssignments.map((a) => a.subjectCode || a.code).filter(Boolean).slice(0, 3).join(", ");
   const metaText = subjectCodes ? `Assigned Courses: ${subjectCodes} • ${myAssignments.length} Teaching Batches` : "Faculty Department of Engineering & Technology";
 
+  const now = new Date();
+  const currentMonthIdx = now.getMonth();
+  const currentYear = now.getFullYear();
+  const currentMonthName = now.toLocaleString("default", { month: "long" });
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  const sortedHolidays = [...holidays].sort((a, b) => {
+    const da = new Date(a.date || a.startDate || 0);
+    const db = new Date(b.date || b.startDate || 0);
+    return da - db;
+  });
+
+  const currentMonthEvents = sortedHolidays.filter((e) => {
+    const d = new Date(e.date || e.startDate);
+    return d.getMonth() === currentMonthIdx && d.getFullYear() === currentYear;
+  });
+
+  const upcomingEvents = sortedHolidays.filter((e) => {
+    const d = new Date(e.date || e.startDate);
+    return d >= todayStart;
+  });
+
+  const displayedCalendarEvents =
+    currentMonthEvents.length > 0
+      ? currentMonthEvents
+      : (upcomingEvents.length > 0 ? upcomingEvents.slice(0, 5) : sortedHolidays.slice(0, 5));
+
   return (
-    <div style={cssVars} className="space-y-6 font-sans antialiased text-slate-800">
+    <div style={cssVars} className="space-y-6 font-sans antialiased text-ink">
       {/* Shared Dashboard Header Strip */}
       <DashboardHeader
         greeting={`Good ${timeOfDay}, ${teacherName}`}
@@ -335,17 +481,111 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
           </motion.div>
         )}
 
+        {/* ── Happening Right Now: Current Period Quick-Launch Card ── */}
+        {currentSlotInfo && (
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`p-5 rounded-2xl border shadow-card transition-all ${
+              currentSlotInfo.status === 'active'
+                ? 'bg-gradient-to-r from-emerald-500/10 via-primary/5 to-surface border-emerald-500/30 ring-1 ring-emerald-500/20'
+                : currentSlotInfo.status === 'upcoming'
+                ? 'bg-gradient-to-r from-amber-500/10 via-primary/5 to-surface border-amber-500/30'
+                : 'bg-surface border-line/70'
+            }`}
+          >
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-start gap-3.5">
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-xs ${
+                  currentSlotInfo.status === 'active'
+                    ? 'bg-emerald-600 text-white animate-pulse'
+                    : currentSlotInfo.status === 'upcoming'
+                    ? 'bg-amber-500 text-white'
+                    : 'bg-primary/10 text-primary border border-primary/20'
+                }`}>
+                  {currentSlotInfo.status === 'active' ? (
+                    <Play className="w-6 h-6 fill-current" />
+                  ) : (
+                    <Clock className="w-6 h-6" />
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className={`text-[10px] font-mono font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${
+                      currentSlotInfo.status === 'active'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                        : 'bg-amber-50 text-amber-800 border-amber-300'
+                    }`}>
+                      {currentSlotInfo.status === 'active'
+                        ? `● Happening Right Now • Ends in ${currentSlotInfo.remainingMinutes}m`
+                        : `Next Lecture Starts in ${currentSlotInfo.startsInMinutes}m`}
+                    </span>
+                    <span className="text-xs font-mono font-bold text-ink-muted">
+                      {currentSlotInfo.timeStr}
+                    </span>
+                  </div>
+
+                  <h3 className="text-lg font-black text-ink tracking-tight font-sans">
+                    {currentSlotInfo.slot.subjectName || currentSlotInfo.slot.name || 'Current Lecture Period'}
+                  </h3>
+
+                  <div className="flex items-center gap-2 text-xs text-ink-muted flex-wrap">
+                    <span className="font-mono font-bold text-primary">
+                      {currentSlotInfo.slot.subjectCode || currentSlotInfo.slot.code || 'COURSE'}
+                    </span>
+                    <span>•</span>
+                    <span className="font-bold text-ink">
+                      Section {currentSlotInfo.slot.section || 'A'}
+                    </span>
+                    <span>•</span>
+                    <span>Room {currentSlotInfo.slot.room || '101'}</span>
+                    {currentSlotInfo.slot.semester && (
+                      <>
+                        <span>•</span>
+                        <span>Sem {currentSlotInfo.slot.semester}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* 1-Click Launch Action Buttons */}
+              <div className="flex items-center gap-2.5 shrink-0">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate('/attendance')}
+                  leftIcon={ClipboardCheck}
+                  className="bg-surface hover:bg-surface-subtle text-xs"
+                >
+                  Manual Roster
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => navigate('/face-attendance')}
+                  leftIcon={Camera}
+                  className="shadow-xs text-xs font-bold"
+                >
+                  Launch Biometric Attendance
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
         {/* ── Row 1: Primary Bento (Today's Classes [2/3] + Attendance Status [1/3]) ── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Today's Classes List — 2/3 width, the page's priority */}
+          {/* Today's Classes Interactive Timeline — 2/3 width */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="lg:col-span-2 rounded-2xl bg-surface border border-line/70 p-5 shadow-sm space-y-4"
+            className="lg:col-span-2 rounded-2xl bg-surface border border-line/70 p-6 shadow-card space-y-4"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-ink">
+                <h3 className="text-base font-bold text-ink">
                   Today's Classes — {currentDayName}
                 </h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 border border-sky-500/20">
@@ -370,54 +610,104 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
                 className="py-8"
               />
             ) : (
-              <div className="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
-                {todaySchedule.map((slot, idx) => (
-                  <div
-                    key={slot._id || slot.id || idx}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl bg-background border border-line/50 hover:border-primary/40 transition gap-3"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <span className="font-mono text-xs font-semibold text-ink-faint shrink-0">
-                        {slot.time || `${slot.startTime || "09:00"} - ${slot.endTime || "10:00"}`}
-                      </span>
-                      <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary font-mono font-bold flex items-center justify-center text-xs shrink-0">
-                        {slot.section || "A"}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-xs text-primary">
-                            {slot.subjectCode || slot.code || "COURSE"}
-                          </span>
-                          <span className="text-[11px] font-bold text-ink-faint">
-                            • Room {slot.room || "101"}
-                          </span>
-                        </div>
-                        <h4 className="text-xs font-bold text-ink truncate">
-                          {slot.subjectName || slot.name || "Subject Lecture"}
-                        </h4>
-                      </div>
-                    </div>
+              <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1 scrollbar-thin">
+                {todaySchedule.map((slot, idx) => {
+                  const now = new Date();
+                  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+                  let startMin = 0;
+                  let endMin = 0;
+                  if (slot.startTime && slot.endTime) {
+                    const [sh, sm] = slot.startTime.split(':').map(Number);
+                    const [eh, em] = slot.endTime.split(':').map(Number);
+                    startMin = sh * 60 + (sm || 0);
+                    endMin = eh * 60 + (em || 0);
+                  } else if (slot.time && slot.time.includes('-')) {
+                    const [st, et] = slot.time.split('-').map((s) => s.trim());
+                    const [sh, sm] = (st || '09:00').split(':').map(Number);
+                    const [eh, em] = (et || '10:00').split(':').map(Number);
+                    startMin = (sh || 9) * 60 + (sm || 0);
+                    endMin = (eh || 10) * 60 + (em || 0);
+                  } else {
+                    startMin = (9 + idx) * 60;
+                    endMin = (10 + idx) * 60;
+                  }
 
-                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => navigate("/attendance")}
-                        leftIcon={ClipboardCheck}
-                      >
-                        Mark
-                      </Button>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => navigate("/face-attendance")}
-                        leftIcon={Camera}
-                      >
-                        Face Session
-                      </Button>
+                  const isPast = currentMinutes > endMin;
+                  const isNow = currentMinutes >= startMin && currentMinutes <= endMin;
+
+                  return (
+                    <div
+                      key={slot._id || slot.id || idx}
+                      className={`flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl border transition-all gap-3 ${
+                        isNow
+                          ? 'bg-primary/[0.04] border-primary shadow-xs ring-1 ring-primary/30'
+                          : isPast
+                          ? 'bg-surface-subtle/50 border-line/60 opacity-80'
+                          : 'bg-background border-line/60 hover:border-line'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-mono font-bold text-xs shrink-0 ${
+                          isNow
+                            ? 'bg-primary text-white shadow-xs'
+                            : isPast
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-surface-subtle text-ink-muted border border-line'
+                        }`}>
+                          {isPast ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : `P${idx + 1}`}
+                        </div>
+
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono text-xs font-semibold text-ink-muted">
+                              {slot.time || `${slot.startTime || "09:00"} - ${slot.endTime || "10:00"}`}
+                            </span>
+                            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
+                              Sec {slot.section || "A"}
+                            </span>
+                            <span className="text-[11px] font-bold text-ink-muted">
+                              • Room {slot.room || "101"}
+                            </span>
+                            {isNow && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 animate-pulse">
+                                In Progress
+                              </span>
+                            )}
+                            {isPast && (
+                              <span className="text-[10px] font-semibold text-emerald-700">
+                                Conducted
+                              </span>
+                            )}
+                          </div>
+                          <h4 className="text-xs font-bold text-ink truncate mt-0.5">
+                            {slot.subjectName || slot.name || "Subject Lecture"}
+                          </h4>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate("/attendance")}
+                          leftIcon={ClipboardCheck}
+                          className="text-xs py-1 px-2.5 h-auto"
+                        >
+                          Mark
+                        </Button>
+                        <Button
+                          variant={isNow ? "primary" : "outline"}
+                          size="sm"
+                          onClick={() => navigate("/face-attendance")}
+                          leftIcon={Camera}
+                          className="text-xs py-1 px-2.5 h-auto"
+                        >
+                          Face Session
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </motion.div>
@@ -427,11 +717,11 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05 }}
-            className="lg:col-span-1 rounded-2xl bg-surface border border-line/50 p-5 space-y-4 flex flex-col justify-between"
+            className="lg:col-span-1 rounded-2xl bg-surface border border-line/70 p-6 shadow-card space-y-4 flex flex-col justify-between"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-ink-faint">
+                <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
                   Attendance Progress
                 </span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
@@ -439,12 +729,14 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
                 </span>
               </div>
 
-              <StatValue
+              <StatTile
                 value={`${todaySchedule.length > 0 ? "Active" : "Clear"}`}
                 label="Daily Class Pulse"
                 subtitle={`${todaySchedule.length} lecture slots scheduled`}
                 progress={todaySchedule.length > 0 ? 100 : 0}
                 progressColor="primary"
+                sparklineData={todaySchedule.length > 0 ? [3, 4, 3, 5, 4, todaySchedule.length] : [1, 0, 2, 0, 1, 0]}
+                sparklineColor="primary"
                 variant="compact"
               />
 
@@ -459,7 +751,7 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
                 </div>
                 <div className="flex justify-between">
                   <span>Pending Leave Proofs:</span>
-                  <strong className="text-amber-600 font-bold">{tickets.length}</strong>
+                  <strong className="text-status-warning-text font-bold">{tickets.length}</strong>
                 </div>
               </div>
             </div>
@@ -480,10 +772,10 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="rounded-2xl bg-surface border border-line/50 p-5 space-y-4"
+          className="rounded-2xl bg-surface border border-line/70 p-6 shadow-card space-y-4"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-ink">My Teaching Subjects</h3>
+            <h3 className="text-base font-bold text-ink">My Teaching Subjects</h3>
             <span className="text-xs text-ink-soft">
               {myAssignments.length} course assignments
             </span>
@@ -545,18 +837,18 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
           )}
         </motion.div>
 
-        {/* ── Row 3: 3-Card Row (Absence Proofs [1/3] + Academic Calendar [1/3] + Faculty Quick Links [1/3]) ── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* ── Row 3: 4-Card Balanced Grid (Absence Proofs + Defaulter Radar + Academic Calendar + Faculty Tools) ── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
           {/* 1. Absence Proofs Queue Card */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15 }}
-            className="rounded-2xl bg-surface border border-line/50 p-5 space-y-3 flex flex-col justify-between"
+            className="rounded-2xl bg-surface border border-line/70 p-6 space-y-4 flex flex-col justify-between shadow-card"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-ink flex items-center gap-2">
+                <h3 className="text-base font-bold text-ink flex items-center gap-2">
                   <Ticket className="w-4 h-4 text-primary" /> Absence Proofs
                 </h3>
                 <span
@@ -608,7 +900,7 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
                   className="py-8"
                 />
               ) : (
-                <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
+                <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1 scrollbar-thin">
                   {filteredTickets.map((t, idx) => (
                     <div
                       key={t._id || t.id || idx}
@@ -671,24 +963,98 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
             </div>
           </motion.div>
 
-          {/* 2. Academic Calendar & Events Card */}
+          {/* 2. Class Defaulter Radar (<75% Statutory Compliance) */}
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.18 }}
+            className="rounded-2xl bg-surface border border-line/70 p-6 space-y-4 flex flex-col justify-between shadow-card"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-500" /> Defaulter Radar
+                </h3>
+                <span
+                  className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                    !can("reports:view")
+                      ? "bg-surface text-ink-muted border border-line"
+                      : defaulters.length > 0
+                      ? "bg-rose-500/10 text-rose-600 border border-rose-500/20"
+                      : "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                  }`}
+                >
+                  {!can("reports:view") ? "Restricted" : defaulters.length > 0 ? `${defaulters.length} At-Risk` : "All Safe"}
+                </span>
+              </div>
+
+              {!can("reports:view") ? (
+                <div className="py-6 px-4 text-center rounded-xl bg-background/50 border border-line/40 space-y-2">
+                  <Shield className="w-6 h-6 text-ink-muted mx-auto" />
+                  <p className="text-xs font-semibold text-ink">Statutory Report Access Required</p>
+                  <p className="text-[11px] text-ink-muted">Defaulter analytics requires the 'reports:view' delegated role.</p>
+                </div>
+              ) : defaulters.length === 0 ? (
+                <EmptyState
+                  icon={<CheckCircle2 className="w-6 h-6 text-emerald-500" />}
+                  title="No attendance shortages"
+                  description="All scholars in your batches are currently compliant above 75%."
+                  className="py-6"
+                />
+              ) : (
+                <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1 scrollbar-thin">
+                  {defaulters.map((dItem, dIdx) => {
+                    const sName = dItem.studentName || dItem.name || "Scholar";
+                    const roll = dItem.rollNo || dItem.studentRollNo || "—";
+                    const sec = dItem.section || "A";
+                    const pct = Number(dItem.attendancePercentage || dItem.percentage || 0).toFixed(1);
+
+                    return (
+                      <div
+                        key={dItem.studentId || dIdx}
+                        className="p-2.5 rounded-xl bg-background border border-rose-100 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-bold text-ink truncate">{sName}</p>
+                          <p className="text-[10px] text-ink-muted">Roll {roll} • Sec {sec}</p>
+                        </div>
+                        <span className="font-mono font-black text-rose-600 text-xs shrink-0 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
+                          {pct}%
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={() => navigate(can("reports:view") ? "/reports" : "/attendance-history")}
+              className="text-xs text-primary font-bold hover:underline text-left pt-2 border-t border-line/40 inline-flex items-center gap-1"
+            >
+              <span>{can("reports:view") ? "Full Statutory Defaulter Report" : "View Detailed Attendance History"}</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </motion.div>
+
+          {/* 3. Academic Calendar & Events Card */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="rounded-2xl bg-surface border border-line/50 p-5 space-y-3 flex flex-col justify-between"
+            className="rounded-2xl bg-surface border border-line/70 p-6 space-y-4 flex flex-col justify-between shadow-card"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-ink flex items-center gap-2">
+                <h3 className="text-base font-bold text-ink flex items-center gap-2">
                   <CalendarDays className="w-4 h-4 text-primary" /> Academic Calendar
                 </h3>
-                <span className="text-[11px] font-semibold text-ink-faint">
-                  {holidays.length} Events
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 text-[10px] font-bold">
+                  {currentMonthEvents.length > 0 ? `${currentMonthName} (${currentMonthEvents.length})` : `Upcoming (${upcomingEvents.length})`}
                 </span>
               </div>
 
-              {holidays.length === 0 ? (
+              {displayedCalendarEvents.length === 0 ? (
                 <EmptyState
                   icon={<CalendarDays className="w-6 h-6 text-primary" />}
                   title="No upcoming events"
@@ -696,8 +1062,8 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
                   className="py-8"
                 />
               ) : (
-                <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
-                  {holidays.slice(0, 5).map((h, idx) => {
+                <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1 scrollbar-thin">
+                  {displayedCalendarEvents.map((h, idx) => {
                     const { month: monthStr, day: dayNum, weekday: dayName } = getDateBadgeParts(h.date || h.startDate);
 
                     return (
@@ -734,16 +1100,16 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
             )}
           </motion.div>
 
-          {/* 3. Quick Links & Faculty Panels Card */}
+          {/* 4. Quick Links & Faculty Panels Card */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25 }}
-            className="rounded-2xl bg-surface border border-line/50 p-5 space-y-3 flex flex-col justify-between"
+            className="rounded-2xl bg-surface border border-line/70 p-6 space-y-4 flex flex-col justify-between shadow-card"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-ink flex items-center gap-2">
+                <h3 className="text-base font-bold text-ink flex items-center gap-2">
                   <Layers className="w-4 h-4 text-primary" /> Faculty Quick Links
                 </h3>
                 <span className="text-[11px] font-semibold text-ink-faint">

@@ -4,6 +4,7 @@ const Enrollment = require("../models/Enrollment");
 const Attendance = require("../models/Attendance");
 const Subject = require("../models/Subject");
 const Course = require("../models/Course");
+const CampusAccessLog = require("../models/CampusAccessLog");
 const logger = require("../utils/logger");
 
 /**
@@ -172,9 +173,38 @@ const getDashboard = async (req, res) => {
     const objStudentIds = studentIds.map((id) => new mongoose.Types.ObjectId(id));
     const objTenantId = new mongoose.Types.ObjectId(tenantId);
 
-    const [attendanceData, { subjects }] = await Promise.all([
+    const currentSemester = student.semester ? String(student.semester) : "1";
+    const requestedSemester = req.query.semester ? String(req.query.semester) : currentSemester;
+
+    // Discover distinct semesters recorded in Attendance for this student
+    const rawSemesters = await Attendance.distinct("semester", {
+      studentId: { $in: objStudentIds },
+      tenantId: objTenantId,
+    });
+    const distinctSemesters = new Set(
+      rawSemesters.filter(Boolean).map((s) => String(s).trim())
+    );
+    distinctSemesters.add(currentSemester);
+    const availableSemesters = Array.from(distinctSemesters).sort((a, b) => Number(a) - Number(b));
+
+    const matchQuery = { studentId: { $in: objStudentIds }, tenantId: objTenantId };
+    if (requestedSemester !== "all") {
+      matchQuery.semester = requestedSemester;
+    }
+
+    // Today's boundaries for genuine live ingress
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+
+    const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const currentDayName = days[new Date().getDay()];
+
+    const Timetable = require("../models/Timetable");
+    const [attendanceData, { subjects }, todayAttendance, todayTimetable, todayAccessLogs] = await Promise.all([
       Attendance.aggregate([
-        { $match: { studentId: { $in: objStudentIds }, tenantId: objTenantId } },
+        { $match: matchQuery },
         {
           $group: {
             _id: null,
@@ -186,10 +216,122 @@ const getDashboard = async (req, res) => {
         },
       ]),
       resolveStudentSubjects(studentId, tenantId),
+      Attendance.find({
+        studentId: { $in: objStudentIds },
+        tenantId: objTenantId,
+        date: { $gte: startOfToday, $lte: endOfToday },
+      }).sort({ startTime: 1, date: 1 }).lean(),
+      student.section
+        ? Timetable.find({
+            tenantId: objTenantId,
+            section: student.section,
+            day: currentDayName,
+            semester: currentSemester,
+          }).sort({ startTime: 1 }).lean()
+        : [],
+      CampusAccessLog.find({
+        studentId: { $in: objStudentIds },
+        tenantId: objTenantId,
+        timestamp: { $gte: startOfToday, $lte: endOfToday },
+      }).sort({ timestamp: 1 }).lean(),
     ]);
 
     const overall = attendanceData[0] || { totalClasses: 0, presentCount: 0, absentCount: 0, leaveCount: 0 };
     const percentage = overall.totalClasses > 0 ? ((overall.presentCount / overall.totalClasses) * 100).toFixed(1) : 0;
+
+    // Genuine Real-time Ingress Calculation from CampusAccessLog and/or classroom Attendance
+    const firstInAccessLog = todayAccessLogs.find((l) => l.direction === "IN");
+    const lastAccessLog = todayAccessLogs.length > 0 ? todayAccessLogs[todayAccessLogs.length - 1] : null;
+    const lastOutAccessLog = todayAccessLogs.slice().reverse().find((l) => l.direction === "OUT");
+
+    const firstCheckInDoc = todayAttendance.find((a) => a.status === "present") || todayAttendance[0];
+    const hasClassPresence = todayAttendance.some((a) => a.status === "present");
+
+    // Student is on campus if last gate log is IN, or if they have verified class presence today without exit
+    const isOnCampus = lastAccessLog
+      ? lastAccessLog.direction === "IN"
+      : hasClassPresence;
+
+    let departureEst = null;
+    if (todayTimetable.length > 0) {
+      const lastSlot = todayTimetable[todayTimetable.length - 1];
+      departureEst = `${lastSlot.endTime || "16:30"} (Est.)`;
+    }
+
+    const firstInTime = firstInAccessLog
+      ? new Date(firstInAccessLog.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      : firstCheckInDoc
+      ? firstCheckInDoc.startTime || new Date(firstCheckInDoc.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      : null;
+
+    const firstGateName = firstInAccessLog
+      ? firstInAccessLog.gateId
+      : firstCheckInDoc
+      ? firstCheckInDoc.room || "Central Turnstile Gate"
+      : "Main Campus Ingress Gate";
+
+    const dailyIngress = {
+      isOnCampus,
+      todayDateStr: new Date().toLocaleDateString("en-IN", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+      firstCheckIn: firstInTime
+        ? {
+            recorded: true,
+            time: firstInTime,
+            gateOrRoom: firstGateName,
+            note: firstInAccessLog
+              ? `Dynamic turnstile QR verified (${firstInAccessLog.gateId}).`
+              : "Optical classroom verification match cleared.",
+          }
+        : {
+            recorded: false,
+            time: "--:--",
+            gateOrRoom: "Main Campus Ingress Gate",
+            note: "Awaiting today's turnstile verification.",
+          },
+      lectureConduction: {
+        status: hasClassPresence ? "In Progress" : todayTimetable.length > 0 ? "Scheduled" : "No Lectures Scheduled",
+        details: firstCheckInDoc
+          ? `${firstCheckInDoc.subject?.subjectName || "Lecture"} in ${firstCheckInDoc.room || "Classroom"}`
+          : todayTimetable.length > 0
+          ? `${todayTimetable[0]?.subjectName || "Lectures"} starting at ${todayTimetable[0]?.startTime || "session time"} (${todayTimetable[0]?.room || "Room"})`
+          : `No lectures scheduled on ${currentDayName}`,
+        note: hasClassPresence ? "Verified presence recorded by faculty." : "Attendance marked at lecture commencement.",
+      },
+      departureGateOut: lastOutAccessLog
+        ? {
+            recorded: true,
+            time: new Date(lastOutAccessLog.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            details: `Exited via ${lastOutAccessLog.gateId}`,
+            note: "Turnstile egress scan verified.",
+          }
+        : {
+            recorded: false,
+            time: departureEst || "At Session End",
+            details: departureEst ? "Scheduled Egress" : "No sessions scheduled today",
+            note: "Automatic notification dispatched on turnstile egress.",
+          },
+      totalClassesToday: todayTimetable.length,
+      attendedClassesToday: todayAttendance.filter((a) => a.status === "present").length,
+    };
+
+    const Alert = require("../models/Alert");
+    const recentAlerts = await Alert.find({
+      tenantId,
+      isActive: true,
+      $or: [
+        { targetRoles: "parent" },
+        { targetUsers: studentId },
+        { "metadata.studentId": studentId },
+      ],
+    })
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .lean();
 
     return res.status(200).json({
       success: true,
@@ -209,7 +351,11 @@ const getDashboard = async (req, res) => {
           absentCount: overall.absentCount,
           leaveCount: overall.leaveCount,
           percentage: parseFloat(percentage),
+          currentSemester: Number(currentSemester),
+          selectedSemester: requestedSemester === "all" ? "all" : Number(requestedSemester),
+          availableSemesters: availableSemesters.map(Number),
         },
+        dailyIngress,
         subjects: subjects.map((s) => ({
           id: s.id,
           name: s.name,
@@ -217,7 +363,7 @@ const getDashboard = async (req, res) => {
           section: s.section,
           teacherName: s.teacherName,
         })),
-        alerts: [], // Announcements locked for parent role
+        alerts: recentAlerts,
       },
     });
   } catch (error) {
@@ -230,7 +376,7 @@ const getAttendanceRecords = async (req, res) => {
   try {
     const studentUser = await User.findById(req.user._id).lean();
     const tenantId = req.user.tenantId;
-    const { subjectId, limit = 50 } = req.query;
+    const { subjectId, limit = 50, semester } = req.query;
 
     const studentIds = await getStudentIdList(studentUser || req.user, tenantId);
     const objStudentIds = studentIds.map((id) => new mongoose.Types.ObjectId(id));
@@ -238,6 +384,10 @@ const getAttendanceRecords = async (req, res) => {
     const match = { studentId: { $in: objStudentIds }, tenantId };
     if (subjectId && mongoose.Types.ObjectId.isValid(subjectId)) {
       match.subjectId = new mongoose.Types.ObjectId(subjectId);
+    }
+    const targetSem = semester || studentUser?.semester;
+    if (targetSem && targetSem !== "all") {
+      match.semester = String(targetSem);
     }
 
     const records = await Attendance.find(match)
@@ -262,8 +412,14 @@ const getAttendanceStats = async (req, res) => {
     const objStudentIds = studentIds.map((id) => new mongoose.Types.ObjectId(id));
     const objTenantId = new mongoose.Types.ObjectId(tenantId);
 
+    const targetSemester = req.query.semester || studentUser?.semester;
+    const match = { studentId: { $in: objStudentIds }, tenantId: objTenantId };
+    if (targetSemester && targetSemester !== "all") {
+      match.semester = String(targetSemester);
+    }
+
     const stats = await Attendance.aggregate([
-      { $match: { studentId: { $in: objStudentIds }, tenantId: objTenantId } },
+      { $match: match },
       {
         $group: {
           _id: "$subjectId",
@@ -348,8 +504,29 @@ const getSubjects = async (req, res) => {
 };
 
 const getAlerts = async (req, res) => {
-  // Announcements locked for parent role
-  return res.status(200).json({ success: true, data: [] });
+  try {
+    const Alert = require("../models/Alert");
+    const studentId = req.user._id;
+    const tenantId = req.user.tenantId;
+
+    const alerts = await Alert.find({
+      tenantId,
+      isActive: true,
+      $or: [
+        { targetRoles: "parent" },
+        { targetUsers: studentId },
+        { "metadata.studentId": studentId },
+      ],
+    })
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .lean();
+
+    return res.status(200).json({ success: true, data: alerts });
+  } catch (error) {
+    logger.error("Error fetching parent alerts", { error: error.message });
+    return res.status(500).json({ success: false, message: "Failed to fetch alerts" });
+  }
 };
 
 const getTeachers = async (req, res) => {

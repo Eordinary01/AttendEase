@@ -14,6 +14,18 @@ const enrollmentSchema = mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    personalEmail: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      default: null,
+    },
+    collegeEmail: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      default: null,
+    },
     firstName: {
       type: String,
       required: true,
@@ -138,6 +150,7 @@ enrollmentSchema.index({ "subjects.teacherId": 1 });
 
 // Tenant-scoped compound indexes
 enrollmentSchema.index({ tenantId: 1, enrollmentNumber: 1 }, { unique: true });
+enrollmentSchema.index({ tenantId: 1, collegeEmail: 1 }, { sparse: true });
 enrollmentSchema.index({ tenantId: 1, email: 1 });
 enrollmentSchema.index({ tenantId: 1, section: 1 });
 enrollmentSchema.index({ tenantId: 1, isRegistered: 1 });
@@ -158,7 +171,10 @@ enrollmentSchema.statics.updateSectionSubjects = async function (
 ) {
   const filter = { section: section, tenantId: tenantId };
   if (courseId) filter.courseId = courseId;
-  if (semester) filter.semester = semester;
+  if (semester) {
+    const semNum = parseInt(String(semester).replace(/\D/g, ""), 10);
+    filter.semester = !isNaN(semNum) && semNum > 0 ? semNum : semester;
+  }
 
   return await this.updateMany(
     filter,
@@ -187,7 +203,10 @@ enrollmentSchema.statics.removeSubjectFromSection = async function (
 ) {
   const filter = { section: section, tenantId: tenantId };
   if (courseId) filter.courseId = courseId;
-  if (semester) filter.semester = semester;
+  if (semester) {
+    const semNum = parseInt(String(semester).replace(/\D/g, ""), 10);
+    filter.semester = !isNaN(semNum) && semNum > 0 ? semNum : semester;
+  }
 
   return await this.updateMany(
     filter,

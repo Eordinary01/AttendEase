@@ -1,4 +1,5 @@
 // src/components/Admin/ManageTeachers.jsx
+import { useConfirm } from '../../contexts/ConfirmContext';
 import React, { useState, useEffect, useMemo } from "react";
 import {
   UserPlus,
@@ -24,11 +25,13 @@ import {
   Shield,
   Upload,
   Plus,
+  Lock,
+  Crown,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import Button from "../common/ui/Button";
 import Modal from "../common/ui/Modal";
-import Table from "../common/ui/Table";
+import DataGrid from "../common/ui/DataGrid";
 import Badge from "../common/ui/Badge";
 import Input, { Select, Textarea } from "../common/ui/Input";
 import DashboardHeader from "../common/ui/DashboardHeader";
@@ -81,6 +84,7 @@ const BULK_TEACHERS_COLUMNS = [
 const ManageTeachers = () => {
   const { colors } = useTheme();
   const { success: toastSuccess, error: toastError } = useToast();
+  const confirm = useConfirm();
   const [teachers, setTeachers] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
@@ -98,6 +102,7 @@ const ManageTeachers = () => {
   const [successMessage, setSuccessMessage] = useState(null);
   const [availableRoles, setAvailableRoles] = useState([]);
   const [teacherRoles, setTeacherRoles] = useState([]);
+  const [hasCustomRolesPlan, setHasCustomRolesPlan] = useState(true);
 
   // Academic Structure & Scoping State for Custom Roles (Option B)
   const [courses, setCourses] = useState([]);
@@ -206,23 +211,39 @@ const ManageTeachers = () => {
 
   const fetchRoles = async () => {
     try {
-      const res = await api.get('/roles');
+      const res = await api.get('/roles', { skipUpgradeModal: true });
       setAvailableRoles(res.data.data || []);
+      setHasCustomRolesPlan(true);
     } catch (err) {
-      logError("Fetch Roles", err);
+      if (err.response?.status === 403) {
+        setHasCustomRolesPlan(false);
+      }
+      setAvailableRoles([]);
     }
   };
 
   const fetchTeacherRoles = async (teacherId) => {
     try {
-      const res = await api.get(`/roles/teachers/${teacherId}`);
+      const res = await api.get(`/roles/teachers/${teacherId}`, { skipUpgradeModal: true });
       setTeacherRoles(res.data.data || []);
     } catch (err) {
-      logError("Fetch Teacher Roles", err);
+      setTeacherRoles([]);
     }
   };
 
   const openAssignRoleModal = (roleId = "", teacher = null) => {
+    if (!hasCustomRolesPlan) {
+      openUpgradeForError({
+        response: {
+          data: {
+            upgradeRequired: true,
+            requiredPlan: "professional",
+            message: "Custom Roles (HOD, Dean, Coordinator) require a Professional or Enterprise plan.",
+          },
+        },
+      });
+      return;
+    }
     setAssignError("");
     if (teacher) {
       setSelectedTeacher(teacher);
@@ -351,6 +372,7 @@ const ManageTeachers = () => {
 
   const paginationInfo = useMemo(() => ({
     page,
+    current: page,
     limit: pageSize,
     total: filteredTeachers.length,
     pages: Math.ceil(filteredTeachers.length / pageSize) || 1
@@ -432,7 +454,7 @@ const ManageTeachers = () => {
   };
 
   const handleDelete = async (teacherId) => {
-    if (!window.confirm("Are you sure you want to delete this teacher?")) return;
+    if (!(await confirm({ title: "Delete Faculty Record", description: "Are you sure you want to delete this teacher?", confirmLabel: "Delete" }))) return;
     
     try {
       const response = await api.delete(`/users/teachers/${teacherId}`);
@@ -554,18 +576,32 @@ const ManageTeachers = () => {
             ) : (
               <span className="text-xs text-ink-faint italic">No roles</span>
             )}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                openAssignRoleModal("", row);
-              }}
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-surface border border-line text-ink-soft hover:text-primary hover:border-primary/40 transition cursor-pointer"
-              title="Assign another role"
-            >
-              <Plus className="w-2.5 h-2.5" />
-              Assign
-            </button>
+            {hasCustomRolesPlan ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openAssignRoleModal("", row);
+                }}
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-surface border border-line text-ink-soft hover:text-primary hover:border-primary/40 transition cursor-pointer"
+                title="Assign another role"
+              >
+                <Plus className="w-2.5 h-2.5" />
+                Assign
+              </button>
+            ) : (
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openAssignRoleModal("", row);
+                }}
+                className="inline-flex items-center gap-1 text-[10px] text-ink-disabled/80 bg-surface-subtle px-1.5 py-0.5 rounded border border-line cursor-pointer hover:border-amber-400"
+                title="Custom roles require Professional or Enterprise plan"
+              >
+                <Lock className="w-2.5 h-2.5 text-amber-500" />
+                <span className="font-semibold">Pro / Ent</span>
+              </span>
+            )}
           </div>
         );
       },
@@ -574,13 +610,15 @@ const ManageTeachers = () => {
       header: "Actions",
       cell: (row) => (
         <div className="flex items-center gap-1.5 justify-end">
-          <button
-            onClick={() => openAssignRoleModal("", row)}
-            className="p-1.5 hover:bg-primary/10 rounded-lg text-primary hover:text-primary-dark transition cursor-pointer"
-            title="Assign Role & Academic Duties (Mentor / Advisor)"
-          >
-            <Shield className="w-4 h-4 text-primary" />
-          </button>
+          {hasCustomRolesPlan && (
+            <button
+              onClick={() => openAssignRoleModal("", row)}
+              className="p-1.5 hover:bg-primary/10 rounded-lg text-primary hover:text-primary-dark transition cursor-pointer"
+              title="Assign Role & Academic Duties (Mentor / Advisor)"
+            >
+              <Shield className="w-4 h-4 text-primary" />
+            </button>
+          )}
           <button
             onClick={() => viewTeacherDetails(row)}
             className="p-1.5 hover:bg-background rounded-lg text-ink-soft hover:text-primary transition cursor-pointer"
@@ -608,7 +646,7 @@ const ManageTeachers = () => {
             <Edit className="w-4 h-4 text-primary" />
           </button>
           <button 
-            className="p-1.5 hover:bg-rose-500/10 rounded-lg text-ink-soft hover:text-rose-600 transition cursor-pointer"
+            className="p-1.5 hover:bg-rose-500/10 rounded-lg text-ink-soft hover:text-status-error-text transition cursor-pointer"
             title="Delete"
             onClick={() => handleDelete(row._id)}
           >
@@ -620,7 +658,7 @@ const ManageTeachers = () => {
   ];
 
   return (
-    <div className="space-y-6 font-sans antialiased text-slate-800">
+    <div className="space-y-6 font-sans antialiased text-ink">
       <DashboardHeader
         greeting="Faculty Directory & Profiles"
         meta={`Add, update, and manage teacher profiles for ${tenantInfo?.name || "your campus"}`}
@@ -629,10 +667,10 @@ const ManageTeachers = () => {
             <Button
               variant="outline"
               size="sm"
-              leftIcon={Shield}
+              leftIcon={hasCustomRolesPlan ? Shield : Lock}
               onClick={() => openAssignRoleModal()}
             >
-              Assign Role / Duties
+              Assign Role / Duties {!hasCustomRolesPlan && "(Pro/Ent)"}
             </Button>
             <Button
               variant="subtle"
@@ -655,25 +693,25 @@ const ManageTeachers = () => {
       />
 
       {/* Filter Toolbar */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+      <div className="bg-surface rounded-2xl border border-line/90 shadow-sm p-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto flex-1">
             <div className="relative flex-1 sm:w-72">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-faint" />
               <input
                 type="text"
                 placeholder="Search by faculty name, email, roll no..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-line bg-surface-subtle text-ink outline-none focus:bg-surface focus:ring-2 focus:ring-primary/20"
               />
             </div>
             <div className="relative w-full sm:w-48">
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-faint" />
               <select
                 value={filterSection}
                 onChange={(e) => setFilterSection(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 cursor-pointer font-semibold"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-line bg-surface-subtle text-ink outline-none focus:bg-surface focus:ring-2 focus:ring-primary/20 cursor-pointer font-semibold"
               >
                 <option value="">All Sections</option>
                 {sections.map((s) => (
@@ -685,24 +723,25 @@ const ManageTeachers = () => {
             </div>
           </div>
 
-          <div className="text-xs font-mono font-bold text-primary-dark bg-primary-soft px-2.5 py-1 rounded-lg border border-primary/20 self-end sm:self-center">
+          <div className="text-xs font-mono font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-lg border border-primary/20 self-end sm:self-center">
             <span>{filteredTeachers.length} Faculty Members</span>
           </div>
         </div>
       </div>
 
-      {/* Teachers Table Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-        <Table
-          columns={columns}
-          data={paginatedTeachers}
-          loading={loading}
-          emptyMessage="No faculty records found matching criteria."
-          rowKey="_id"
-          pagination={paginationInfo}
-          onPageChange={setPage}
-        />
-      </div>
+      {/* Teachers DataGrid */}
+      <DataGrid
+        columns={columns}
+        data={paginatedTeachers}
+        loading={loading}
+        emptyMessage="No faculty records found matching criteria."
+        rowKey="_id"
+        pagination={paginationInfo}
+        onPageChange={setPage}
+        stickyHeader
+        striped
+        sortable
+      />
 
       {/* Add Teacher Modal */}
       <Modal
@@ -917,7 +956,7 @@ const ManageTeachers = () => {
       >
         <form onSubmit={handleConfirmAssignRole} className="space-y-4 pt-1">
           {assignError && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-600 text-xs font-semibold">
+            <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-status-error-text text-xs font-semibold">
               {assignError}
             </div>
           )}
@@ -992,7 +1031,7 @@ const ManageTeachers = () => {
                     <button
                       type="button"
                       onClick={() => handleUnassignRole(tr.roleId?._id, tr._id, tr.section)}
-                      className="text-rose-500 hover:text-rose-700 ml-1 p-0.5 hover:bg-rose-500/10 rounded cursor-pointer"
+                      className="text-rose-500 hover:text-status-error-text ml-1 p-0.5 hover:bg-rose-500/10 rounded cursor-pointer"
                       title="Unassign this duty"
                     >
                       <X className="w-3 h-3" />

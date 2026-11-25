@@ -20,11 +20,11 @@ describe('Academic Registrar UI Primitives', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  test('Badge renders 4px rectangular with label and dot', () => {
-    render(<Badge tone="success">Active</Badge>);
+  test('Badge renders pill with label and dot', () => {
+    render(<Badge tone="success" data-testid="badge-pill">Active</Badge>);
     const badgeText = screen.getByText('Active');
     expect(badgeText).toBeInTheDocument();
-    expect(badgeText.parentElement).toHaveClass('rounded');
+    expect(screen.getByTestId('badge-pill')).toHaveClass('rounded-full');
   });
 
 

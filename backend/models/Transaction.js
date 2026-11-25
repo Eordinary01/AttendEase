@@ -23,6 +23,8 @@ const transactionSchema = mongoose.Schema({
     required: true,
   },
   receiptNumber: { type: String, trim: true },
+  instalmentNumber: { type: Number },
+  receiptHash: { type: String, trim: true },
   transactionDate: { type: Date, default: Date.now },
   collectedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   notes: { type: String, trim: true },

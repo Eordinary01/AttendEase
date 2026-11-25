@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar,
@@ -85,6 +86,7 @@ export default function LeaveApplication() {
   const [examConflictBanner, setExamConflictBanner] = useState(null);
 
   // Leave History
+  const confirm = useConfirm();
   const [leaves, setLeaves] = useState([]);
   const [loadingLeaves, setLoadingLeaves] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -497,7 +499,7 @@ export default function LeaveApplication() {
 
   // Cancel leave
   const handleCancelLeave = async (leaveId) => {
-    if (!window.confirm("Are you sure you want to cancel this leave application? Any reconciled attendance will be reverted.")) return;
+    if (!(await confirm({ title: "Cancel Leave Application", description: "Are you sure you want to cancel this leave application? Any reconciled attendance will be reverted.", confirmLabel: "Cancel Leave" }))) return;
     try {
       setCancellingId(leaveId);
       const res = await api.post(`/leaves/${leaveId}/cancel`, { reason: "Cancelled by student" });
@@ -505,7 +507,7 @@ export default function LeaveApplication() {
         fetchLeaves();
       }
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to cancel leave request");
+      window.notifyToast?.(err.response?.data?.message || "Failed to cancel leave request", "error");
     } finally {
       setCancellingId(null);
     }

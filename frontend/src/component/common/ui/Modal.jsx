@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useReducedMotion } from '../../../hooks/useReducedMotion';
 
 const sizeMap = {
   sm: 'max-w-md',
@@ -10,84 +12,115 @@ const sizeMap = {
   full: 'max-w-6xl',
 };
 
-const Modal = ({ isOpen, onClose, title, subtitle, children, size = 'md', footer }) => {
+const Modal = ({
+  isOpen = false,
+  onClose,
+  title,
+  subtitle,
+  children,
+  size = 'md',
+  footer,
+}) => {
   const modalRef = useRef(null);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     if (!isOpen) return;
+
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        onClose();
+        onClose?.();
       }
     };
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isOpen, onClose]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto">
-          {/* Solid scrim without ambient blur per specification */}
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4 md:p-6">
+          {/* Backdrop Scrim with click-to-dismiss */}
           <motion.div
-            className="fixed inset-0 bg-ink/40"
+            key="modal-backdrop-scrim"
+            className="fixed inset-0 bg-ink/40 backdrop-blur-xs cursor-pointer"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
             onClick={onClose}
             aria-hidden="true"
           />
 
-          <div className="flex items-center justify-center min-h-screen px-4 py-8 text-center sm:p-0">
-            <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+          {/* Modal Dialog Card */}
+          <motion.div
+            ref={modalRef}
+            key="modal-dialog-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={title ? 'modal-title' : undefined}
+            tabIndex={-1}
+            className={`
+              relative z-10 w-full ${sizeMap[size] || sizeMap.md} max-h-[90vh] flex flex-col
+              bg-surface rounded-2xl shadow-level4 border border-line-strong overflow-hidden my-auto text-left outline-none
+            `}
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 }}
+            animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Institutional Roofline Accent Strip */}
+            <div className="h-[2.5px] w-full bg-gradient-to-r from-primary via-primary-light to-secondary shrink-0" />
 
-            <motion.div
-              ref={modalRef}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={title ? 'modal-title' : undefined}
-              className={`
-                inline-block align-bottom bg-surface rounded-lg text-left overflow-hidden
-                shadow-level4 border border-line-strong sm:my-8 sm:align-middle ${sizeMap[size] || sizeMap.md} w-full relative z-10
-              `}
-              initial={{ opacity: 0, scale: 0.98, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.98, y: 8 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
-            >
-              {/* Institutional Roofline Strip */}
-              <div className="h-[2.5px] w-full bg-gradient-to-r from-primary via-primary-light to-secondary shrink-0" />
-
-              <div className="px-5 py-4 border-b border-line flex justify-between items-start bg-surface">
-                <div>
-                  <h3 id="modal-title" className="text-base font-semibold text-ink tracking-tight">
-                    {title}
-                  </h3>
-                  {subtitle && <p className="text-xs text-ink-muted mt-0.5">{subtitle}</p>}
+            {/* Header */}
+            {(title || subtitle) && (
+              <div className="px-5 py-4 border-b border-line flex justify-between items-start bg-surface shrink-0">
+                <div className="min-w-0 pr-3">
+                  {title && (
+                    <h3 id="modal-title" className="text-base font-bold text-ink tracking-tight truncate">
+                      {title}
+                    </h3>
+                  )}
+                  {subtitle && <p className="text-xs text-ink-muted mt-0.5 truncate">{subtitle}</p>}
                 </div>
                 <button
+                  type="button"
                   onClick={onClose}
-                  className="p-1.5 text-ink-muted hover:text-ink hover:bg-surface-subtle rounded transition-colors"
+                  className="p-1.5 text-ink-muted hover:text-ink hover:bg-surface-subtle rounded-lg transition-colors cursor-pointer shrink-0"
                   aria-label="Close dialog"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
+            )}
 
-              <div className="px-5 py-4 bg-surface text-ink text-sm">{children}</div>
+            {/* Scrollable Body Content */}
+            <div className="px-5 py-4 bg-surface text-ink text-sm overflow-y-auto flex-1">
+              {children}
+            </div>
 
-              {footer && (
-                <div className="px-5 py-3.5 border-t border-line bg-surface-subtle flex justify-end gap-2.5">
-                  {footer}
-                </div>
-              )}
-            </motion.div>
-          </div>
+            {/* Footer */}
+            {footer && (
+              <div className="px-5 py-3.5 border-t border-line bg-surface-subtle flex justify-end gap-2.5 shrink-0">
+                {footer}
+              </div>
+            )}
+          </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };
 
 export default Modal;
-

@@ -28,6 +28,12 @@ const DEFAULT_PLAN_MODULES = {
     calendar: true,
     calendarManagement: true,
     reports: false,
+    campusAccess: false,
+    campusEvents: false,
+    lms: false,
+    portalCMS: false,
+    erpMigration: false,
+    slaMonitoring: false,
   },
   basic: {
     attendance: true,
@@ -37,7 +43,7 @@ const DEFAULT_PLAN_MODULES = {
     customRoles: false,
     roleManagement: false,
     examManagement: true,
-    examStructure: false,
+    examStructure: true,
     examSeating: false,
     financeManagement: false,
     libraryManagement: false,
@@ -58,6 +64,12 @@ const DEFAULT_PLAN_MODULES = {
     calendar: true,
     calendarManagement: true,
     reports: true,
+    campusAccess: false,
+    campusEvents: false,
+    lms: false,
+    portalCMS: false,
+    erpMigration: false,
+    slaMonitoring: false,
   },
   professional: {
     attendance: true,
@@ -67,7 +79,7 @@ const DEFAULT_PLAN_MODULES = {
     customRoles: true,
     roleManagement: true,
     examManagement: true,
-    examStructure: false,
+    examStructure: true,
     examSeating: true,
     financeManagement: true,
     libraryManagement: true,
@@ -88,6 +100,12 @@ const DEFAULT_PLAN_MODULES = {
     calendar: true,
     calendarManagement: true,
     reports: true,
+    campusAccess: true,
+    campusEvents: true,
+    lms: true,
+    portalCMS: true,
+    erpMigration: false,
+    slaMonitoring: false,
   },
   enterprise: {
     attendance: true,
@@ -118,6 +136,12 @@ const DEFAULT_PLAN_MODULES = {
     calendar: true,
     calendarManagement: true,
     reports: true,
+    campusAccess: true,
+    campusEvents: true,
+    lms: true,
+    portalCMS: true,
+    erpMigration: true,
+    slaMonitoring: true,
   },
 };
 
@@ -169,15 +193,8 @@ const getEffectiveModules = (planCode, rawModules = {}) => {
       // Only explicit raw flags override defaults; undefined/null (unset Mongoose
       // paths on non-lean documents) fall back to the plan's default value.
       if (val !== undefined && val !== null) {
-        merged[key] = val;
+        merged[key] = Boolean(val);
       }
-    });
-  }
-
-  // Enterprise plan ALWAYS includes ALL features and modules enabled
-  if (code === "enterprise") {
-    Object.keys(DEFAULT_PLAN_MODULES.enterprise).forEach((key) => {
-      merged[key] = true;
     });
   }
 

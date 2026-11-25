@@ -1,6 +1,8 @@
 // controllers/alertController.js
 const Alert = require('../models/Alert');
 const User = require('../models/User');
+const Timetable = require('../models/Timetable');
+const LeaveRequest = require('../models/LeaveRequest');
 const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 const {
@@ -146,41 +148,70 @@ const getAlerts = async (req, res) => {
       return res.status(200).json({ success: true, count: 0, alerts: [], data: [] });
     }
 
+    // Automatically wipe out expired alerts permanently
+    const now = new Date();
+    await Alert.deleteMany({
+      expiryDate: { $ne: null, $lt: now },
+      ...(tenantId ? { tenantId } : {}),
+    });
+
+    const notExpiredCondition = {
+      $or: [
+        { expiryDate: null },
+        { expiryDate: { $exists: false } },
+        { expiryDate: { $gte: now } },
+      ],
+    };
+
     let allAlerts = [];
 
     if (userRole === 'super_admin') {
-      const query = { isActive: true };
-      if (req.query.tenantId) {
-        // Super Admin explicitly auditing a specific campus tenant
-        query.tenantId = req.query.tenantId;
-      } else {
-        // Super Admin platform view: ONLY platform-wide alerts, NEVER campus automated alerts
-        query.$or = [
-          { isPlatformAlert: true },
-          { targetRoles: 'super_admin' },
-        ];
-      }
-      if (includeExpired !== 'true') query.expiryDate = { $gte: new Date() };
+      const superAdminOr = req.query.tenantId
+        ? [{ tenantId: req.query.tenantId }]
+        : [{ isPlatformAlert: true }, { targetRoles: 'super_admin' }];
+
+      const query = {
+        isActive: true,
+        $and: [
+          { $or: superAdminOr },
+          ...(includeExpired !== 'true' ? [notExpiredCondition] : []),
+        ],
+      };
       allAlerts = await Alert.find(query)
-        .sort({ priority: -1, createdAt: -1 })
+        .sort({ createdAt: -1 })
         .limit(parseInt(limit, 10))
         .populate('createdBy', 'name email role')
         .lean();
     } else if (userRole === 'teacher' || userRole === 'admin') {
       const query = {
         isActive: true,
-        $or: [
-          { isPlatformAlert: true },
-          { tenantId, createdBy: userId },
-          { tenantId, targetRoles: userRole },
-          { tenantId, targetSections: { $size: 0 }, targetCourseIds: { $size: 0 } },
+        $and: [
+          {
+            $or: [
+              // 1. Direct alert explicitly targeted to this specific user (e.g. assigned teacher)
+              { tenantId, targetUsers: userId },
+              // 2. Platform-wide broadcast alert
+              { isPlatformAlert: true },
+              // 3. General broadcast alert (must NOT have specific targetUsers)
+              {
+                tenantId,
+                $and: [
+                  { $or: [{ targetUsers: { $exists: false } }, { targetUsers: { $size: 0 } }] },
+                  {
+                    $or: [
+                      { createdBy: userId },
+                      { targetRoles: userRole },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          ...(includeExpired !== 'true' ? [notExpiredCondition] : []),
         ],
       };
-      if (includeExpired !== 'true') {
-        query.expiryDate = { $gte: new Date() };
-      }
       allAlerts = await Alert.find(query)
-        .sort({ priority: -1, createdAt: -1 })
+        .sort({ createdAt: -1 })
         .limit(parseInt(limit, 10))
         .populate('createdBy', 'name email role')
         .lean();
@@ -214,11 +245,24 @@ const getAlerts = async (req, res) => {
 
       const rawAlerts = await Alert.find({
         isActive: true,
-        $or: [{ isPlatformAlert: true }, { tenantId }],
-        targetRoles: { $in: ['student'] },
-        ...(includeExpired !== 'true' ? { expiryDate: { $gte: new Date() } } : {}),
+        $and: [
+          {
+            $or: [
+              { tenantId, targetUsers: userId },
+              {
+                tenantId,
+                $and: [
+                  { $or: [{ targetUsers: { $exists: false } }, { targetUsers: { $size: 0 } }] },
+                  { targetRoles: { $in: ['student'] } },
+                ],
+              },
+              { isPlatformAlert: true },
+            ],
+          },
+          ...(includeExpired !== 'true' ? [notExpiredCondition] : []),
+        ],
       })
-        .sort({ priority: -1, createdAt: -1 })
+        .sort({ createdAt: -1 })
         .limit(parseInt(limit, 10))
         .populate('createdBy', 'name email role')
         .lean();
@@ -259,11 +303,16 @@ const getAlerts = async (req, res) => {
       success: true,
       count: allAlerts.length,
       data: allAlerts.map(alert => ({
+        _id: alert._id,
         id: alert._id,
         title: alert.title,
         message: alert.message,
         type: alert.type,
         priority: alert.priority,
+        actionUrl: alert.actionUrl || null,
+        actionLabel: alert.actionLabel || null,
+        targetRoles: alert.targetRoles || [],
+        targetUsers: alert.targetUsers || [],
         targetSections: alert.targetSections,
         targetCourseIds: alert.targetCourseIds,
         targetBranches: alert.targetBranches,
@@ -274,6 +323,7 @@ const getAlerts = async (req, res) => {
         ),
         createdAt: alert.createdAt,
         expiryDate: alert.expiryDate,
+        metadata: alert.metadata || null,
         createdBy: alert.createdBy ? {
           id: alert.createdBy._id,
           name: alert.createdBy.name,
@@ -775,7 +825,400 @@ const testTriggerAutomatedAlert = async (req, res) => {
   }
 };
 
+
+/**
+ * Mark Attendance Directly from Event Duty Alert (Teacher / Admin)
+ * POST /api/alerts/:alertId/mark-present
+ */
+const markAttendanceFromAlert = async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const { alertId } = req.params;
+
+    const alert = await Alert.findOne({ _id: alertId, tenantId });
+    if (!alert) {
+      return res.status(404).json({ success: false, message: 'Alert not found' });
+    }
+
+    if (!alert.metadata || !alert.metadata.isEventDutyAlert) {
+      return res.status(400).json({ success: false, message: 'This alert is not an event duty attendance alert' });
+    }
+
+    const { timetableId, students = [], dateStr, eventTitle = 'Campus Event' } = alert.metadata;
+
+    if (!timetableId) {
+      return res.status(400).json({ success: false, message: 'No timetable slot associated with this alert' });
+    }
+
+    if (!students || students.length === 0) {
+      return res.status(400).json({ success: false, message: 'No students found in this alert notice' });
+    }
+
+    const Timetable = require('../models/Timetable');
+    const Attendance = require('../models/Attendance');
+    const Subject = require('../models/Subject');
+    const { toISODateString } = require('../utils/dateFormatter');
+
+    const slot = await Timetable.findOne({ _id: timetableId, tenantId }).lean();
+    if (!slot) {
+      return res.status(404).json({ success: false, message: 'Scheduled timetable class slot not found' });
+    }
+
+    // Teacher authorization: User must be teacher of slot, or targeted user, or admin
+    if (req.user.role === 'teacher') {
+      const isTeacherOfSlot = slot.teacherId?.toString() === req.user._id.toString();
+      const isTargetedUser = alert.targetUsers?.some(uid => uid.toString() === req.user._id.toString());
+      if (!isTeacherOfSlot && !isTargetedUser) {
+        return res.status(403).json({
+          success: false,
+          message: 'You are not assigned as the teacher for this timetable class',
+        });
+      }
+    }
+
+    const attendanceDate = new Date(dateStr ? `${dateStr}T12:00:00.000Z` : (alert.createdAt || new Date()));
+    const sessionDateStr = toISODateString(attendanceDate);
+    const classSessionId = `${slot.subjectId}_${slot.section}_${sessionDateStr}_${slot._id}`;
+
+    let subject = null;
+    if (slot.subjectId) {
+      subject = await Subject.findById(slot.subjectId).lean();
+    }
+
+    let markedCount = 0;
+    const updatedStudentNames = [];
+
+    for (const st of students) {
+      const studentId = st.studentId || st._id || st.id;
+      if (!studentId) continue;
+
+      let attRecord = await Attendance.findOne({
+        tenantId,
+        studentId,
+        timetableId: slot._id,
+        date: {
+          $gte: new Date(`${sessionDateStr}T00:00:00.000Z`),
+          $lte: new Date(`${sessionDateStr}T23:59:59.999Z`),
+        },
+      });
+
+      if (attRecord) {
+        attRecord.status = 'present';
+        attRecord.remarks = `Event Duty Approved: ${eventTitle}`;
+        attRecord.teacherId = req.user._id;
+        await attRecord.save();
+      } else {
+        attRecord = new Attendance({
+          tenantId,
+          studentId,
+          subjectId: slot.subjectId,
+          subject: {
+            subjectCode: slot.subjectCode || subject?.subjectCode || '',
+            subjectName: slot.subjectName || subject?.subjectName || '',
+          },
+          teacherId: req.user._id,
+          section: slot.section,
+          date: attendanceDate,
+          status: 'present',
+          semester: slot.semester || subject?.semester || 1,
+          createdBy: req.user._id,
+          classSessionId,
+          timetableId: slot._id,
+          day: slot.day,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          room: slot.room || '',
+          remarks: `Event Duty Approved: ${eventTitle}`,
+          studentStats: {
+            totalClasses: 0,
+            presentCount: 0,
+            absentCount: 0,
+            currentPercentage: 100,
+          },
+        });
+        await attRecord.save();
+      }
+      markedCount++;
+      if (st.name) updatedStudentNames.push(st.name);
+    }
+
+    // Flag alert metadata
+    alert.metadata.attendanceMarked = true;
+    alert.metadata.attendanceMarkedAt = new Date();
+    alert.metadata.attendanceMarkedBy = req.user.name;
+    alert.markModified('metadata');
+    await alert.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `Attendance marked as Present for ${updatedStudentNames.join(', ') || `${markedCount} student(s)`} in ${slot.subjectName || slot.subjectCode} (${slot.section}).`,
+      data: {
+        alertId: alert._id,
+        attendanceMarked: true,
+        attendanceMarkedAt: alert.metadata.attendanceMarkedAt,
+        markedCount,
+        subjectName: slot.subjectName || slot.subjectCode,
+        section: slot.section,
+      },
+    });
+  } catch (error) {
+    logger.error('Error marking attendance from alert', { error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to mark attendance from alert' });
+  }
+};
+
+/**
+ * GET REAL-TIME ACTION COUNTS FOR USER SIDEBAR BADGES
+ * Aggregates pending items, classes, exams, events, and dues across all roles
+ */
+const getActionCounts = async (req, res) => {
+  try {
+    const user = req.user;
+    const tenantId = user.tenantId;
+    const role = user.role;
+    const userId = user._id;
+
+    const counts = {
+      leaves: 0,
+      timetable: 0,
+      attendanceAlerts: 0,
+      events: 0,
+      exams: 0,
+      admissions: 0,
+      fees: 0,
+      library: 0,
+      lms: 0,
+      alerts: 0,
+    };
+
+    // 1. Unread Alerts
+    try {
+      counts.alerts = await Alert.countDocuments({
+        tenantId,
+        isActive: true,
+        readBy: { $ne: userId },
+        $or: [
+          { targetUsers: userId },
+          { targetRoles: role },
+          { isPlatformAlert: true },
+        ],
+      });
+    } catch {}
+
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const todayDayName = dayNames[now.getDay()];
+
+    // 2. Timetable / Classes Today (Routine schedules do not generate unread alert badges)
+    counts.timetable = 0;
+
+    // 2b. Attendance History / Fidelity Badges
+    try {
+      const Attendance = mongoose.model('Attendance');
+      if (role === 'teacher') {
+        // Unsubmitted attendance registers for teacher's classes today
+        const scheduledToday = await Timetable.find({
+          tenantId,
+          teacherId: userId,
+          day: todayDayName,
+          isActive: true,
+        }).select('_id').lean();
+
+        if (scheduledToday.length > 0) {
+          const markedSlotIds = await Attendance.distinct('timetableId', {
+            tenantId,
+            timetableId: { $in: scheduledToday.map(s => s._id) },
+            date: { $gte: startOfToday, $lte: endOfToday },
+          });
+          counts.attendanceAlerts = Math.max(0, scheduledToday.length - markedSlotIds.length);
+        }
+      } else if (role === 'student') {
+        // Count subjects where attendance percentage is below statutory 75%
+        const records = await Attendance.aggregate([
+          { $match: { tenantId: new mongoose.Types.ObjectId(tenantId), studentId: new mongoose.Types.ObjectId(userId) } },
+          {
+            $group: {
+              _id: "$subjectId",
+              total: { $sum: 1 },
+              present: { $sum: { $cond: [{ $in: ["$status", ["present", "late"]] }, 1, 0] } },
+            },
+          },
+        ]);
+        counts.attendanceAlerts = records.filter(r => r.total > 0 && ((r.present / r.total) * 100) < 75).length;
+      } else if (role === 'admin' || role === 'super_admin') {
+        // Attendance warnings / escalations
+        counts.attendanceAlerts = await Alert.countDocuments({
+          tenantId,
+          isActive: true,
+          type: { $in: ['attendance_warning', 'absence_escalation'] },
+          readBy: { $ne: userId },
+        });
+      }
+    } catch {}
+
+    // 3. Leaves
+    try {
+      if (role === 'admin' || role === 'super_admin') {
+        counts.leaves = await LeaveRequest.countDocuments({
+          tenantId,
+          status: 'pending',
+        });
+      } else if (role === 'teacher') {
+        const studentPending = await LeaveRequest.countDocuments({
+          tenantId,
+          applicantRole: { $ne: 'teacher' },
+          status: 'pending',
+          $or: [{ assignedTeacherId: userId }, { mentorId: userId }],
+        });
+
+        // Check if teacher holds custom role with faculty leave governance permissions
+        let facultyPending = 0;
+        try {
+          const freshUser = await User.findById(userId).select('customRoles').lean();
+          const userRoleIds = (freshUser?.customRoles || []).map(cr => cr.roleId || cr).filter(Boolean);
+          if (userRoleIds.length > 0) {
+            const CustomRole = mongoose.model('CustomRole');
+            const heldRoles = await CustomRole.find({ _id: { $in: userRoleIds }, isActive: true }).lean();
+            const hasFacultyLeavePerm = heldRoles.some(r =>
+              (r.permissions || []).some(p => ['leaves:faculty_manage', 'leaves:faculty_approve', 'leaves:manage'].includes(p))
+            );
+            if (hasFacultyLeavePerm) {
+              facultyPending = await LeaveRequest.countDocuments({
+                tenantId,
+                applicantRole: 'teacher',
+                status: 'pending',
+              });
+            }
+          }
+        } catch {}
+
+        counts.leaves = studentPending + facultyPending;
+      } else if (role === 'student') {
+        counts.leaves = await LeaveRequest.countDocuments({
+          tenantId,
+          studentId: userId,
+          status: { $in: ['approved', 'rejected'] },
+          updatedAt: { $gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+        });
+      }
+    } catch {}
+
+    // 4. Events (Happening today or within 48h)
+    const in48Hours = new Date(Date.now() + 48 * 60 * 60 * 1000);
+    try {
+      const Event = mongoose.model('Event');
+      counts.events = await Event.countDocuments({
+        tenantId,
+        status: { $in: ['published', 'ongoing', 'upcoming'] },
+        startDate: { $lte: in48Hours },
+        endDate: { $gte: startOfToday },
+      });
+    } catch {}
+
+    // 5. Exams (Upcoming in 7 days or pending grading)
+    const in7Days = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    try {
+      const Exam = mongoose.model('Exam');
+      if (role === 'teacher') {
+        counts.exams = await Exam.countDocuments({
+          tenantId,
+          $or: [
+            { createdBy: userId, date: { $gte: startOfToday, $lte: in7Days } },
+            { createdBy: userId, isResultsPublished: false, date: { $lte: endOfToday } },
+          ],
+        });
+      } else if (role === 'student' || role === 'admin' || role === 'super_admin') {
+        counts.exams = await Exam.countDocuments({
+          tenantId,
+          date: { $gte: startOfToday, $lte: in7Days },
+        });
+      }
+    } catch {}
+
+    // 6. Admissions (Admin only)
+    if (role === 'admin' || role === 'super_admin') {
+      try {
+        const Admission = mongoose.model('AdmissionApplication');
+        counts.admissions = await Admission.countDocuments({
+          tenantId,
+          status: { $in: ['submitted', 'under_review', 'pending'] },
+        });
+      } catch {}
+    }
+
+    // 7. Library (Overdue books or due within 3 days)
+    try {
+      const BookTransaction = mongoose.model('BookTransaction');
+      if (role === 'admin' || role === 'super_admin') {
+        counts.library = await BookTransaction.countDocuments({
+          tenantId,
+          status: 'issued',
+          dueDate: { $lt: now },
+        });
+      } else {
+        counts.library = await BookTransaction.countDocuments({
+          tenantId,
+          userId: userId,
+          status: 'issued',
+          dueDate: { $lt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000) },
+        });
+      }
+    } catch {}
+
+    // 8. Fees (Pending or overdue)
+    try {
+      const Fee = mongoose.model('Fee');
+      if (role === 'student') {
+        counts.fees = await Fee.countDocuments({
+          tenantId,
+          studentId: userId,
+          status: { $in: ['pending', 'overdue', 'partially_paid'] },
+        });
+      } else if (role === 'admin' || role === 'super_admin') {
+        counts.fees = await Fee.countDocuments({
+          tenantId,
+          status: 'overdue',
+        });
+      }
+    } catch {}
+
+    // 9. LMS Course Hub (Due assignments or submissions needing grading)
+    try {
+      const Assignment = mongoose.model('Assignment');
+      if (role === 'student') {
+        counts.lms = await Assignment.countDocuments({
+          tenantId,
+          dueDate: { $gte: now, $lte: in48Hours },
+          status: 'published',
+        });
+      } else if (role === 'teacher') {
+        counts.lms = await Assignment.countDocuments({
+          tenantId,
+          teacherId: userId,
+          'submissions.status': 'submitted',
+        });
+      }
+    } catch {}
+
+    return res.status(200).json({
+      success: true,
+      data: counts,
+    });
+  } catch (err) {
+    logger.error('Error computing action counts', { error: err.message });
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to calculate action counts',
+      error: err.message,
+    });
+  }
+};
+
 module.exports = {
+  getActionCounts,
+  markAttendanceFromAlert,
   createAlert,
   getAlerts,
   updateAlert,

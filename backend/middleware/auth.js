@@ -19,6 +19,9 @@ const authenticateToken = async (req, res, next) => {
     if (!token && req.cookies?.accessToken) {
       token = req.cookies.accessToken;
     }
+    if (!token && req.query?.token) {
+      token = req.query.token;
+    }
 
     if (!token) {
       logger.warn('No token provided');
@@ -62,6 +65,16 @@ const authenticateToken = async (req, res, next) => {
       return res.status(403).json({ 
         success: false,
         message: 'Invalid token - user not found' 
+      });
+    }
+
+    // Invalidate session if token version has been incremented (e.g. tier/plan update, password change, forced logout)
+    if (decoded.tokenVersion !== undefined && user.tokenVersion !== undefined && decoded.tokenVersion < user.tokenVersion) {
+      logger.warn('Token version revoked due to system updates', { userId, tokenVersion: decoded.tokenVersion, userTokenVersion: user.tokenVersion });
+      return res.status(401).json({
+        success: false,
+        code: 'TOKEN_INVALID',
+        message: 'Session invalidated due to plan updates. Please log in again.'
       });
     }
 

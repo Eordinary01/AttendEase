@@ -26,7 +26,13 @@ export default function Progress({
   }
 
   return (
-    <div className={`flex items-center gap-2.5 w-full ${className}`}>
+    <div
+      role="progressbar"
+      aria-valuenow={Math.round(clampedValue)}
+      aria-valuemin="0"
+      aria-valuemax="100"
+      className={`flex items-center gap-2.5 w-full ${className}`}
+    >
       <div className={`flex-1 bg-surface-subtle border border-line/60 rounded-full overflow-hidden ${heightClass}`}>
         <div
           className={`h-full rounded-full transition-all duration-500 ease-out ${fillStyle}`}

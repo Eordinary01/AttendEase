@@ -12,7 +12,7 @@ import { logError } from "../../utils/logger";
 import { getApiBaseUrl } from "../../utils/api";
 import { DEFAULT_PRIMARY, DEFAULT_SECONDARY } from "../../utils/theme";
 import { useTheme } from "../../contexts/ThemeContexts";
-import { setActiveTenant as persistActiveTenant } from "../../utils/activeTenant";
+import { getActiveTenant, setActiveTenant as persistActiveTenant } from "../../utils/activeTenant";
 
 const fadeIn = {
   hidden: { opacity: 0, y: 20 },
@@ -37,17 +37,26 @@ const NewLogin = ({ onLogin }) => {
   const apiBase = getApiBaseUrl();
   const API_URL = apiBase.endsWith('/api') ? apiBase : `${apiBase}/api`;
 
-  // Determine tenant subdomain from the URL param, query param, or explicit hostname opt-in
+  // Determine tenant subdomain from the URL param, query param, remembered active tenant, or hostname
   const resolveSubdomain = useCallback(() => {
     if (urlSubdomain) return urlSubdomain;
     const query = new URLSearchParams(window.location.search).get('subdomain');
     if (query) return query;
+
+    // Check remembered active campus from previous session
+    const active = getActiveTenant();
+    if (active && active.subdomain) return active.subdomain;
+
+    const storedSub = localStorage.getItem('tenantSubdomain');
+    if (storedSub && storedSub !== 'demo') return storedSub;
 
     const enableHostnameSubdomain =
       process.env.REACT_APP_ENABLE_HOSTNAME_SUBDOMAIN === 'true';
     if (!enableHostnameSubdomain) return '';
 
     const hostname = window.location.hostname;
+    const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname);
+    if (isIpAddress) return '';
     const parts = hostname.split('.');
     if (parts.length > 2 && parts[0] !== 'www' && parts[0] !== 'app') {
       return parts[0];
@@ -58,6 +67,8 @@ const NewLogin = ({ onLogin }) => {
   const resolvedSubdomain = resolveSubdomain();
   const hasTenantContext = !!resolvedSubdomain;
   const isSuperAdminLoginRoute = !urlSubdomain && !resolvedSubdomain;
+  const hasWallpaper = !isSuperAdminLoginRoute && Boolean(tenantBranding?.loginBackground);
+  const isSplitLayout = hasWallpaper && hasTenantContext && tenantBranding?.loginLayout === 'split';
 
   // Initialize and synchronize loginType based on route mode
   const [loginType, setLoginType] = useState(() => (isSuperAdminLoginRoute ? "super" : "tenant"));
@@ -123,6 +134,11 @@ const NewLogin = ({ onLogin }) => {
             secondaryColor: effectiveSecondary,
             accentColor: effectivePrimary,
             logo: b.logo || null,
+            favicon: b.favicon || null,
+            loginBackground: b.loginBackground || null,
+            bannerImage: b.bannerImage || null,
+            loginOverlayOpacity: typeof b.loginOverlayOpacity === 'number' ? b.loginOverlayOpacity : 0.65,
+            loginLayout: b.loginLayout || 'full',
             customMessage: customMsg ? customMsg.trim() : null,
             subdomain: t.subdomain || subdomain,
             hasCustomBranding: planAllowsBranding,
@@ -408,9 +424,26 @@ const NewLogin = ({ onLogin }) => {
       <div className="absolute inset-0 pointer-events-none -z-10 bg-[radial-gradient(ellipse_80%_50%_at_50%_-10%,rgba(var(--color-primary),0.07),transparent_70%)]" />
       <div className="absolute inset-0 pointer-events-none -z-10 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:24px_24px] opacity-60 dark:opacity-10" />
 
-      <div className="p-4 sm:p-6 lg:p-8 flex-1 flex flex-col justify-between">
+            {/* Dynamic Campus Wallpaper (If configured by Institutional Admin) */}
+      {!isSuperAdminLoginRoute && !isSplitLayout && tenantBranding?.loginBackground && (
+        <div
+          className="fixed inset-0 pointer-events-none z-0 bg-cover bg-center bg-no-repeat transition-all duration-700"
+          style={{ backgroundImage: `url(${tenantBranding.loginBackground})` }}
+        >
+          <div
+            className="absolute inset-0 bg-surface-dark transition-opacity duration-500"
+            style={{ opacity: tenantBranding.loginOverlayOpacity ?? 0.65 }}
+          />
+        </div>
+      )}
+
+      <div className="p-4 sm:p-6 lg:p-8 flex-1 flex flex-col justify-between relative z-10">
         {/* Top Navigation Bar */}
-        <header className="max-w-6xl w-full mx-auto flex items-center justify-between py-2 border-b border-line mb-4">
+        <header className={`max-w-6xl w-full mx-auto flex items-center justify-between py-2.5 px-5 rounded-2xl border backdrop-blur-xl transition-all mb-4 ${
+          hasWallpaper
+            ? 'bg-black/20 border-white/20 text-white shadow-lg'
+            : 'bg-surface/80 border-line/60 text-ink shadow-xs'
+        }`}>
           <div 
             onClick={() => navigate('/')}
             className="flex items-center gap-2.5 cursor-pointer group"
@@ -463,47 +496,83 @@ const NewLogin = ({ onLogin }) => {
         {/* Main 2-Column Hero & Login Section */}
         <main className="max-w-6xl w-full mx-auto grid lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto py-4">
           {/* Left Column: Brand & Value Prop */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7">
+            <div
+              className={`rounded-3xl border transition-all ${
+                isSplitLayout
+                  ? 'relative p-6 sm:p-8 lg:p-10 overflow-hidden border-white/20 shadow-2xl bg-cover bg-center text-white'
+                  : hasWallpaper
+                  ? 'p-6 sm:p-10 bg-black/25 dark:bg-black/40 backdrop-blur-2xl border-white/20 shadow-2xl space-y-6 text-white'
+                  : 'p-6 sm:p-8 bg-surface/90 backdrop-blur-xl border-line/70 shadow-pop space-y-6 text-ink'
+              }`}
+              style={isSplitLayout ? { backgroundImage: `url(${tenantBranding.loginBackground})` } : undefined}
+            >
+              {isSplitLayout && (
+                <div
+                  className="absolute inset-0 bg-surface-dark transition-opacity duration-500 pointer-events-none"
+                  style={{ opacity: tenantBranding.loginOverlayOpacity ?? 0.65 }}
+                />
+              )}
+              <div className={isSplitLayout ? 'relative z-10 space-y-6' : 'space-y-6'}>
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-primary-soft/80 border border-primary/25 text-xs text-primary-ink w-fit shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-                <span className="font-mono uppercase tracking-wider text-[11px] font-semibold">
+              <div className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold w-fit shadow-xs ${
+                hasWallpaper
+                  ? 'bg-white/20 backdrop-blur-md border border-white/30 text-white'
+                  : 'bg-primary-soft/80 border border-primary/25 text-primary-ink'
+              }`}>
+                <span className={`w-2 h-2 rounded-full animate-pulse ${hasWallpaper ? 'bg-white' : 'bg-primary'}`}></span>
+                <span className="font-mono uppercase tracking-wider text-[11px]">
                   {isSuperAdminLoginRoute ? "Platform Management" : "Institutional Access"}
                 </span>
               </div>
 
-              <h1 className="font-headline text-3xl sm:text-4xl lg:text-5xl font-bold text-ink tracking-tight leading-tight">
+              <h1 className={`font-headline text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight ${
+                hasWallpaper ? 'text-white drop-shadow-md' : 'text-ink'
+              }`}>
                 {isSuperAdminLoginRoute ? (
                   <>
                     AttendEase Platform <br className="hidden sm:inline" />
-                    <span className="text-primary font-extrabold">Super Admin Portal</span>
+                    <span className={hasWallpaper ? 'text-white font-extrabold underline decoration-primary decoration-4' : 'text-primary font-extrabold'}>Super Admin Portal</span>
                   </>
                 ) : hasTenantContext && tenantBranding?.name ? (
                   <>
                     Welcome to <br className="hidden sm:inline" />
-                    <span className="text-primary font-extrabold">{tenantBranding.name}</span>
+                    <span
+                      className={`font-extrabold tracking-tight ${hasWallpaper ? 'text-white drop-shadow-lg' : 'text-primary'}`}
+                      style={hasWallpaper ? { textShadow: '0 2px 10px rgba(0,0,0,0.65)' } : undefined}
+                    >
+                      {tenantBranding.name}
+                    </span>
                   </>
                 ) : (
                   <>
                     Unified Academic ERP & <br className="hidden sm:inline" />
-                    <span className="text-primary font-extrabold">Registrar Engine</span>
+                    <span className={hasWallpaper ? 'text-white font-extrabold' : 'text-primary font-extrabold'}>Registrar Engine</span>
                   </>
                 )}
               </h1>
 
               {/* Custom Notice Message from Tenant Admin (if configured) or Default Description */}
               {!isSuperAdminLoginRoute && hasTenantContext && tenantBranding?.customMessage ? (
-                <div className="p-4 rounded-panel bg-primary-soft/30 border border-primary/20 border-l-4 border-l-primary shadow-xs space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary font-mono">
+                <div className={`p-4 rounded-2xl border space-y-1.5 shadow-sm ${
+                  hasWallpaper
+                    ? 'bg-black/35 backdrop-blur-md border-white/20 border-l-4 border-l-primary text-white'
+                    : 'bg-primary-soft/30 border-primary/20 border-l-4 border-l-primary text-ink'
+                }`}>
+                  <div className={`flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider font-mono ${
+                    hasWallpaper ? 'text-white' : 'text-primary'
+                  }`}>
                     <MessageSquareQuote className="w-3.5 h-3.5" />
                     <span>Administrative Notice</span>
                   </div>
-                  <p className="text-xs text-ink leading-relaxed">
+                  <p className={`text-xs leading-relaxed ${hasWallpaper ? 'text-white/95' : 'text-ink'}`}>
                     {tenantBranding.customMessage}
                   </p>
                 </div>
               ) : (
-                <p className="text-sm text-ink-muted max-w-xl leading-relaxed">
+                <p className={`text-sm max-w-xl leading-relaxed ${
+                  hasWallpaper ? 'text-white/90 drop-shadow-sm' : 'text-ink-muted'
+                }`}>
                   {isSuperAdminLoginRoute
                     ? "Centralized multi-tenant infrastructure control, tenant provisioning, global telemetry monitoring, and institutional plan licensing."
                     : hasTenantContext && tenantBranding?.name
@@ -515,32 +584,56 @@ const NewLogin = ({ onLogin }) => {
 
             {/* Feature Highlights Bento */}
             <div className="grid sm:grid-cols-2 gap-3 pt-1">
-              <div className="p-3.5 rounded-panel bg-surface border border-line hover:border-primary/40 transition-colors shadow-xs space-y-1.5 group">
+              <div className={`p-3.5 rounded-2xl border shadow-sm space-y-1.5 transition-all group ${
+                hasWallpaper
+                  ? 'bg-black/30 backdrop-blur-md border-white/20 hover:border-white/40 text-white'
+                  : 'bg-surface border-line hover:border-primary/40 text-ink shadow-xs'
+              }`}>
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded bg-primary-soft border border-primary/25 text-primary flex items-center justify-center transition-transform group-hover:scale-105">
+                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center transition-transform group-hover:scale-105 ${
+                    hasWallpaper
+                      ? 'bg-white/20 text-white border border-white/30'
+                      : 'bg-primary-soft border border-primary/25 text-primary'
+                  }`}>
                     {isSuperAdminLoginRoute ? <Building2 className="w-3.5 h-3.5" /> : <ScanFace className="w-3.5 h-3.5" />}
                   </div>
-                  <h3 className="text-xs font-semibold text-ink group-hover:text-primary transition-colors uppercase tracking-wide">
+                  <h3 className={`text-xs font-semibold uppercase tracking-wide ${
+                    hasWallpaper ? 'text-white' : 'text-ink group-hover:text-primary'
+                  }`}>
                     {isSuperAdminLoginRoute ? "Multi-Tenant Cloud" : "Local Vector Auth"}
                   </h3>
                 </div>
-                <p className="text-xs text-ink-muted leading-relaxed">
+                <p className={`text-xs leading-relaxed ${
+                  hasWallpaper ? 'text-white/85' : 'text-ink-muted'
+                }`}>
                   {isSuperAdminLoginRoute
                     ? "Tenant lifecycle provisioning, subscription controls, and strict database isolation."
                     : "Continuous automated verification with client-side biometric vector matching."}
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-panel bg-surface border border-line hover:border-secondary/40 transition-colors shadow-xs space-y-1.5 group">
+              <div className={`p-3.5 rounded-2xl border shadow-sm space-y-1.5 transition-all group ${
+                hasWallpaper
+                  ? 'bg-black/30 backdrop-blur-md border-white/20 hover:border-white/40 text-white'
+                  : 'bg-surface border-line hover:border-secondary/40 text-ink shadow-xs'
+              }`}>
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded bg-secondary-soft border border-secondary/25 text-secondary flex items-center justify-center transition-transform group-hover:scale-105">
+                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center transition-transform group-hover:scale-105 ${
+                    hasWallpaper
+                      ? 'bg-white/20 text-white border border-white/30'
+                      : 'bg-secondary-soft border border-secondary/25 text-secondary'
+                  }`}>
                     {isSuperAdminLoginRoute ? <Globe className="w-3.5 h-3.5" /> : <Calendar className="w-3.5 h-3.5" />}
                   </div>
-                  <h3 className="text-xs font-semibold text-ink group-hover:text-secondary transition-colors uppercase tracking-wide">
+                  <h3 className={`text-xs font-semibold uppercase tracking-wide ${
+                    hasWallpaper ? 'text-white' : 'text-ink group-hover:text-secondary'
+                  }`}>
                     {isSuperAdminLoginRoute ? "System Observability" : "Timetable & Roster"}
                   </h3>
                 </div>
-                <p className="text-xs text-ink-muted leading-relaxed">
+                <p className={`text-xs leading-relaxed ${
+                  hasWallpaper ? 'text-white/85' : 'text-ink-muted'
+                }`}>
                   {isSuperAdminLoginRoute
                     ? "Real-time error traces, platform telemetry, and global tenant activity inspection."
                     : "Automated schedule clash auditing, room allocation checks, and session registers."}
@@ -549,7 +642,7 @@ const NewLogin = ({ onLogin }) => {
             </div>
 
             {/* Trust Metric Row */}
-            <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-ink-muted pt-1">
+            <div className={`flex flex-wrap items-center gap-3 text-xs font-mono pt-1 ${hasWallpaper ? 'text-white/90 drop-shadow-sm' : 'text-ink-muted'}`}>
               <div className="flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-status-success-text" />
                 <span>Tenant Data Isolation</span>
@@ -565,7 +658,9 @@ const NewLogin = ({ onLogin }) => {
                 <span>WCAG AA Certified</span>
               </div>
             </div>
+            </div>
           </div>
+        </div>
 
         {/* Right Column: Interactive Login Card */}
         <div className="lg:col-span-5 w-full">
@@ -576,7 +671,7 @@ const NewLogin = ({ onLogin }) => {
             transition={{ duration: 0.3 }}
             className="w-full"
           >
-            <div className="bg-surface rounded-panel overflow-hidden border border-line hover:border-primary/30 transition-colors shadow-level2 relative">
+            <div className="bg-surface/90 backdrop-blur-xl rounded-2xl overflow-hidden border border-line/70 hover:border-primary/40 transition-all shadow-pop relative">
               {/* Institutional Accent Top Roofline Strip */}
               <div className="h-[3px] w-full bg-gradient-to-r from-primary via-primary-light to-secondary" />
 
@@ -700,7 +795,7 @@ const NewLogin = ({ onLogin }) => {
                               value={formData.subdomain}
                               onChange={handleChange}
                               placeholder="e.g., oxford"
-                              className="w-full pl-9 pr-3 h-9 border border-line rounded bg-surface text-ink text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition font-mono"
+                              className="w-full pl-9 pr-3 h-9 border border-line rounded-xl bg-surface-subtle/50 text-ink text-xs sm:text-sm font-medium focus:ring-2 focus:ring-primary/25 focus:border-primary outline-none transition font-mono"
                             />
                           </div>
                           <p className="text-[11px] text-ink-muted">
@@ -725,11 +820,16 @@ const NewLogin = ({ onLogin }) => {
                         name="email"
                         value={formData.email}
                         onChange={handleChange}
-                        placeholder={isSuperAdminLoginRoute ? "superadmin@attendease.com" : loginType === "parent" ? "parent@example.com" : "user@institution.edu"}
+                        placeholder={isSuperAdminLoginRoute ? "superadmin@attendease.com" : loginType === "parent" ? "parent@example.com" : "student@institution.edu"}
                         required
-                        className="w-full pl-9 pr-3 h-9 border border-line rounded bg-surface text-ink text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition"
+                        className="w-full pl-9 pr-3 h-9 border border-line rounded-xl bg-surface-subtle/50 text-ink text-xs sm:text-sm font-medium focus:ring-2 focus:ring-primary/25 focus:border-primary outline-none transition"
                       />
                     </div>
+                    {!isSuperAdminLoginRoute && loginType !== "parent" && (
+                      <p className="text-[11px] text-ink-muted/80 pt-0.5">
+                        Students & Faculty: Sign in using your official campus-assigned email.
+                      </p>
+                    )}
                   </div>
 
                   {/* Password Input */}
@@ -748,7 +848,7 @@ const NewLogin = ({ onLogin }) => {
                         onChange={handleChange}
                         placeholder="••••••••"
                         required
-                        className="w-full pl-9 pr-9 h-9 border border-line rounded bg-surface text-ink text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition"
+                        className="w-full pl-9 pr-9 h-9 border border-line rounded-xl bg-surface-subtle/50 text-ink text-xs sm:text-sm font-medium focus:ring-2 focus:ring-primary/25 focus:border-primary outline-none transition"
                       />
                       <button
                         type="button"
@@ -785,7 +885,7 @@ const NewLogin = ({ onLogin }) => {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full h-10 px-4 rounded bg-primary hover:bg-primary-hover text-on-primary text-xs font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50 shadow-xs hover:shadow cursor-pointer mt-2 active:scale-[0.99]"
+                    className="w-full h-11 px-4 rounded-xl font-bold bg-primary hover:bg-primary-hover text-on-primary text-xs font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50 shadow-xs hover:shadow cursor-pointer mt-2 active:scale-[0.99]"
                   >
                     {isLoading ? (
                       <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded animate-spin" />
@@ -880,14 +980,18 @@ const NewLogin = ({ onLogin }) => {
       </main>
 
       {/* Footer Copyright */}
-      <footer className="max-w-6xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-ink-soft py-2 border-t border-line/40 gap-2">
+      <footer className={`max-w-6xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between text-xs py-3 px-6 rounded-2xl border backdrop-blur-xl shadow-lg transition-all gap-2 ${
+        hasWallpaper
+          ? 'bg-black/25 border-white/20 text-white/90'
+          : 'bg-surface/85 border-line/60 text-ink-muted'
+      }`}>
         <p>&copy; {new Date().getFullYear()} {tenantBranding?.name || "AttendEase Technologies Inc."}. All rights reserved.</p>
-        <div className="flex items-center gap-4 text-xs">
-          <Link to="/privacy" className="text-ink-faint hover:text-ink transition-colors">Privacy Policy</Link>
-          <span>•</span>
-          <Link to="/terms" className="text-ink-faint hover:text-ink transition-colors">Terms of Service</Link>
-          <span>•</span>
-          <Link to="/support" className="text-ink-faint hover:text-ink transition-colors">Support</Link>
+        <div className="flex items-center gap-4 text-xs font-medium">
+          <Link to="/privacy" className="text-ink-muted hover:text-primary transition-colors">Privacy Policy</Link>
+          <span className="text-line">•</span>
+          <Link to="/terms" className="text-ink-muted hover:text-primary transition-colors">Terms of Service</Link>
+          <span className="text-line">•</span>
+          <Link to="/support" className="text-ink-muted hover:text-primary transition-colors">Support</Link>
         </div>
       </footer>
     </div>

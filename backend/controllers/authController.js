@@ -66,8 +66,27 @@ const login = async (req, res) => {
   }
 
   try {
-    // Build query - super admin doesn't have tenantId
-    const query = { email };
+    const cleanEmail = email.toLowerCase().trim();
+
+    // Check if user is attempting login with their personal email (Login is restricted to college-assigned email)
+    const personalQuery = { personalEmail: cleanEmail };
+    if (tenantId) personalQuery.tenantId = tenantId;
+    const personalUser = await User.findOne(personalQuery);
+
+    if (personalUser && (personalUser.role === 'student' || personalUser.role === 'teacher')) {
+      return res.status(403).json({
+        success: false,
+        message: 'Login is restricted to your official college-assigned email. Please sign in using your campus email address.'
+      });
+    }
+
+    // Only allow login with official college-assigned email (User.email or User.collegeEmail)
+    const query = {
+      $or: [
+        { email: cleanEmail },
+        { collegeEmail: cleanEmail },
+      ],
+    };
     if (tenantId) {
       query.tenantId = tenantId;
     }
@@ -111,6 +130,25 @@ const login = async (req, res) => {
 
     // Clear failed attempts on successful login
     clearAttempts(email, tenantId);
+
+    // Check Tenant Maintenance Mode (Admins bypass, students/teachers get 503)
+    if (tenant?.settings?.maintenance?.isEnabled && user.role !== 'admin' && user.role !== 'super_admin') {
+      const tm = tenant.settings.maintenance;
+      const now = new Date();
+      const hasStarted = !tm.startAt || new Date(tm.startAt) <= now;
+      const hasNotEnded = !tm.endAt || new Date(tm.endAt) > now;
+      if (hasStarted && hasNotEnded) {
+        return res.status(503).json({
+          success: false,
+          maintenance: true,
+          scope: 'tenant',
+          tenantName: tenant.branding?.institutionName || tenant.name,
+          message: tm.message || 'Campus portal is currently undergoing scheduled maintenance.',
+          startAt: tm.startAt,
+          endAt: tm.endAt,
+        });
+      }
+    }
 
     // Update last login info
     user.lastLoginAt = new Date();
@@ -1074,31 +1112,31 @@ const parentLogin = async (req, res) => {
 
   try {
     let tenantId = null;
+    let tenant = null;
     if (!subdomain) {
       return res.status(400).json({ success: false, message: 'Please use your institution\'s unique login link.' });
     }
-    if (subdomain) {
-      const tenant = await Tenant.findOne({
-        $or: [
-          { subdomain: subdomain.toLowerCase() },
-          { domain: subdomain.toLowerCase() }
-        ],
-        isActive: true
-      }).lean();
-      if (!tenant) {
-        return res.status(404).json({ success: false, message: 'Institution not found. Please check your subdomain.' });
-      }
-      tenantId = tenant._id;
 
-      if (!tenant.settings?.enableParentPortal) {
-        return res.status(403).json({ success: false, message: 'Parent portal is not enabled for this institution.' });
-      }
+    tenant = await Tenant.findOne({
+      $or: [
+        { subdomain: subdomain.toLowerCase() },
+        { domain: subdomain.toLowerCase() }
+      ],
+      isActive: true
+    }).lean();
+    if (!tenant) {
+      return res.status(404).json({ success: false, message: 'Institution not found. Please check your subdomain.' });
+    }
+    tenantId = tenant._id;
 
-      const Plan = require('../models/Plan');
-      const plan = await Plan.findOne({ code: tenant.subscription?.plan });
-      if (!plan || !plan.modules?.parentPortal) {
-        return res.status(403).json({ success: false, message: 'Parent portal is not included in your current plan. Please contact the institution admin.' });
-      }
+    if (!tenant.settings?.enableParentPortal) {
+      return res.status(403).json({ success: false, message: 'Parent portal is not enabled for this institution.' });
+    }
+
+    const Plan = require('../models/Plan');
+    const plan = await Plan.findOne({ code: tenant.subscription?.plan });
+    if (!plan || !plan.modules?.parentPortal) {
+      return res.status(403).json({ success: false, message: 'Parent portal is not included in your current plan. Please contact the institution admin.' });
     }
 
     const user = await User.findOne({
@@ -1130,6 +1168,25 @@ const parentLogin = async (req, res) => {
     }
 
     clearAttempts(email, tenantId);
+
+    // Check Tenant Maintenance Mode for parents
+    if (tenant?.settings?.maintenance?.isEnabled) {
+      const tm = tenant.settings.maintenance;
+      const now = new Date();
+      const hasStarted = !tm.startAt || new Date(tm.startAt) <= now;
+      const hasNotEnded = !tm.endAt || new Date(tm.endAt) > now;
+      if (hasStarted && hasNotEnded) {
+        return res.status(503).json({
+          success: false,
+          maintenance: true,
+          scope: 'tenant',
+          tenantName: tenant.branding?.institutionName || tenant.name,
+          message: tm.message || 'Campus portal is currently undergoing scheduled maintenance.',
+          startAt: tm.startAt,
+          endAt: tm.endAt,
+        });
+      }
+    }
 
     user.lastLoginAt = new Date();
     await user.save();
@@ -1170,9 +1227,13 @@ const parentLogin = async (req, res) => {
       xsrfToken,
       user: {
         id: user._id,
-        name: user.name,
-        email: user.email,
+        name: user.parentName || `Parent of ${user.name}`,
+        email: user.parentEmail || email || user.email,
         role: 'parent',
+        parentName: user.parentName || '',
+        parentEmail: user.parentEmail || email || user.email,
+        parentPhone: user.parentPhone || '',
+        parentEmailVerified: Boolean(user.parentEmailVerified),
         studentName: user.name,
         studentRollNo: user.rollNo,
         tenantId: user.tenantId,
@@ -1514,6 +1575,7 @@ const resetPassword = async (req, res) => {
 const sendEmailVerification = async (req, res) => {
   try {
     const userId = req.user?._id || req.body?.userId;
+    const target = req.body?.target || (req.user?.role === 'parent' ? 'parent' : 'student');
     if (!userId) {
       return res.status(400).json({ success: false, message: 'User ID is required' });
     }
@@ -1521,6 +1583,28 @@ const sendEmailVerification = async (req, res) => {
     const user = await User.findById(userId);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    if (target === 'parent') {
+      const parentEmail = user.parentEmail;
+      if (!parentEmail) {
+        return res.status(400).json({ success: false, message: 'No parent email address found on file' });
+      }
+      if (user.parentEmailVerified) {
+        return res.status(400).json({ success: false, message: 'Parent email is already verified' });
+      }
+
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      user.parentEmailVerificationOTP = otp;
+      user.parentEmailVerificationExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
+      await user.save();
+
+      await emailService.sendVerificationOTP(parentEmail, user.parentName || `Parent of ${user.name}`, otp);
+
+      return res.status(200).json({
+        success: true,
+        message: `Verification code sent to parent email ${parentEmail}`,
+      });
     }
 
     if (user.emailVerified) {
@@ -1554,8 +1638,9 @@ const sendEmailVerification = async (req, res) => {
  */
 const verifyEmail = async (req, res) => {
   try {
-    const { otp } = req.body;
+    const { otp, target } = req.body;
     const userId = req.user?._id || req.body?.userId;
+    const isParentTarget = target === 'parent' || req.user?.role === 'parent';
 
     if (!otp) {
       return res.status(400).json({ success: false, message: 'Verification OTP is required' });
@@ -1564,6 +1649,37 @@ const verifyEmail = async (req, res) => {
     const user = await User.findById(userId);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    if (isParentTarget) {
+      if (user.parentEmailVerified) {
+        return res.status(200).json({
+          success: true,
+          message: 'Parent email is already verified',
+          data: { parentEmailVerified: true },
+        });
+      }
+
+      if (!user.parentEmailVerificationOTP || user.parentEmailVerificationOTP !== otp.toString().trim()) {
+        return res.status(400).json({ success: false, message: 'Invalid verification code' });
+      }
+
+      if (user.parentEmailVerificationExpires && new Date() > user.parentEmailVerificationExpires) {
+        return res.status(400).json({ success: false, message: 'Verification code has expired. Please request a new one.' });
+      }
+
+      user.parentEmailVerified = true;
+      user.parentEmailVerificationOTP = undefined;
+      user.parentEmailVerificationExpires = undefined;
+      await user.save();
+
+      return res.status(200).json({
+        success: true,
+        message: 'Parent email verified successfully!',
+        data: {
+          parentEmailVerified: true,
+        },
+      });
     }
 
     if (user.emailVerified) {

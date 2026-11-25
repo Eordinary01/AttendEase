@@ -56,7 +56,7 @@ const attendanceSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["present", "absent", "leave"],
+      enum: ["present", "absent", "leave", "od"],
       default: "absent",
       required: true,
     },
@@ -67,6 +67,17 @@ const attendanceSchema = new mongoose.Schema(
       default: "",
       trim: true,
       maxlength: 500,
+    },
+
+    // Verified Event Proof & On-Duty (OD) Metadata (Phase 4)
+    eventProof: {
+      eventId: { type: mongoose.Schema.Types.ObjectId, ref: "Event" },
+      eventAttendanceId: { type: mongoose.Schema.Types.ObjectId, ref: "EventAttendance" },
+      eventTitle: { type: String, trim: true },
+      durationMinutes: { type: Number, default: 0 },
+      proofHash: { type: String, trim: true },
+      approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      approvedAt: Date,
     },
 
     // 📊 NEW: Running totals for quick access
@@ -181,7 +192,7 @@ attendanceSchema.statics.getClassSessions = async function (
         date: { $first: "$date" },
         totalStudents: { $sum: 1 },
         presentCount: {
-          $sum: { $cond: [{ $eq: ["$status", "present"] }, 1, 0] },
+          $sum: { $cond: [{ $in: ["$status", ["present", "od"]] }, 1, 0] },
         },
         absentCount: {
           $sum: { $cond: [{ $eq: ["$status", "absent"] }, 1, 0] },
@@ -229,7 +240,7 @@ attendanceSchema.statics.updateStudentTotals = async function (
         _id: null,
         totalClasses: { $sum: 1 },
         presentCount: {
-          $sum: { $cond: [{ $eq: ["$status", "present"] }, 1, 0] },
+          $sum: { $cond: [{ $in: ["$status", ["present", "od"]] }, 1, 0] },
         },
         absentCount: {
           $sum: { $cond: [{ $eq: ["$status", "absent"] }, 1, 0] },

@@ -1,7 +1,9 @@
+const mongoose = require("mongoose");
 const User = require("../models/User");
 const Enrollment = require("../models/Enrollment");
 const Course = require("../models/Course");
 const bcrypt = require("bcryptjs");
+const IdentityProvisioningService = require('../services/identity/identityProvisioningService');
 const logger = require("../utils/logger");
 
 const sanitizeSection = (section) => String(section || "").trim().toUpperCase();
@@ -101,6 +103,7 @@ const createStudent = async (req, res) => {
     const user = await User.create({
       name: name.trim(),
       email: cleanEmail,
+      personalEmail: cleanEmail,
       password: hashPassword,
       section: cleanSection,
       role: "student",
@@ -122,9 +125,10 @@ const createStudent = async (req, res) => {
       academicStatus: "active",
     });
 
-    await Enrollment.create({
+    const enrollmentRecord = await Enrollment.create({
       enrollmentNumber: cleanRoll,
       email: cleanEmail,
+      personalEmail: cleanEmail,
       firstName: name.trim().split(" ").slice(0, -1).join(" ") || name.trim(),
       lastName: name.trim().split(" ").pop() || "",
       section: cleanSection,
@@ -142,6 +146,19 @@ const createStudent = async (req, res) => {
       admissionYear: cleanAdmissionYear,
       totalSemesters: academic.totalSemesters,
     });
+
+    // Auto-provision institutional identity if enabled
+    let idDoc = null;
+    try {
+      idDoc = await IdentityProvisioningService.provisionStudentAccount({
+        tenantId,
+        user,
+        enrollmentId: enrollmentRecord._id,
+        operatorId: req.user?._id,
+      });
+    } catch (e) {
+      logger.warn('Identity provisioning deferred during direct student creation:', { error: e.message });
+    }
 
     return res.status(201).json({
       success: true,
@@ -164,20 +181,33 @@ const createStudent = async (req, res) => {
 const updateStudent = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!id || id === "undefined" || id === "null" || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Valid student ID is required" });
+    }
     const {
       name, email, rollNo, section, phone, parentName, parentPhone, parentEmail, isActive,
       courseId, branch, semester, admissionYear, totalSemesters, holdPromotion, academicStatus,
     } = req.body;
-    const tenantId = req.user.tenantId;
+    const tenantId = req.user?.tenantId || req.tenantId;
+    const query = { _id: id, role: "student" };
+    if (req.user?.role !== "super_admin" && tenantId) {
+      query.tenantId = tenantId;
+    }
 
-    const user = await User.findOne({ _id: id, tenantId, role: "student" });
+    const user = await User.findOne(query);
     if (!user) return res.status(404).json({ success: false, message: "Student not found" });
 
     if (name !== undefined) user.name = name.trim();
     if (phone !== undefined) user.phone = phone;
     if (parentName !== undefined) user.parentName = parentName;
     if (parentPhone !== undefined) user.parentPhone = parentPhone;
-    if (parentEmail !== undefined) user.parentEmail = parentEmail.toLowerCase().trim();
+    if (parentEmail !== undefined) {
+      const cleanParentEmail = parentEmail ? parentEmail.toLowerCase().trim() : "";
+      if (cleanParentEmail !== user.parentEmail) {
+        user.parentEmail = cleanParentEmail;
+        user.parentEmailVerified = false; // Reset verification if email changed
+      }
+    }
     if (holdPromotion !== undefined) user.holdPromotion = Boolean(holdPromotion);
     if (semester !== undefined) user.semester = toSemester(semester);
     if (admissionYear !== undefined) user.admissionYear = admissionYear ? parseInt(admissionYear, 10) : new Date().getFullYear();
@@ -264,4 +294,222 @@ const updateStudent = async (req, res) => {
   }
 };
 
-module.exports = { createStudent, updateStudent };
+/**
+ * 360° Comprehensive Student Profile for Central Modal
+ */
+const getStudentDetailed = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const tenantId = req.user?.tenantId || req.tenantId;
+
+    if (!id || id === "undefined" || id === "null" || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Valid student ID is required" });
+    }
+
+    const query = { _id: id, role: "student" };
+    if (req.user?.role !== "super_admin" && tenantId) {
+      query.tenantId = tenantId;
+    }
+
+    const student = await User.findOne(query)
+      .populate({ path: "courseId", select: "name code branches", strictPopulate: false })
+      .lean();
+
+    if (!student) {
+      return res.status(404).json({ success: false, message: "Student not found" });
+    }
+
+    let records = [];
+    try {
+      const Attendance = require("../models/Attendance");
+      records = await Attendance.find({
+        studentId: student._id,
+      })
+        .sort({ date: -1 })
+        .limit(20)
+        .lean();
+    } catch (attErr) {
+      logger.warn("Could not load recent attendance records", { error: attErr.message });
+    }
+
+    const totalClasses = student.attendance?.totalClasses || 0;
+    const presentCount = student.attendance?.presentCount || 0;
+    const absentCount = student.attendance?.absentCount || 0;
+    const leaveCount = student.attendance?.leaveCount || 0;
+    const currentPct = totalClasses > 0 ? Math.round((presentCount / totalClasses) * 100) : 0;
+
+    let marginTo75 = 0;
+    let marginStatus = "safe";
+    if (totalClasses > 0) {
+      if (currentPct >= 75) {
+        marginTo75 = Math.floor((presentCount - 0.75 * totalClasses) / 0.75);
+        marginStatus = "surplus";
+      } else {
+        marginTo75 = Math.ceil((0.75 * totalClasses - presentCount) / 0.25);
+        marginStatus = "deficit";
+      }
+    }
+
+    const detailedProfile = {
+      ...student,
+      faceRegistered: Boolean(
+        student.faceRegistered ||
+        student.isFaceRegistered ||
+        (Array.isArray(student.faceDescriptor) && student.faceDescriptor.length > 0)
+      ),
+      descriptorLength: Array.isArray(student.faceDescriptor) ? student.faceDescriptor.length : 0,
+      marginTo75,
+      marginStatus,
+      recentAttendance: Array.isArray(records) ? records.map(r => ({
+        _id: r._id,
+        date: r.date,
+        status: r.status,
+        subjectName: r.subject?.subjectName || r.subjectName || r.subjectCode || "Class",
+        verifiedMethod: r.verifiedMethod || "manual",
+      })) : [],
+    };
+
+    return res.status(200).json({
+      success: true,
+      data: detailedProfile,
+    });
+  } catch (error) {
+    logger.error("Error fetching detailed student profile", { error: error.message, stack: error.stack });
+    return res.status(500).json({ success: false, message: "Failed to fetch student details", error: error.message });
+  }
+};
+
+/**
+ * Tenant Admin Email Verification Override
+ */
+const overrideVerification = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { target, verified } = req.body;
+    const tenantId = req.user?.tenantId || req.tenantId;
+
+    if (!id || id === "undefined" || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Valid student ID is required" });
+    }
+
+    if (!['student', 'guardian'].includes(target)) {
+      return res.status(400).json({ success: false, message: "Target must be 'student' or 'guardian'" });
+    }
+
+    const query = { _id: id, role: "student" };
+    if (req.user?.role !== "super_admin" && tenantId) {
+      query.tenantId = tenantId;
+    }
+
+    const student = await User.findOne(query);
+    if (!student) {
+      return res.status(404).json({ success: false, message: "Student not found" });
+    }
+
+    const isVerified = verified !== undefined ? Boolean(verified) : true;
+
+    if (target === 'student') {
+      student.emailVerified = isVerified;
+      if (isVerified) {
+        student.emailVerificationOTP = null;
+        student.emailVerificationExpires = null;
+      }
+    } else {
+      if (!student.parentEmail) {
+        return res.status(400).json({ success: false, message: "Cannot verify guardian without a guardian email address" });
+      }
+      student.parentEmailVerified = isVerified;
+      if (isVerified) {
+        student.parentEmailVerificationOTP = null;
+        student.parentEmailVerificationExpires = null;
+      }
+    }
+
+    await student.save();
+
+    logger.info(`[ADMIN OVERRIDE] Admin ${req.user.email} set ${target} verification to ${isVerified} for student ${student.name} (${student._id})`);
+
+    return res.status(200).json({
+      success: true,
+      message: `${target === 'student' ? 'Student' : 'Guardian'} email verification updated to ${isVerified ? 'VERIFIED' : 'UNVERIFIED'}`,
+      data: {
+        studentId: student._id,
+        emailVerified: student.emailVerified,
+        parentEmailVerified: student.parentEmailVerified,
+      },
+    });
+  } catch (error) {
+    logger.error("Error overriding verification status", { error: error.message });
+    return res.status(500).json({ success: false, message: "Failed to update verification status", error: error.message });
+  }
+};
+
+/**
+ * Resend Verification OTP to Student or Guardian
+ */
+const resendVerification = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { target } = req.body;
+    const tenantId = req.user?.tenantId || req.tenantId;
+
+    if (!id || id === "undefined" || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Valid student ID is required" });
+    }
+
+    if (!['student', 'guardian'].includes(target)) {
+      return res.status(400).json({ success: false, message: "Target must be 'student' or 'guardian'" });
+    }
+
+    const query = { _id: id, role: "student" };
+    if (req.user?.role !== "super_admin" && tenantId) {
+      query.tenantId = tenantId;
+    }
+
+    const student = await User.findOne(query);
+    if (!student) {
+      return res.status(404).json({ success: false, message: "Student not found" });
+    }
+
+    const emailService = require("../utils/emailService");
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    if (target === 'student') {
+      if (!student.email) {
+        return res.status(400).json({ success: false, message: "Student has no email address configured" });
+      }
+      student.emailVerificationOTP = otp;
+      student.emailVerificationExpires = expiresAt;
+      await student.save();
+      await emailService.sendVerificationOTP(student.email, student.name, otp);
+      return res.status(200).json({
+        success: true,
+        message: `Verification code sent to student (${student.email})`,
+      });
+    } else {
+      if (!student.parentEmail) {
+        return res.status(400).json({ success: false, message: "Student has no guardian email address configured" });
+      }
+      student.parentEmailVerificationOTP = otp;
+      student.parentEmailVerificationExpires = expiresAt;
+      await student.save();
+      await emailService.sendGuardianVerificationOTP(student.parentEmail, student.parentName, student.name, otp);
+      return res.status(200).json({
+        success: true,
+        message: `Verification code sent to guardian (${student.parentEmail})`,
+      });
+    }
+  } catch (error) {
+    logger.error("Error resending verification email", { error: error.message });
+    return res.status(500).json({ success: false, message: "Failed to dispatch verification email", error: error.message });
+  }
+};
+
+module.exports = {
+  createStudent,
+  updateStudent,
+  getStudentDetailed,
+  overrideVerification,
+  resendVerification,
+};

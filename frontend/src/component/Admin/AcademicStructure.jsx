@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   Network,
   Plus,
@@ -16,6 +17,10 @@ import {
   Play,
   History,
   Pencil,
+  Search,
+  Building,
+  Sparkles,
+  Users,
 } from "lucide-react";
 import api from "../../utils/api";
 import Modal from "../common/ui/Modal";
@@ -27,6 +32,8 @@ import Input, { Select } from "../common/ui/Input";
 import Skeleton from "../common/ui/Skeleton";
 import BulkImportModal from "../common/ui/BulkImportModal";
 import EmptyState from "../common/ui/EmptyState";
+import DraftRestoredBanner from "../common/ui/DraftRestoredBanner";
+import useFormDraft from "../../utils/useFormDraft";
 
 const emptyBranch = () => ({ name: "", code: "", durationYears: 3, totalSemesters: 6, feeAmount: "" });
 const emptyCourseForm = () => ({
@@ -72,6 +79,7 @@ const BULK_COURSES_COLUMNS = [
 ];
 
 const AcademicStructure = () => {
+  const confirm = useConfirm();
   const [courses, setCourses] = useState([]);
   const [structure, setStructure] = useState({ semestersPerYear: 2, autoPromote: true, academicStartMonth: 5 });
   const [summary, setSummary] = useState({ courses: 0, students: 0, studentBySemester: {} });
@@ -96,6 +104,163 @@ const AcademicStructure = () => {
   const [editingCourse, setEditingCourse] = useState(null);
   const [form, setForm] = useState(emptyCourseForm());
   const [saving, setSaving] = useState(false);
+
+  // Tab switching state
+  const [activeMainTab, setActiveMainTab] = useState("curriculum"); // "curriculum" | "sections"
+
+  // Managed Academic Sections State
+  const [sections, setSections] = useState([]);
+  const [sectionsLoading, setSectionsLoading] = useState(false);
+  const [teachers, setTeachers] = useState([]);
+  const [sectionFilterCourse, setSectionFilterCourse] = useState("all");
+  const [sectionSearchQuery, setSectionSearchQuery] = useState("");
+  const [showSectionModal, setShowSectionModal] = useState(false);
+  const [editingSection, setEditingSection] = useState(null);
+  const [savingSection, setSavingSection] = useState(false);
+  const [discoveringSections, setDiscoveringSections] = useState(false);
+  const [sectionForm, setSectionForm] = useState({
+    name: "",
+    title: "",
+    description: "",
+    courseId: "",
+    branch: "",
+    academicYear: `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`,
+    semester: 1,
+    maxCapacity: 60,
+    assignedRoom: "",
+    classAdvisorId: "",
+  });
+
+  const {
+    hasDraft: hasSectionDraft,
+    draftRestoredTime: sectionDraftTime,
+    discardDraft: discardSectionDraft,
+    clearOnSubmit: clearSectionDraftOnSubmit,
+  } = useFormDraft(
+    'academic_section_form_draft',
+    sectionForm,
+    setSectionForm,
+    showSectionModal,
+    !!editingSection,
+    (d) => Boolean(d?.name?.trim() || d?.title?.trim() || d?.description?.trim() || d?.assignedRoom?.trim())
+  );
+
+  const loadSections = useCallback(async () => {
+    try {
+      setSectionsLoading(true);
+      const [secRes, teachRes] = await Promise.allSettled([
+        api.get("/academic/sections"),
+        api.get("/admin/teachers"),
+      ]);
+      if (secRes.status === "fulfilled" && secRes.value.data?.success) {
+        setSections(secRes.value.data.sections || []);
+      }
+      if (teachRes.status === "fulfilled") {
+        const tList = teachRes.value.data?.data?.teachers || teachRes.value.data?.teachers || teachRes.value.data?.data || [];
+        setTeachers(Array.isArray(tList) ? tList : []);
+      }
+    } catch (err) {
+      flash("error", err.response?.data?.message || "Failed to load sections");
+    } finally {
+      setSectionsLoading(false);
+    }
+  }, []);
+
+  const openCreateSection = () => {
+    setEditingSection(null);
+    if (!hasSectionDraft) {
+      const defaultCourse = courses[0];
+      const defaultBranch = defaultCourse?.branches?.[0]?.name || "";
+      setSectionForm({
+        name: "",
+        title: "",
+        description: "",
+        courseId: defaultCourse?._id || "",
+        branch: defaultBranch,
+        academicYear: `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`,
+        semester: 1,
+        maxCapacity: 60,
+        assignedRoom: "",
+        classAdvisorId: "",
+      });
+    }
+    setShowSectionModal(true);
+  };
+
+  const openEditSection = (sec) => {
+    setEditingSection(sec);
+    setSectionForm({
+      name: sec.name || "",
+      title: sec.title || "",
+      description: sec.description || "",
+      courseId: sec.courseId?._id || sec.courseId || "",
+      branch: sec.branch || "",
+      academicYear: sec.academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`,
+      semester: sec.semester || 1,
+      maxCapacity: sec.maxCapacity || 60,
+      assignedRoom: sec.assignedRoom || "",
+      classAdvisorId: sec.classAdvisorId?._id || sec.classAdvisorId || "",
+    });
+    setShowSectionModal(true);
+  };
+
+  const handleSaveSection = async (e) => {
+    e.preventDefault();
+    if (!sectionForm.name || !sectionForm.title || !sectionForm.courseId || !sectionForm.branch) {
+      flash("error", "Section code, title, course, and branch are required.");
+      return;
+    }
+    try {
+      setSavingSection(true);
+      const payload = {
+        ...sectionForm,
+        semester: Number(sectionForm.semester),
+        maxCapacity: Number(sectionForm.maxCapacity),
+        classAdvisorId: sectionForm.classAdvisorId || null,
+      };
+      if (editingSection) {
+        await api.put(`/academic/sections/${editingSection._id}`, payload);
+        flash("success", "Section updated successfully!");
+      } else {
+        await api.post("/academic/sections", payload);
+        flash("success", "Academic section created successfully!");
+        await clearSectionDraftOnSubmit();
+      }
+      setShowSectionModal(false);
+      setEditingSection(null);
+      await loadSections();
+    } catch (err) {
+      flash("error", err.response?.data?.message || "Failed to save section");
+    } finally {
+      setSavingSection(false);
+    }
+  };
+
+  const handleDeleteSection = async (sec) => {
+    if (!(await confirm({ title: "Delete Section", description: `Delete Section "${sec.name} - ${sec.title}"?`, confirmLabel: "Delete" }))) return;
+    try {
+      await api.delete(`/academic/sections/${sec._id}`);
+      flash("success", `Section "${sec.name}" deleted.`);
+      await loadSections();
+    } catch (err) {
+      flash("error", err.response?.data?.message || "Failed to delete section");
+    }
+  };
+
+  const handleDiscoverLegacySections = async () => {
+    try {
+      setDiscoveringSections(true);
+      const res = await api.post("/academic/sections/discover", {});
+      if (res.data?.success) {
+        flash("success", res.data.message || `Discovered ${res.data.discoveredCount} sections from enrollments!`);
+        await loadSections();
+      }
+    } catch (err) {
+      flash("error", err.response?.data?.message || "Failed to discover sections");
+    } finally {
+      setDiscoveringSections(false);
+    }
+  };
 
   // Audit Logs and Course Assignment
   const [auditLogs, setAuditLogs] = useState([]);
@@ -272,7 +437,7 @@ const AcademicStructure = () => {
   };
 
   const deleteCourse = async (course) => {
-    if (!window.confirm(`Delete course "${course.name}"? This action cannot be undone.`)) return;
+    if (!(await confirm({ title: "Delete Course", description: `Delete course "${course.name}"? This action cannot be undone.`, confirmLabel: "Delete" }))) return;
     try {
       await api.delete(`/academic/courses/${course._id}`);
       flash("success", "Course deleted successfully");
@@ -280,9 +445,11 @@ const AcademicStructure = () => {
     } catch (err) {
       const data = err.response?.data;
       if (data?.canForce) {
-        const confirmForce = window.confirm(
-          `Course "${course.name}" is linked to ${data.linkedStudents || 0} student(s) and ${data.linkedSubjects || 0} subject(s).\n\nDo you want to unassign these records and force delete this course?`
-        );
+        const confirmForce = await confirm({
+          title: "Force Delete Course",
+          description: `Course "${course.name}" is linked to ${data.linkedStudents || 0} student(s) and ${data.linkedSubjects || 0} subject(s). Unassign these records and force delete this course?`,
+          confirmLabel: "Force Delete"
+        });
         if (confirmForce) {
           try {
             await api.delete(`/academic/courses/${course._id}?force=true`);
@@ -330,7 +497,7 @@ const AcademicStructure = () => {
     if (preview.eligibleCount === 0) return;
     const studentIds = selectedIds.size > 0 ? Array.from(selectedIds) : undefined;
     const scope = studentIds ? "selected" : "all";
-    if (!window.confirm(`Promote ${scope === "all" ? `${preview.eligibleCount} student(s)` : `${selectedIds.size} selected student(s)`} to the next semester?`)) return;
+    if (!(await confirm({ title: "Promote Students", description: `Promote ${scope === "all" ? `${preview.eligibleCount} student(s)` : `${selectedIds.size} selected student(s)`} to the next semester?`, confirmLabel: "Promote", confirmVariant: "primary" }))) return;
     setPromoting(true);
     try {
       const res = await api.post("/academic/promote", { studentIds });
@@ -347,7 +514,7 @@ const AcademicStructure = () => {
     if (preview.eligibleCount === 0) return;
     const studentIds = selectedIds.size > 0 ? Array.from(selectedIds) : undefined;
     const scope = studentIds ? `${selectedIds.size} selected` : `all ${preview.eligibleCount}`;
-    if (!window.confirm(`Queue background promotion for ${scope} student(s)?`)) return;
+    if (!(await confirm({ title: "Queue Promotion Job", description: `Queue background promotion for ${scope} student(s)?`, confirmLabel: "Queue Job", confirmVariant: "primary" }))) return;
 
     try {
       const res = await api.post("/academic/promote/batch", { studentIds });
@@ -420,16 +587,76 @@ const AcademicStructure = () => {
         meta={`Degree programs, branch streams, semester boundaries, and auto-increment terms (${courses.length} courses registered)`}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="subtle" size="sm" onClick={() => setShowBulkImport(true)} leftIcon={Layers}>Bulk Import</Button>
-            <Button variant="primary" size="sm" onClick={openCreate} leftIcon={Plus}>Add Program</Button>
+            {activeMainTab === "curriculum" ? (
+              <>
+                <Button variant="subtle" size="sm" onClick={() => setShowBulkImport(true)} leftIcon={Layers}>Bulk Import</Button>
+                <Button variant="primary" size="sm" onClick={openCreate} leftIcon={Plus}>Add Program</Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="subtle"
+                  size="sm"
+                  onClick={handleDiscoverLegacySections}
+                  loading={discoveringSections}
+                  leftIcon={Sparkles}
+                  title="Discover legacy string sections from past student enrollments and convert them into managed records"
+                >
+                  Discover Legacy
+                </Button>
+                <Button variant="primary" size="sm" onClick={openCreateSection} leftIcon={Plus}>
+                  New Section
+                </Button>
+              </>
+            )}
           </div>
         }
       />
 
+      {/* Main Tab Navigation */}
+      <div className="flex items-center gap-2 border-b border-line pb-2">
+        <button
+          type="button"
+          onClick={() => setActiveMainTab("curriculum")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+            activeMainTab === "curriculum"
+              ? "bg-primary text-white shadow-xs"
+              : "text-ink-soft hover:text-ink hover:bg-surface"
+          }`}
+        >
+          <GraduationCap className="w-4 h-4" />
+          <span>Curricular Architecture & Semesters</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveMainTab("sections");
+            loadSections();
+          }}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+            activeMainTab === "sections"
+              ? "bg-primary text-white shadow-xs"
+              : "text-ink-soft hover:text-ink hover:bg-surface"
+          }`}
+        >
+          <Layers className="w-4 h-4" />
+          <span>Academic Sections & Specializations</span>
+          {sections.length > 0 && (
+            <span className={`px-2 py-0.5 rounded-full text-xs font-mono ${
+              activeMainTab === "sections" ? "bg-white/20 text-white" : "bg-line text-ink"
+            }`}>
+              {sections.length}
+            </span>
+          )}
+        </button>
+      </div>
+
       {error && <div className="p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center gap-2 text-rose-600 text-xs font-semibold"><AlertCircle className="w-4 h-4" />{error}</div>}
       {success && <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center gap-2 text-emerald-600 text-xs font-semibold"><Check className="w-4 h-4" />{success}</div>}
 
-      {/* Semester rules */}
+      {activeMainTab === "curriculum" && (
+        <>
+          {/* Semester rules */}
       <Card title="Semester Rules" icon={GraduationCap}>
         <p className="text-sm text-ink-soft mb-4">
           By default one academic year equals <b>2 semesters</b>. You can switch to an annual (1 semester per year) system — this is available from the <b>Basic plan</b> upward.
@@ -803,6 +1030,199 @@ const AcademicStructure = () => {
           </div>
         )}
       </Card>
+        </>
+      )}
+
+      {/* Managed Sections Tab */}
+      {activeMainTab === "sections" && (
+        <div className="space-y-6">
+          <Card
+            title="Managed Academic Sections & Curriculum Tracks"
+            icon={Layers}
+            titleRight={
+              <Badge tone="primary">
+                {sections.length} Section{sections.length === 1 ? "" : "s"} Configured
+              </Badge>
+            }
+          >
+            <p className="text-sm text-ink-soft mb-4">
+              Sections are institutional cohorts with defined curriculum specializations, maximum seat limits, physical classroom/hall allocations, and assigned faculty class advisors.
+            </p>
+
+            {/* Filter and Search Bar */}
+            <div className="flex flex-col sm:flex-row gap-3 items-center justify-between mb-6 pb-4 border-b border-line">
+              <div className="relative w-full sm:w-80">
+                <Search className="w-4 h-4 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Filter by section, title, track, or room..."
+                  value={sectionSearchQuery}
+                  onChange={(e) => setSectionSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 text-sm bg-surface border border-line rounded-xl text-ink focus:outline-none focus:border-primary transition"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <span className="text-xs text-ink-soft font-medium">Program:</span>
+                <select
+                  value={sectionFilterCourse}
+                  onChange={(e) => setSectionFilterCourse(e.target.value)}
+                  className="px-3 py-2 text-sm bg-surface border border-line rounded-xl text-ink focus:outline-none focus:border-primary transition"
+                >
+                  <option value="all">All Degree Programs</option>
+                  {courses.map((c) => (
+                    <option key={c._id} value={c._id}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {sectionsLoading ? (
+              <Skeleton rows={4} />
+            ) : (() => {
+              const filteredSections = sections.filter((s) => {
+                if (sectionFilterCourse !== "all" && String(s.courseId?._id || s.courseId) !== String(sectionFilterCourse)) {
+                  return false;
+                }
+                if (sectionSearchQuery.trim()) {
+                  const q = sectionSearchQuery.toLowerCase();
+                  const matchName = (s.name || "").toLowerCase().includes(q);
+                  const matchTitle = (s.title || "").toLowerCase().includes(q);
+                  const matchDesc = (s.description || "").toLowerCase().includes(q);
+                  const matchRoom = (s.assignedRoom || "").toLowerCase().includes(q);
+                  return matchName || matchTitle || matchDesc || matchRoom;
+                }
+                return true;
+              });
+
+              if (filteredSections.length === 0) {
+                return (
+                  <EmptyState
+                    title="No Academic Sections Found"
+                    description="Create managed sections with defined tracks (e.g. AI/ML, Cloud Computing) and room assignments, or click 'Discover Legacy' to import sections from past student enrollments."
+                    icon={Layers}
+                    action={
+                      <div className="flex gap-2">
+                        <Button variant="outline" size="sm" onClick={handleDiscoverLegacySections} leftIcon={Sparkles}>
+                          Discover Legacy Sections
+                        </Button>
+                        <Button variant="primary" size="sm" onClick={openCreateSection} leftIcon={Plus}>
+                          Create Section
+                        </Button>
+                      </div>
+                    }
+                  />
+                );
+              }
+
+              return (
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredSections.map((sec) => {
+                    const capacity = sec.maxCapacity || 60;
+                    const enrolled = sec.currentEnrollmentCount || 0;
+                    const pct = Math.min(100, Math.round((enrolled / capacity) * 100));
+                    const isFull = enrolled >= capacity;
+
+                    return (
+                      <div
+                        key={sec._id}
+                        className="border border-line rounded-2xl p-4 bg-background/50 hover:border-primary/40 transition-all flex flex-col justify-between"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-base font-bold px-2.5 py-1 rounded-lg bg-primary-soft text-primary-dark border border-primary/20">
+                                Section {sec.name}
+                              </span>
+                              <Badge tone={isFull ? "danger" : pct >= 80 ? "warning" : "success"}>
+                                {isFull ? "Full" : `${capacity - enrolled} Seats Left`}
+                              </Badge>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={() => openEditSection(sec)}
+                                className="p-1.5 text-ink-soft hover:text-primary hover:bg-surface rounded-lg transition-colors"
+                                title="Edit Section"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteSection(sec)}
+                                className="p-1.5 text-ink-soft hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition-colors"
+                                title="Delete Section"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <h4 className="font-bold text-ink mt-3 text-sm">
+                            {sec.title || `Section ${sec.name}`}
+                          </h4>
+
+                          {sec.description && (
+                            <p className="text-xs text-ink-soft mt-1 line-clamp-2 italic">
+                              "{sec.description}"
+                            </p>
+                          )}
+
+                          <div className="mt-3 space-y-1.5 text-xs text-ink-muted">
+                            <div className="flex items-center gap-2">
+                              <GraduationCap className="w-3.5 h-3.5 text-primary" />
+                              <span className="font-medium text-ink">
+                                {sec.courseId?.name || "Program"} ({sec.branch || "General"})
+                              </span>
+                              <span className="text-ink-faint">• Sem {sec.semester}</span>
+                            </div>
+
+                            {sec.assignedRoom && (
+                              <div className="flex items-center gap-2">
+                                <Building className="w-3.5 h-3.5 text-ink-faint" />
+                                <span>Room: <strong>{sec.assignedRoom}</strong></span>
+                              </div>
+                            )}
+
+                            {sec.classAdvisorId && (
+                              <div className="flex items-center gap-2">
+                                <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                                <span>
+                                  Advisor: <strong>{sec.classAdvisorId?.name || "Faculty Member"}</strong>
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Capacity Meter */}
+                        <div className="mt-4 pt-3 border-t border-line">
+                          <div className="flex items-center justify-between text-xs mb-1.5 font-medium">
+                            <span className="text-ink-soft flex items-center gap-1">
+                              <Users className="w-3 h-3" /> Live Roster
+                            </span>
+                            <span className={isFull ? "text-rose-600 font-bold" : "text-ink"}>
+                              {enrolled} / {capacity} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="w-full bg-line rounded-full h-2 overflow-hidden">
+                            <div
+                              className={`h-2 rounded-full transition-all duration-300 ${
+                                isFull ? "bg-rose-500" : pct >= 80 ? "bg-amber-500" : "bg-emerald-500"
+                              }`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </Card>
+        </div>
+      )}
 
       {/* Course modal */}
       <Modal
@@ -974,6 +1394,172 @@ const AcademicStructure = () => {
             </Button>
             <Button type="submit" variant="primary" size="sm" loading={assigning} leftIcon={Check}>
               Assign Course ({assignSelectedStudents.size})
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Section Create / Edit Modal */}
+      <Modal
+        isOpen={showSectionModal}
+        onClose={() => setShowSectionModal(false)}
+        title={editingSection ? "Edit Academic Section & Track" : "Create Managed Academic Section"}
+        subtitle="Configure physical cohort, curriculum specialization, classroom allocation, and seat caps"
+        size="md"
+        error={error}
+      >
+        <form onSubmit={handleSaveSection} className="space-y-4">
+          <DraftRestoredBanner
+            hasDraft={hasSectionDraft && !editingSection}
+            draftRestoredTime={sectionDraftTime}
+            onDiscard={() => discardSectionDraft({
+              name: "",
+              title: "",
+              description: "",
+              courseId: courses[0]?._id || "",
+              branch: courses[0]?.branches?.[0]?.name || "",
+              academicYear: `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`,
+              semester: 1,
+              maxCapacity: 60,
+              assignedRoom: "",
+              classAdvisorId: "",
+            })}
+          />
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              label="Section Code *"
+              value={sectionForm.name}
+              onChange={(e) => setSectionForm((f) => ({ ...f, name: e.target.value.toUpperCase() }))}
+              placeholder="e.g. A, B, SA, AIML-1"
+              required
+            />
+            <Input
+              label="Max Student Capacity *"
+              type="number"
+              min="1"
+              max="500"
+              value={sectionForm.maxCapacity}
+              onChange={(e) => setSectionForm((f) => ({ ...f, maxCapacity: e.target.value }))}
+              required
+            />
+          </div>
+
+          <Input
+            label="Section Title *"
+            value={sectionForm.title}
+            onChange={(e) => setSectionForm((f) => ({ ...f, title: e.target.value }))}
+            placeholder="e.g. Section SA: Specialized in AI & Machine Learning"
+            required
+          />
+
+          <div>
+            <label className="text-xs font-semibold text-ink mb-1.5 block">
+              Curriculum Specialization / Track Description
+            </label>
+            <textarea
+              value={sectionForm.description}
+              onChange={(e) => setSectionForm((f) => ({ ...f, description: e.target.value }))}
+              placeholder="Describe curriculum focus, lab schedule, or honors track (e.g., Advanced AI/ML cohort with GPU lab access)..."
+              rows={3}
+              className="w-full px-3.5 py-2.5 text-sm bg-surface border border-line rounded-xl text-ink focus:outline-none focus:border-primary transition"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs font-semibold text-ink mb-1.5 block">Degree Program *</label>
+              <select
+                value={sectionForm.courseId}
+                onChange={(e) => {
+                  const selCourse = courses.find((c) => String(c._id) === String(e.target.value));
+                  setSectionForm((f) => ({
+                    ...f,
+                    courseId: e.target.value,
+                    branch: selCourse?.branches?.[0]?.name || "",
+                  }));
+                }}
+                className="w-full px-3 py-2 text-sm bg-surface border border-line rounded-xl text-ink focus:outline-none focus:border-primary transition"
+                required
+              >
+                <option value="">Select Degree Course</option>
+                {courses.map((c) => (
+                  <option key={c._id} value={c._id}>
+                    {c.name} ({c.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-ink mb-1.5 block">Branch / Discipline *</label>
+              <select
+                value={sectionForm.branch}
+                onChange={(e) => setSectionForm((f) => ({ ...f, branch: e.target.value }))}
+                className="w-full px-3 py-2 text-sm bg-surface border border-line rounded-xl text-ink focus:outline-none focus:border-primary transition"
+                required
+              >
+                <option value="">Select Branch</option>
+                {(() => {
+                  const currCourse = courses.find((c) => String(c._id) === String(sectionForm.courseId));
+                  const bList = currCourse?.branches?.filter((b) => b.isActive !== false) || [];
+                  return bList.map((b) => (
+                    <option key={b._id || b.name} value={b.name}>
+                      {b.name} ({b.code})
+                    </option>
+                  ));
+                })()}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              label="Assigned Classroom / Hall"
+              value={sectionForm.assignedRoom}
+              onChange={(e) => setSectionForm((f) => ({ ...f, assignedRoom: e.target.value }))}
+              placeholder="e.g. Hall 302, Tech Block B"
+            />
+
+            <div>
+              <label className="text-xs font-semibold text-ink mb-1.5 block">Faculty Class Advisor</label>
+              <select
+                value={sectionForm.classAdvisorId}
+                onChange={(e) => setSectionForm((f) => ({ ...f, classAdvisorId: e.target.value }))}
+                className="w-full px-3 py-2 text-sm bg-surface border border-line rounded-xl text-ink focus:outline-none focus:border-primary transition"
+              >
+                <option value="">No Advisor Assigned</option>
+                {teachers.map((t) => (
+                  <option key={t._id} value={t._id}>
+                    {t.name} ({t.email})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              label="Semester"
+              type="number"
+              min="1"
+              max="16"
+              value={sectionForm.semester}
+              onChange={(e) => setSectionForm((f) => ({ ...f, semester: e.target.value }))}
+            />
+            <Input
+              label="Academic Year"
+              value={sectionForm.academicYear}
+              onChange={(e) => setSectionForm((f) => ({ ...f, academicYear: e.target.value }))}
+              placeholder="e.g. 2026-2027"
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 pt-3 border-t border-line">
+            <Button type="button" variant="outline" onClick={() => setShowSectionModal(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={savingSection} leftIcon={Save}>
+              {editingSection ? "Update Section" : "Save Section"}
             </Button>
           </div>
         </form>

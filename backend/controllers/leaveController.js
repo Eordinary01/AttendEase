@@ -5,6 +5,7 @@ const Subject = require('../models/Subject');
 const User = require('../models/User');
 const Exam = require('../models/Exam');
 const MentorAssignment = require('../models/MentorAssignment');
+const Alert = require('../models/Alert');
 const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 const { uploadToCloudinary, getLeaveFolder } = require('../utils/cloudinary');
@@ -16,6 +17,7 @@ const { toISODateString, formatDateDMY } = require('../utils/dateFormatter');
 const {
   publishLeaveSubmitted,
   publishLeaveStatusChanged,
+  publishAlertCreated,
 } = require('../events/publishers');
 
 const BRANCH_ALIASES = {
@@ -991,6 +993,33 @@ const createLeaveRequest = async (req, res) => {
 
     publishLeaveSubmitted(tenantId, newLeave);
 
+    // Dispatch persistent in-app Alert for approver (Mentor or Subject Teacher)
+    const targetApproverId = mentorId || assignedTeacherId;
+    if (targetApproverId) {
+      try {
+        const leaveAlert = await Alert.create({
+          tenantId,
+          title: `New Leave Request: ${student.name}`,
+          message: `${student.name} (${studentSection || 'Student'}) applied for ${leaveType} leave from ${formatDateDMY(start)} to ${formatDateDMY(end)}. Reason: ${reason.trim()}`,
+          type: 'system',
+          priority: 'high',
+          targetRoles: ['teacher'],
+          targetUsers: [targetApproverId],
+          createdBy: studentId,
+          actionUrl: '/teacher/leaves',
+          actionLabel: 'Review Request',
+          metadata: {
+            leaveId: newLeave._id,
+            flowType,
+            studentId,
+          },
+        });
+        publishAlertCreated(tenantId, leaveAlert);
+      } catch (alertErr) {
+        logger.warn('Failed to dispatch alert for new leave submission', { error: alertErr.message });
+      }
+    }
+
     return res.status(201).json({
       success: true,
       message: 'Leave request submitted successfully and queued for approval',
@@ -1071,6 +1100,7 @@ const getTeacherPendingLeaves = async (req, res) => {
 
     const query = {
       tenantId,
+      applicantRole: { $ne: 'teacher' },
       status: 'pending',
       flowType: 'single-subject',
       currentApproverRole: 'teacher',
@@ -1148,6 +1178,7 @@ const getMentorPendingLeaves = async (req, res) => {
 
     const query = {
       tenantId,
+      applicantRole: { $ne: 'teacher' },
       status: 'pending',
       flowType: { $in: ['all-classes', 'multi-subject'] },
       currentApproverRole: 'mentor',
@@ -1189,7 +1220,7 @@ const getSectionLeaves = async (req, res) => {
     const { section } = req.params;
     const { status, leaveType, fromDate, toDate, flowType } = req.query;
 
-    const query = { tenantId };
+    const query = { tenantId, applicantRole: { $ne: 'teacher' } };
 
     if (req.user?.role === 'teacher') {
       const assignedSecs = await getTeacherAssignedSections(req.user, tenantId);
@@ -1337,6 +1368,24 @@ const approveOrRejectLeave = async (req, res) => {
       leave.status = 'rejected';
       await leave.save();
 
+      if (leave.studentId) {
+        Alert.create({
+          title: 'Student Leave Request Rejected',
+          message: `Your leave request for ${formatDateDMY(leave.fromDate)} to ${formatDateDMY(leave.toDate)} was rejected by ${approverName}.${remarks ? ` Remarks: ${remarks}` : ''}`,
+          type: 'system',
+          priority: 'high',
+          targetRoles: ['student'],
+          targetUsers: [leave.studentId],
+          tenantId,
+          createdBy: approverId,
+          metadata: { leaveId: leave._id, status: 'rejected' },
+          actionUrl: '/student/leaves',
+          actionLabel: 'View Details',
+        }).then((doc) => {
+          publishAlertCreated(tenantId, doc);
+        }).catch(err => logger.error('Error notifying student on rejection', { error: err.message }));
+      }
+
       publishLeaveStatusChanged(tenantId, 'rejected', leave);
 
       return res.status(200).json({
@@ -1435,6 +1484,24 @@ const approveOrRejectLeave = async (req, res) => {
     leave.status = 'approved';
     await leave.save();
 
+    if (leave.studentId) {
+      Alert.create({
+        title: 'Student Leave Request Approved',
+        message: `Your leave request for ${formatDateDMY(leave.fromDate)} to ${formatDateDMY(leave.toDate)} has been approved by ${approverName}. Attendance records have been reconciled.`,
+        type: 'system',
+        priority: 'normal',
+        targetRoles: ['student'],
+        targetUsers: [leave.studentId],
+        tenantId,
+        createdBy: approverId,
+        metadata: { leaveId: leave._id, status: 'approved' },
+        actionUrl: '/student/leaves',
+        actionLabel: 'View Status',
+      }).then((doc) => {
+        publishAlertCreated(tenantId, doc);
+      }).catch(err => logger.error('Error notifying student on approval', { error: err.message }));
+    }
+
     const reconciliationOutcome = await reconcileAttendanceForLeave(leave, approverId);
 
     publishLeaveStatusChanged(tenantId, 'approved', leave);
@@ -1475,8 +1542,12 @@ const cancelLeave = async (req, res) => {
       });
     }
 
-    const isOwner = leave.studentId.toString() === userId.toString();
-    const isAdmin = ['admin', 'super_admin'].includes(userRole);
+    const isOwner =
+      (leave.studentId && leave.studentId.toString() === userId.toString()) ||
+      (leave.teacherId && leave.teacherId.toString() === userId.toString());
+    const isAdmin =
+      ['admin', 'super_admin'].includes(userRole) ||
+      (req.user.permissions && (req.user.permissions.includes('leaves:manage') || req.user.permissions.includes('leaves:faculty_approve')));
     const isAssignedStaff =
       (leave.mentorId && leave.mentorId.toString() === userId.toString()) ||
       (leave.assignedTeacherId && leave.assignedTeacherId.toString() === userId.toString());
@@ -1495,9 +1566,9 @@ const cancelLeave = async (req, res) => {
       });
     }
 
-    // If leave was approved or reconciled with attendance, execute attendance revert
+    // If leave was approved or reconciled with attendance, execute attendance revert (students only)
     let revertOutcome = null;
-    if (['approved', 'attendance-updated'].includes(leave.status)) {
+    if (leave.applicantRole === 'student' && leave.studentId && ['approved', 'attendance-updated'].includes(leave.status)) {
       revertOutcome = await executeAttendanceRevert(
         leave,
         userId,
@@ -1510,6 +1581,20 @@ const cancelLeave = async (req, res) => {
     leave.cancelledBy = userId;
     leave.cancelledAt = new Date();
     leave.revertOutcome = revertOutcome;
+
+    // Log cancellation in approval chain
+    leave.approvalChain = (leave.approvalChain || []).filter(
+      (s) => s.status !== 'pending'
+    );
+    leave.approvalChain.push({
+      approverId: userId,
+      approverName: req.user.name || 'Administrator',
+      role: 'admin',
+      status: 'rejected',
+      remarks: `Cancelled: ${reason || 'Cancelled by administrator'}`,
+      actedAt: new Date(),
+      decisionAt: new Date(),
+    });
     await leave.save();
 
     logger.info('Leave request cancelled', {
@@ -1592,7 +1677,7 @@ const getMentorAssignments = async (req, res) => {
     const tenantId = req.user.tenantId;
     const { section, courseId, branch, semester } = req.query;
 
-    const query = { tenantId };
+    const query = { tenantId, applicantRole: { $ne: 'teacher' } };
     if (section) query.section = section.trim().toUpperCase();
     if (courseId) query.courseId = courseId;
     if (branch) query.branch = branch;
@@ -1756,7 +1841,7 @@ const exportLeavesCsv = async (req, res) => {
     const tenantId = req.user.tenantId;
     const { section, status, leaveType, fromDate, toDate, flowType } = req.query;
 
-    const query = { tenantId };
+    const query = { tenantId, applicantRole: { $ne: 'teacher' } };
     if (section && section !== 'all') query.section = section.trim().toUpperCase();
     if (status && status !== 'all') query.status = status;
     if (leaveType && leaveType !== 'all') query.leaveType = leaveType;
@@ -1845,6 +1930,290 @@ const exportLeavesCsv = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/leaves/faculty/apply
+ * Faculty/Teacher applies for their own leave (Medical, Casual, On-Duty, Personal, Academic, Other)
+ */
+const applyTeacherLeave = async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const teacherId = req.user._id;
+
+    if (req.user.role !== 'teacher') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only faculty/teachers can apply through this endpoint',
+      });
+    }
+
+    const { leaveType, fromDate, toDate, reason, reasonDescription } = req.body;
+
+    if (!leaveType || !fromDate || !toDate || !reason || !reasonDescription) {
+      return res.status(400).json({
+        success: false,
+        message: 'All fields (leaveType, fromDate, toDate, reason, reasonDescription) are required',
+      });
+    }
+
+    const start = new Date(fromDate);
+    const end = new Date(toDate);
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid date range. fromDate must be on or before toDate',
+      });
+    }
+
+    const teacherDoc = await User.findById(teacherId).lean();
+    if (!teacherDoc) {
+      return res.status(404).json({ success: false, message: 'Teacher profile not found' });
+    }
+
+    const newLeave = await LeaveRequest.create({
+      tenantId,
+      applicantRole: 'teacher',
+      teacherId,
+      teacher: {
+        name: teacherDoc.name || req.user.name,
+        email: teacherDoc.email || req.user.email,
+        employeeId: teacherDoc.employeeId || teacherDoc.rollNo || '',
+        department: teacherDoc.department || teacherDoc.branch || '',
+      },
+      leaveType: String(leaveType).toLowerCase(),
+      fromDate: start,
+      toDate: end,
+      reason: String(reason).trim(),
+      reasonDescription: String(reasonDescription).trim(),
+      status: 'pending',
+      currentApproverRole: 'admin',
+      approvalChain: [
+        {
+          role: 'admin',
+          status: 'pending',
+        },
+      ],
+    });
+
+    logger.info('Teacher leave applied successfully', {
+      leaveId: newLeave._id,
+      teacherId,
+      tenantId,
+    });
+
+    Alert.create({
+      title: `Faculty Leave Application: ${req.user.name}`,
+      message: `${req.user.name} applied for ${newLeave.leaveType.toUpperCase()} leave (${formatDateDMY(newLeave.fromDate)} to ${formatDateDMY(newLeave.toDate)}). Reason: ${newLeave.reason}`,
+      type: 'system',
+      priority: 'normal',
+      targetRoles: ['admin', 'super_admin'],
+      tenantId,
+      createdBy: teacherId,
+      metadata: {
+        leaveId: newLeave._id,
+        applicantRole: 'teacher',
+        teacherId,
+        leaveType: newLeave.leaveType,
+      },
+      actionUrl: '/admin/leaves',
+      actionLabel: 'Review Faculty Leave',
+    }).then((doc) => {
+      publishAlertCreated(tenantId, doc);
+    }).catch(err => logger.error('Error creating faculty leave alert', { error: err.message }));
+
+    return res.status(201).json({
+      success: true,
+      message: 'Leave application submitted successfully for administrator review',
+      data: newLeave,
+    });
+  } catch (error) {
+    logger.error('Error applying for teacher leave', { error: error.message });
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to submit leave application',
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * GET /api/leaves/faculty/my
+ * Teacher views their own leave applications & statuses
+ */
+const getTeacherMyLeaves = async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const teacherId = req.user._id;
+
+    const leaves = await LeaveRequest.find({
+      tenantId,
+      applicantRole: 'teacher',
+      teacherId,
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      data: leaves,
+    });
+  } catch (error) {
+    logger.error('Error fetching teacher own leaves', { error: error.message });
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to retrieve your leave history',
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * GET /api/leaves/admin/faculty
+ * Tenant Admin (or custom roles with leaves:manage) views faculty leave applications
+ */
+const getFacultyLeavesAdmin = async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const { status, leaveType, fromDate, toDate } = req.query;
+
+    const query = {
+      tenantId,
+      applicantRole: 'teacher',
+    };
+
+    if (status && status !== 'all') {
+      query.status = status;
+    }
+    if (leaveType && leaveType !== 'all') {
+      query.leaveType = leaveType;
+    }
+    if (fromDate || toDate) {
+      query.fromDate = {};
+      if (fromDate) query.fromDate.$gte = new Date(fromDate);
+      if (toDate) query.fromDate.$lte = new Date(toDate);
+    }
+
+    const leaves = await LeaveRequest.find(query)
+      .populate('teacherId', 'name email employeeId department branch')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      data: leaves,
+    });
+  } catch (error) {
+    logger.error('Error fetching faculty leaves for admin', { error: error.message });
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to retrieve faculty leave requests',
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * POST /api/leaves/admin/faculty/:id/review
+ * Tenant Admin approves or rejects a faculty leave application
+ */
+const reviewFacultyLeaveAdmin = async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const { id } = req.params;
+    const { decision, remarks } = req.body; // decision: 'approved' | 'rejected'
+
+    if (!['approved', 'rejected'].includes(decision)) {
+      return res.status(400).json({
+        success: false,
+        message: "Decision must be either 'approved' or 'rejected'",
+      });
+    }
+
+    const leave = await LeaveRequest.findOne({
+      _id: id,
+      tenantId,
+      applicantRole: 'teacher',
+    });
+
+    if (!leave) {
+      return res.status(404).json({
+        success: false,
+        message: 'Faculty leave request not found',
+      });
+    }
+
+    leave.status = decision;
+    leave.currentApproverRole = 'completed';
+
+    const now = new Date();
+    const pendingStep = leave.approvalChain.find((s) => s.status === 'pending');
+    if (pendingStep) {
+      pendingStep.approverId = req.user._id;
+      pendingStep.approverName = req.user.name;
+      pendingStep.role = 'admin';
+      pendingStep.status = decision;
+      pendingStep.remarks = remarks || '';
+      pendingStep.actedAt = now;
+      pendingStep.decisionAt = now;
+    } else {
+      leave.approvalChain.push({
+        approverId: req.user._id,
+        approverName: req.user.name,
+        role: 'admin',
+        status: decision,
+        remarks: remarks || '',
+        actedAt: now,
+        decisionAt: now,
+      });
+    }
+
+    // Clean up any leftover un-acted pending steps once terminal decision is reached
+    leave.approvalChain = leave.approvalChain.filter(
+      (s) => s.status !== 'pending'
+    );
+
+    await leave.save();
+
+    Alert.create({
+      title: `Faculty Leave ${decision.toUpperCase()}: ${leave.leaveType.toUpperCase()}`,
+      message: `Your leave application from ${formatDateDMY(leave.fromDate)} to ${formatDateDMY(leave.toDate)} has been ${decision} by ${req.user.name}.${remarks ? ` Remarks: ${remarks}` : ''}`,
+      type: 'system',
+      priority: decision === 'approved' ? 'normal' : 'high',
+      targetRoles: ['teacher'],
+      targetUsers: [leave.teacherId],
+      tenantId,
+      createdBy: req.user._id,
+      metadata: {
+        leaveId: leave._id,
+        decision,
+        reviewedBy: req.user._id,
+      },
+      actionUrl: '/teacher/leaves',
+      actionLabel: 'View Leave Status',
+    }).then((doc) => {
+      publishAlertCreated(tenantId, doc);
+    }).catch(err => logger.error('Error notifying faculty on leave review', { error: err.message }));
+
+    logger.info('Faculty leave reviewed by admin', {
+      leaveId: leave._id,
+      decision,
+      adminId: req.user._id,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `Faculty leave request ${decision} successfully`,
+      data: leave,
+    });
+  } catch (error) {
+    logger.error('Error reviewing faculty leave', { error: error.message });
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to review faculty leave request',
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   getScheduledSlotsPreview,
   createLeaveRequest,
@@ -1865,4 +2234,8 @@ module.exports = {
   deleteMentorAssignment,
   exportLeavesCsv,
   formatDateDMY,
+  applyTeacherLeave,
+  getTeacherMyLeaves,
+  getFacultyLeavesAdmin,
+  reviewFacultyLeaveAdmin,
 };

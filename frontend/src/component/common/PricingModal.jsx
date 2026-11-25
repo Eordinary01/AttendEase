@@ -59,18 +59,27 @@ const PricingModal = ({
   const [isDowngrading, setIsDowngrading] = useState(false);
 
   const PLAN_TIER_ORDER = useMemo(() => ["free", "basic", "professional", "enterprise"], []);
-  const currentTierIndex = PLAN_TIER_ORDER.indexOf((currentPlanCode || "free").toLowerCase());
+  const effectivePlanCode = useMemo(() => {
+    return (
+      context?.currentPlan ||
+      currentPlanCode ||
+      localStorage.getItem("tenantPlan") ||
+      "basic"
+    ).toLowerCase();
+  }, [context?.currentPlan, currentPlanCode]);
+
+  const currentTierIndex = PLAN_TIER_ORDER.indexOf(effectivePlanCode);
 
   const currentPlanObj = useMemo(() => {
     return (
-      plans.find((p) => p.code.toLowerCase() === (currentPlanCode || "free").toLowerCase()) || {
-        code: currentPlanCode || "free",
-        name: (currentPlanCode || "free").charAt(0).toUpperCase() + (currentPlanCode || "free").slice(1),
+      plans.find((p) => p.code.toLowerCase() === effectivePlanCode) || {
+        code: effectivePlanCode,
+        name: effectivePlanCode.charAt(0).toUpperCase() + effectivePlanCode.slice(1),
         limits: {},
         modules: {},
       }
     );
-  }, [plans, currentPlanCode]);
+  }, [plans, effectivePlanCode]);
 
   const handleConfirmDowngrade = async () => {
     if (!downgradeTargetPlan) return;
@@ -80,12 +89,23 @@ const PricingModal = ({
         planCode: downgradeTargetPlan.code,
         billingCycle
       });
-      setSuccessMessage(`Subscription downgraded to ${downgradeTargetPlan.name} successfully.`);
+      setSuccessMessage(`Subscription downgraded to ${downgradeTargetPlan.name} successfully. Logging out to apply updated limits...`);
       setDowngradeTargetPlan(null);
       setTimeout(() => {
         setSuccessMessage(null);
         onClose();
         if (onPlanChanged) onPlanChanged();
+        const subdomain = localStorage.getItem("tenantSubdomain");
+        localStorage.removeItem("token");
+        localStorage.removeItem("refreshToken");
+        localStorage.removeItem("role");
+        localStorage.removeItem("userId");
+        localStorage.removeItem("userName");
+        localStorage.removeItem("userEmail");
+        localStorage.removeItem("attendease:tenant_branding");
+        window.dispatchEvent(new CustomEvent("attendease:auth-changed"));
+        const dest = (subdomain && subdomain !== "demo") ? `/login/${subdomain}` : "/login";
+        window.location.href = dest;
       }, 1500);
     } catch (err) {
       logError("Downgrade Plan", err);
@@ -191,7 +211,7 @@ const PricingModal = ({
   };
 
   const handleSelectPlan = async (planCode) => {
-    if (planCode === currentPlanCode) return;
+    if (planCode === effectivePlanCode) return;
     setUpgradingPlan(planCode);
     try {
       if (planCode === "free") {
@@ -201,11 +221,22 @@ const PricingModal = ({
       } else {
         await startRazorpayFlow(planCode);
       }
-      setSuccessMessage(`Plan updated successfully!`);
+      setSuccessMessage(`Plan updated to ${planCode.toUpperCase()} successfully! Logging out to apply your new plan features and limits...`);
       setTimeout(() => {
         setSuccessMessage(null);
         onClose();
         if (onPlanChanged) onPlanChanged();
+        const subdomain = localStorage.getItem("tenantSubdomain");
+        localStorage.removeItem("token");
+        localStorage.removeItem("refreshToken");
+        localStorage.removeItem("role");
+        localStorage.removeItem("userId");
+        localStorage.removeItem("userName");
+        localStorage.removeItem("userEmail");
+        localStorage.removeItem("attendease:tenant_branding");
+        window.dispatchEvent(new CustomEvent("attendease:auth-changed"));
+        const dest = (subdomain && subdomain !== "demo") ? `/login/${subdomain}` : "/login";
+        window.location.href = dest;
       }, 1500);
     } catch (err) {
       logError("Update Plan", err);
@@ -362,8 +393,8 @@ const PricingModal = ({
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                 {plans.map((plan) => {
                   const planOrderIndex = PLAN_TIER_ORDER.indexOf(plan.code.toLowerCase());
-                  const isCurrent = plan.code.toLowerCase() === (currentPlanCode || "free").toLowerCase();
-                  const isDowngrade = Boolean(currentPlanCode) && planOrderIndex < currentTierIndex;
+                  const isCurrent = plan.code.toLowerCase() === effectivePlanCode;
+                  const isDowngrade = Boolean(effectivePlanCode) && planOrderIndex < currentTierIndex;
                   const isUpgrade = !isCurrent && !isDowngrade;
                   const isRecommended = plan.code === recommendedPlan;
                   const price =
@@ -381,7 +412,7 @@ const PricingModal = ({
                       isDowngrade={isDowngrade}
                       isUpgrade={isUpgrade}
                       isRecommended={isRecommended}
-                      currentPlanCode={currentPlanCode}
+                      currentPlanCode={effectivePlanCode}
                       themeColors={themeColors}
                       onSelect={() => {
                         if (isDowngrade) {
@@ -409,8 +440,8 @@ const PricingModal = ({
           {/* Footer */}
           <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between flex-wrap gap-2">
             <p className="text-xs text-gray-500">
-              {currentPlanCode
-                ? `Your current plan: ${currentPlanCode.charAt(0).toUpperCase() + currentPlanCode.slice(1)}`
+              {effectivePlanCode
+                ? `Your current plan: ${effectivePlanCode.charAt(0).toUpperCase() + effectivePlanCode.slice(1)}`
                 : "Prices shown in INR. Taxes may apply."}
             </p>
             <div className="flex gap-2">

@@ -22,6 +22,10 @@ import {
   CheckCheck,
   ChevronRight,
   Info,
+  Megaphone,
+  Send,
+  Smartphone,
+  Monitor,
 } from "lucide-react";
 import api from "../../utils/api";
 import { useToast } from "../../contexts/ToastContext";
@@ -31,7 +35,7 @@ import Badge from "../common/ui/Badge";
 import DashboardHeader from "../common/ui/DashboardHeader";
 import EmptyState from "../common/ui/EmptyState";
 import Modal from "../common/ui/Modal";
-import StatCard from "../common/ui/StatCard";
+import StatTile from "../common/ui/StatTile";
 import UniversalSpinner from "../common/ui/UniversalSpinner";
 import Pagination from "../common/ui/Pagination";
 
@@ -79,7 +83,70 @@ const AutomatedNotifications = () => {
     enablePromotionScannerAlerts: true,
     enableFeeDueReminders: true,
     enableExamScheduleAlerts: true,
+    enableAssignmentBroadcasts: true,
+    enableMaterialBroadcasts: true,
   });
+
+  const DEFAULT_TEMPLATES = {
+    absenceEscalation: {
+      title: "Consecutive Absence Notice (Parent)",
+      description: "Dispatched to registered parent when student misses 3+ consecutive scheduled classes",
+      subject: "Attendance Warning: Consecutive Absences for {{studentName}}",
+      body: `Dear Parent / Guardian of {{studentName}} (Roll No: {{rollNo}}),
+
+Our academic records show that your ward has missed {{streakLength}} consecutive scheduled classes up to {{date}} in section {{section}}.
+
+Notice: As per institutional regulations at {{institutionName}}, maintaining a minimum of 75% attendance is required to remain eligible for end-semester examinations.
+
+If this absence is due to an approved illness or emergency, please submit relevant medical documentation to the academic office immediately.
+
+Regards,
+Academic Dean's Office
+{{institutionName}}`,
+      tokens: ["{{studentName}}", "{{rollNo}}", "{{streakLength}}", "{{institutionName}}", "{{date}}", "{{section}}"],
+    },
+    lowAttendanceWarning: {
+      title: "Defaulter Attendance Warning (<75%)",
+      description: "Dispatched when cumulative attendance falls below statutory exam eligibility threshold",
+      subject: "Statutory Defaulter Warning: Attendance below 75% - {{studentName}}",
+      body: `Dear Parent / Guardian,
+
+This is an automated academic alert regarding {{studentName}} (Roll No: {{rollNo}}).
+
+Your ward's cumulative attendance in section {{section}} has fallen to {{percentage}}, which is below the mandatory 75% UGC/institutional threshold.
+
+Please contact the department mentor to avoid examination debarment.
+
+Regards,
+Academic Registrar
+{{institutionName}}`,
+      tokens: ["{{studentName}}", "{{rollNo}}", "{{percentage}}", "{{institutionName}}", "{{section}}"],
+    },
+    feeReminder: {
+      title: "Fee Milestone Due Reminder",
+      description: "Dispatched to students and parents prior to installment or tuition due date",
+      subject: "Fee Due Reminder: Pending Institutional Dues for {{studentName}}",
+      body: `Dear Student / Parent,
+
+This is a reminder from the finance office of {{institutionName}} regarding pending installment dues for {{studentName}} (Roll No: {{rollNo}}).
+
+Outstanding Amount: {{fineAmount}}
+Statutory Due Date: {{date}}
+
+To avoid late fee penalties of standard daily fines, please clear outstanding dues via your student or parent portal before the due date.
+
+Regards,
+Finance & Accounts Department
+{{institutionName}}`,
+      tokens: ["{{studentName}}", "{{rollNo}}", "{{fineAmount}}", "{{date}}", "{{institutionName}}"],
+    },
+  };
+
+  const [emailTemplates, setEmailTemplates] = useState({});
+  const [selectedTemplateKey, setSelectedTemplateKey] = useState("absenceEscalation");
+  const [savingTemplates, setSavingTemplates] = useState(false);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState("desktop"); // desktop | mobile
 
   // Fetch automated alerts ledger
   const fetchLedger = useCallback(async () => {
@@ -118,12 +185,16 @@ const AutomatedNotifications = () => {
     try {
       setLoadingSettings(true);
       const res = await api.get("/tenant/info");
-      const tenantSettings = res.data?.data?.tenant?.settings?.automatedNotifications;
+      const tenant = res.data?.data?.tenant;
+      const tenantSettings = tenant?.settings?.automatedNotifications;
       if (tenantSettings) {
         setSettings((prev) => ({
           ...prev,
           ...tenantSettings,
         }));
+      }
+      if (tenant?.emailTemplates) {
+        setEmailTemplates(tenant.emailTemplates);
       }
     } catch (err) {
       toastError("Failed to load tenant automation settings");
@@ -131,6 +202,49 @@ const AutomatedNotifications = () => {
       setLoadingSettings(false);
     }
   }, [toastError]);
+
+  const handleSaveTemplates = async (e) => {
+    if (e) e.preventDefault();
+    setSavingTemplates(true);
+    try {
+      await api.put("/tenant/settings", {
+        emailTemplates,
+      });
+      toastSuccess("Email dispatch templates saved and applied across campus!");
+    } catch (err) {
+      toastError(err.response?.data?.message || "Failed to save email templates");
+    } finally {
+      setSavingTemplates(false);
+    }
+  };
+
+  const handleSendTestEmail = async () => {
+    setSendingTestEmail(true);
+    try {
+      const current = emailTemplates[selectedTemplateKey] || DEFAULT_TEMPLATES[selectedTemplateKey];
+      const res = await api.post("/tenant/email-templates/test", {
+        templateKey: selectedTemplateKey,
+        subject: current.subject,
+        body: current.body,
+      });
+      toastSuccess(res.data?.message || "Test email dispatched to your admin mailbox!");
+    } catch (err) {
+      toastError(err.response?.data?.message || "Failed to send test email");
+    } finally {
+      setSendingTestEmail(false);
+    }
+  };
+
+  const handleResetTemplate = (key) => {
+    setEmailTemplates((prev) => ({
+      ...prev,
+      [key]: {
+        subject: DEFAULT_TEMPLATES[key].subject,
+        body: DEFAULT_TEMPLATES[key].body,
+      },
+    }));
+    toastSuccess(`Reset ${DEFAULT_TEMPLATES[key].title} to default institutional layout`);
+  };
 
   useEffect(() => {
     if (activeTab === "ledger") {
@@ -245,14 +359,14 @@ const AutomatedNotifications = () => {
 
       {/* Telemetry KPI Bento Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
+        <StatTile
           label="Total Automated Events"
           value={stats.total}
           icon={Bell}
           tone="primary"
           subtitle="System triggered alerts"
         />
-        <StatCard
+        <StatTile
           label="Action Required"
           value={stats.unresolved}
           icon={AlertTriangle}
@@ -260,14 +374,14 @@ const AutomatedNotifications = () => {
           highlight={stats.unresolved > 0}
           subtitle="Pending intervention"
         />
-        <StatCard
+        <StatTile
           label="Absence Streaks"
           value={stats.absenceEscalations}
           icon={Users}
           tone="warning"
           subtitle="Multi-tier student warnings"
         />
-        <StatCard
+        <StatTile
           label="Proxy & Integrity"
           value={stats.systemProxyAlerts}
           icon={ShieldAlert}
@@ -305,6 +419,18 @@ const AutomatedNotifications = () => {
         >
           <Sliders className="w-4 h-4" />
           <span>Automation Rules & Policies</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("templates")}
+          className={`pb-3 text-sm font-bold transition-all relative flex items-center gap-2 ${activeTab === "templates"
+            ? "text-primary border-b-2 border-primary"
+            : "text-ink-soft hover:text-ink"
+            }`}
+        >
+          <Mail className="w-4 h-4" />
+          <span>Email & Dispatch Templates</span>
         </button>
       </div>
 
@@ -887,6 +1013,69 @@ const AutomatedNotifications = () => {
                 </div>
               </Card>
 
+              {/* Card 4: Faculty & Academic Action Triggers */}
+              <Card className="p-6">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 pb-3 border-b border-line">
+                    <Megaphone className="w-5 h-5 text-primary" />
+                    <div>
+                      <h3 className="text-sm font-bold text-ink">
+                        Faculty & Academic Action Triggers
+                      </h3>
+                      <p className="text-xs text-ink-soft">
+                        Automate student notifications when faculty or custom role members perform academic milestones.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className="flex items-center justify-between p-3 rounded-xl bg-background border border-line/60 cursor-pointer">
+                      <div className="space-y-0.5 pr-4">
+                        <span className="text-xs font-bold text-ink block">
+                          Broadcast on Faculty Assignment Posting
+                        </span>
+                        <p className="text-[11px] text-ink-faint">
+                          Dispatches automated notifications to targeted sections and semesters whenever teachers publish new assignments.
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={settings.enableAssignmentBroadcasts}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            enableAssignmentBroadcasts: e.target.checked,
+                          })
+                        }
+                        className="rounded text-primary focus:ring-primary/30 w-4 h-4"
+                      />
+                    </label>
+
+                    <label className="flex items-center justify-between p-3 rounded-xl bg-background border border-line/60 cursor-pointer">
+                      <div className="space-y-0.5 pr-4">
+                        <span className="text-xs font-bold text-ink block">
+                          Broadcast on Study Material & Handout Upload
+                        </span>
+                        <p className="text-[11px] text-ink-faint">
+                          Alerts students whenever faculty upload new lecture notes, question banks, or syllabus PDFs.
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={settings.enableMaterialBroadcasts}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            enableMaterialBroadcasts: e.target.checked,
+                          })
+                        }
+                        className="rounded text-primary focus:ring-primary/30 w-4 h-4"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </Card>
+
               {/* Action Bar */}
               <div className="flex items-center justify-end gap-3 pt-2">
                 <Button
@@ -902,6 +1091,327 @@ const AutomatedNotifications = () => {
             </>
           )}
         </form>
+      )}
+
+      {/* TAB 3: EMAIL & DISPATCH TEMPLATES CUSTOMIZER */}
+      {activeTab === "templates" && (
+        <div className="space-y-6">
+          {/* Header Bar with Template Selector and Action Controls */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 rounded-2xl bg-surface border border-line">
+            <div className="flex flex-wrap items-center gap-2">
+              {Object.entries(DEFAULT_TEMPLATES).map(([key, def]) => {
+                const isSelected = selectedTemplateKey === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setSelectedTemplateKey(key)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+                      isSelected
+                        ? "bg-primary text-white shadow-sm"
+                        : "bg-surface-subtle text-ink-soft hover:bg-slate-200/80 hover:text-ink border border-line/60"
+                    }`}
+                  >
+                    <Mail className={`w-3.5 h-3.5 ${isSelected ? "text-white" : "text-primary"}`} />
+                    <span>{def.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleResetTemplate(selectedTemplateKey)}
+                leftIcon={RotateCcw}
+              >
+                Reset Default
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleSendTestEmail}
+                disabled={sendingTestEmail}
+                leftIcon={Send}
+              >
+                {sendingTestEmail ? "Sending..." : "Send Test Email"}
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={handleSaveTemplates}
+                disabled={savingTemplates}
+                leftIcon={Save}
+              >
+                {savingTemplates ? "Saving..." : "Save Template"}
+              </Button>
+            </div>
+          </div>
+
+          {/* Template Info & Description */}
+          <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20 flex items-start gap-3">
+            <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+            <div className="space-y-0.5 text-xs">
+              <span className="font-bold text-ink">
+                {DEFAULT_TEMPLATES[selectedTemplateKey]?.title}
+              </span>
+              <p className="text-ink-soft">
+                {DEFAULT_TEMPLATES[selectedTemplateKey]?.description}. System queues will automatically interpolate tokens during live events.
+              </p>
+            </div>
+          </div>
+
+          {/* Main Dual Editor & Preview Workspace */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left 7 Columns: Template Form Editor */}
+            <div className="lg:col-span-7 space-y-4">
+              <Card padding="lg" bordered>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-ink mb-1.5 uppercase tracking-wider">
+                      Email Subject Line
+                    </label>
+                    <input
+                      type="text"
+                      value={
+                        (emailTemplates[selectedTemplateKey]?.subject !== undefined
+                          ? emailTemplates[selectedTemplateKey]?.subject
+                          : DEFAULT_TEMPLATES[selectedTemplateKey]?.subject) || ""
+                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEmailTemplates((prev) => {
+                          const existing = prev[selectedTemplateKey] || DEFAULT_TEMPLATES[selectedTemplateKey];
+                          return {
+                            ...prev,
+                            [selectedTemplateKey]: {
+                              ...existing,
+                              subject: val,
+                            },
+                          };
+                        });
+                      }}
+                      placeholder="e.g. Attendance Warning for {{studentName}}"
+                      className="w-full px-3.5 py-2.5 text-xs font-medium bg-background border border-line rounded-xl text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    />
+                  </div>
+
+                  {/* Dynamic Token Insert Chips */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-bold text-ink uppercase tracking-wider">
+                        Available Variable Tokens (Click to append)
+                      </label>
+                      <span className="text-[11px] text-ink-muted">Auto-replaced by scheduler</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(DEFAULT_TEMPLATES[selectedTemplateKey]?.tokens || []).map((token) => (
+                        <button
+                          key={token}
+                          type="button"
+                          onClick={() => {
+                            setEmailTemplates((prev) => {
+                              const existing = prev[selectedTemplateKey] || DEFAULT_TEMPLATES[selectedTemplateKey];
+                              const currentBody = existing.body || "";
+                              return {
+                                ...prev,
+                                [selectedTemplateKey]: {
+                                  ...existing,
+                                  body: currentBody ? `${currentBody} ${token}` : token,
+                                },
+                              };
+                            });
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-surface-subtle hover:bg-primary/10 hover:text-primary hover:border-primary/30 border border-line text-[11px] font-mono font-semibold transition"
+                          title={`Insert ${token}`}
+                        >
+                          +{token}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Body Editor */}
+                  <div>
+                    <label className="block text-xs font-bold text-ink mb-1.5 uppercase tracking-wider">
+                      Notification Body Template (Plain Text &amp; Token Macros)
+                    </label>
+                    <textarea
+                      rows={12}
+                      value={
+                        (emailTemplates[selectedTemplateKey]?.body !== undefined
+                          ? emailTemplates[selectedTemplateKey]?.body
+                          : DEFAULT_TEMPLATES[selectedTemplateKey]?.body) || ""
+                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEmailTemplates((prev) => {
+                          const existing = prev[selectedTemplateKey] || DEFAULT_TEMPLATES[selectedTemplateKey];
+                          return {
+                            ...prev,
+                            [selectedTemplateKey]: {
+                              ...existing,
+                              body: val,
+                            },
+                          };
+                        });
+                      }}
+                      className="w-full p-3.5 text-xs font-mono leading-relaxed bg-background border border-line rounded-xl text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+                      placeholder="Write your email body template here..."
+                    />
+                  </div>
+                </div>
+              </Card>
+            </div>
+
+            {/* Right 5 Columns: Live Email Preview */}
+            <div className="lg:col-span-5 space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-1.5">
+                  <Eye className="w-3.5 h-3.5 text-primary" />
+                  <span>Real-time Preview</span>
+                </span>
+
+                <div className="flex items-center gap-1 bg-surface-subtle p-1 rounded-xl border border-line">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewDevice("desktop")}
+                    className={`p-1.5 rounded-lg transition ${
+                      previewDevice === "desktop" ? "bg-surface shadow-xs text-primary" : "text-ink-muted hover:text-ink"
+                    }`}
+                    title="Desktop Preview"
+                  >
+                    <Monitor className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewDevice("mobile")}
+                    className={`p-1.5 rounded-lg transition ${
+                      previewDevice === "mobile" ? "bg-surface shadow-xs text-primary" : "text-ink-muted hover:text-ink"
+                    }`}
+                    title="Mobile Preview"
+                  >
+                    <Smartphone className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Simulated Email Envelope */}
+              <div
+                className={`mx-auto transition-all bg-surface rounded-2xl border border-line shadow-card overflow-hidden ${
+                  previewDevice === "mobile" ? "max-w-[340px]" : "w-full"
+                }`}
+              >
+                {/* Email Client Header Bar */}
+                <div className="bg-surface-subtle/80 px-4 py-3 border-b border-line/60 flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 rounded-full bg-rose-400" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                  <span className="text-[10px] font-mono text-ink-muted ml-2">Inbox Preview</span>
+                </div>
+
+                {/* Email Meta Details */}
+                <div className="p-4 border-b border-line/50 space-y-1.5 bg-background/50 text-[11px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-ink-muted">From:</span>
+                    <span className="font-semibold text-ink">AttendEase Alerts &lt;no-reply@campus.attendease.com&gt;</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-ink-muted">To:</span>
+                    <span className="font-semibold text-ink">parent.sharma@example.com</span>
+                  </div>
+                  <div className="flex items-baseline justify-between pt-1 border-t border-line/40">
+                    <span className="text-ink-muted">Subject:</span>
+                    <span className="font-bold text-ink truncate max-w-[240px]">
+                      {(() => {
+                        let sub =
+                          (emailTemplates[selectedTemplateKey]?.subject !== undefined
+                            ? emailTemplates[selectedTemplateKey]?.subject
+                            : DEFAULT_TEMPLATES[selectedTemplateKey]?.subject) || "";
+                        const sampleTokens = {
+                          "{{studentName}}": "Alexander Sharma",
+                          "{{rollNo}}": "CS-2026-042",
+                          "{{streakLength}}": "3",
+                          "{{institutionName}}": "AttendEase Academy",
+                          "{{date}}": new Date().toLocaleDateString("en-GB"),
+                          "{{section}}": "CS-A",
+                          "{{percentage}}": "68.5%",
+                          "{{fineAmount}}": "₹150",
+                        };
+                        Object.entries(sampleTokens).forEach(([k, v]) => {
+                          sub = sub.split(k).join(v);
+                        });
+                        return sub || "No Subject";
+                      })()}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Email HTML Body Canvas */}
+                <div className="p-5 space-y-3 bg-surface">
+                  <div className="pb-3 border-b-2 border-primary/80">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-primary font-mono">
+                      [CAMPUS NOTICE] AttendEase Academy
+                    </span>
+                    <h4 className="text-sm font-bold text-ink mt-1">
+                      {(() => {
+                        let sub =
+                          (emailTemplates[selectedTemplateKey]?.subject !== undefined
+                            ? emailTemplates[selectedTemplateKey]?.subject
+                            : DEFAULT_TEMPLATES[selectedTemplateKey]?.subject) || "";
+                        const sampleTokens = {
+                          "{{studentName}}": "Alexander Sharma",
+                          "{{rollNo}}": "CS-2026-042",
+                          "{{streakLength}}": "3",
+                          "{{institutionName}}": "AttendEase Academy",
+                          "{{date}}": new Date().toLocaleDateString("en-GB"),
+                          "{{section}}": "CS-A",
+                          "{{percentage}}": "68.5%",
+                          "{{fineAmount}}": "₹150",
+                        };
+                        Object.entries(sampleTokens).forEach(([k, v]) => {
+                          sub = sub.split(k).join(v);
+                        });
+                        return sub;
+                      })()}
+                    </h4>
+                  </div>
+
+                  <div className="text-xs text-ink-soft leading-relaxed whitespace-pre-wrap font-sans">
+                    {(() => {
+                      let body =
+                        (emailTemplates[selectedTemplateKey]?.body !== undefined
+                          ? emailTemplates[selectedTemplateKey]?.body
+                          : DEFAULT_TEMPLATES[selectedTemplateKey]?.body) || "";
+                      const sampleTokens = {
+                        "{{studentName}}": "Alexander Sharma",
+                        "{{rollNo}}": "CS-2026-042",
+                        "{{streakLength}}": "3",
+                        "{{institutionName}}": "AttendEase Academy",
+                        "{{date}}": new Date().toLocaleDateString("en-GB"),
+                        "{{section}}": "CS-A",
+                        "{{percentage}}": "68.5%",
+                        "{{fineAmount}}": "₹150",
+                      };
+                      Object.entries(sampleTokens).forEach(([k, v]) => {
+                        body = body.split(k).join(v);
+                      });
+                      return body;
+                    })()}
+                  </div>
+
+                  <div className="pt-4 border-t border-line/60 text-[10px] text-ink-muted">
+                    <span>AttendEase Sovereign Institutional Notification Engine • Confidential</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* RESOLUTION ACTION MODAL */}

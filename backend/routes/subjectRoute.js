@@ -38,8 +38,8 @@ subjectRoute.post('/create', authenticateToken, authorizeRoles(['admin', 'teache
 subjectRoute.post('/bulk', authenticateToken, authorizeRoles(['admin', 'teacher']), requirePermission('subjects:write'), featureGuard('bulk_operations'), limitGuard('subject'), bulkCreateSubjects);
 
 // Get all subjects (Auth required) - student/teacher view
-subjectRoute.get('/all', authenticateToken, cacheMiddleware('subjects', 300), getAllSubjects);
-subjectRoute.get('/student/enrolled', authenticateToken, cacheMiddleware('subjects', 300), getAllSubjects);
+subjectRoute.get('/all', authenticateToken, getAllSubjects);
+subjectRoute.get('/student/enrolled', authenticateToken, getAllSubjects);
 
 // Get subjects assigned to a teacher (Auth required)
 subjectRoute.get('/teacher/:teacherId/assignments', authenticateToken, getTeacherSubjects);

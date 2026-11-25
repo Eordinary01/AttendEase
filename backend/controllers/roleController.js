@@ -1,4 +1,4 @@
-const CustomRole = require("../models/CustomRole");
+﻿const CustomRole = require("../models/CustomRole");
 const User = require("../models/User");
 const logger = require("../utils/logger");
 const cache = require("../middleware/cache");
@@ -48,6 +48,11 @@ const ensureStandardRoles = async (tenantId, userId) => {
         name: "Class Advisor",
         description: "Class faculty advisor overseeing student welfare, cohort advisement, and class coordination",
         permissions: ["attendance:read", "attendance:report", "students:read", "timetable:read"],
+      },
+      {
+        name: "Lead Solutions Architect",
+        description: "Campus technical director and systems architect overseeing infrastructure reliability, integrations, and SLA compliance",
+        permissions: ["sla:lead", "settings:read", "reports:view"],
       },
     ];
 

@@ -352,6 +352,16 @@ const getTenantInfo = async (req, res) => {
             aicteApproved: false,
           },
           settings: tenant.settings,
+          feeSettings: tenant.feeSettings || {
+            enableInstalments: true,
+            defaultInstalments: 2,
+            gracePeriodDays: 7,
+            finePerDay: 50,
+            maxFineCap: 2000,
+            currency: 'INR',
+            receiptPrefix: 'RCP',
+          },
+          emailTemplates: tenant.emailTemplates || {},
           subscription: tenant.subscription,
           limits: getEffectiveLimits(tenant.subscription?.plan, tenant.limits),
           createdAt: tenant.createdAt,
@@ -410,6 +420,8 @@ const updateTenantSettings = async (req, res) => {
       });
     }
 
+    const { branding, settings, contact, collegeMetadata, feeSettings, emailTemplates } = req.body || {};
+
     const oldBranding = tenant.branding ? { ...tenant.branding } : {};
     const oldSettings = tenant.settings ? { ...tenant.settings } : {};
     const oldCollegeMetadata = tenant.collegeMetadata ? { ...tenant.collegeMetadata } : {};
@@ -444,6 +456,22 @@ const updateTenantSettings = async (req, res) => {
         ...collegeMetadata,
       };
       tenant.markModified('collegeMetadata');
+    }
+
+    if (feeSettings) {
+      tenant.feeSettings = {
+        ...(tenant.feeSettings?.toObject ? tenant.feeSettings.toObject() : tenant.feeSettings),
+        ...feeSettings,
+      };
+      tenant.markModified('feeSettings');
+    }
+
+    if (emailTemplates) {
+      tenant.emailTemplates = {
+        ...(tenant.emailTemplates?.toObject ? tenant.emailTemplates.toObject() : (tenant.emailTemplates || {})),
+        ...emailTemplates,
+      };
+      tenant.markModified('emailTemplates');
     }
 
     await tenant.save();
@@ -942,8 +970,19 @@ const uploadBrandingImage = async (req, res) => {
       return res.status(400).json({ success: false, message: "No file uploaded" });
     }
 
-    const tenantId = req.tenantId;
-    const imageType = req.body.type === "favicon" ? "favicon" : "logo";
+    const tenantId = req.tenantId || req.user?.tenantId;
+    const imageTypeMap = {
+      favicon: "favicon",
+      logo: "logo",
+      banner: "bannerImage",
+      bannerImage: "bannerImage",
+      wallpaper: "loginBackground",
+      loginBackground: "loginBackground",
+      watermark: "watermarkImage",
+      watermarkImage: "watermarkImage",
+    };
+    const requestedType = (req.body.type || "logo").trim();
+    const imageType = imageTypeMap[requestedType] || requestedType || "logo";
 
     const tenant = await Tenant.findById(tenantId);
     if (!tenant) {
@@ -977,7 +1016,12 @@ const uploadBrandingImage = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: `${imageType} uploaded successfully`,
-      data: { [imageType]: imageUrl },
+      data: {
+        imageUrl,
+        imageType,
+        [imageType]: imageUrl,
+        branding: tenant.branding,
+      },
     });
   } catch (error) {
     logger.error("Error uploading branding image", { error: error.message });
@@ -985,13 +1029,614 @@ const uploadBrandingImage = async (req, res) => {
   }
 };
 
+/**
+ * GET PUBLIC TENANT PORTAL
+ * Public endpoint to fetch institution branding, landing CMS info, active programs,
+ * and admission notices without requiring login.
+ * GET /api/tenant/public/portal/:subdomain
+ */
+const getPublicTenantPortal = async (req, res) => {
+  try {
+    const { subdomain } = req.params;
+    if (!subdomain) {
+      return res.status(400).json({ success: false, message: 'Subdomain is required' });
+    }
+
+    const tenant = await Tenant.findOne({
+      $or: [
+        { subdomain: subdomain.toLowerCase() },
+        { domain: subdomain.toLowerCase() },
+      ],
+      'subscription.status': { $in: ['active', 'trial'] },
+    }).select('name subdomain branding contact collegeMetadata landingPageConfig subscription.status');
+
+    if (!tenant) {
+      return res.status(404).json({ success: false, message: 'Institution portal not found or inactive' });
+    }
+
+    const programs = (tenant.landingPageConfig?.programsOffered?.length > 0)
+      ? tenant.landingPageConfig.programsOffered
+      : [
+          { title: 'B.Tech in Computer Science & Engineering', degree: 'Undergraduate', duration: '4 Years', seats: 120, eligibility: '10+2 with Physics & Math' },
+          { title: 'B.Tech in Information Technology', degree: 'Undergraduate', duration: '4 Years', seats: 60, eligibility: '10+2 with Physics & Math' },
+          { title: 'Master of Business Administration (MBA)', degree: 'Postgraduate', duration: '2 Years', seats: 60, eligibility: 'Graduation with 50%+' },
+        ];
+
+    const highlights = (tenant.landingPageConfig?.highlights?.length > 0)
+      ? tenant.landingPageConfig.highlights
+      : [
+          { icon: 'Award', title: 'NAAC Accredited', description: 'Recognized institution with Grade ' + (tenant.collegeMetadata?.naacGrade || 'A+') },
+          { icon: 'BookOpen', title: 'Smart Digital Library', description: 'Access to 10,000+ volumes, e-journals, and instant QR copy checkout' },
+          { icon: 'Users', title: 'High Placement Track Record', description: 'Industry tie-ups with leading technology and corporate partners' },
+          { icon: 'Cpu', title: 'Advanced Research Labs', description: 'Equipped with modern computing, IoT, and prototyping facilities' },
+        ];
+
+    return res.status(200).json({
+      success: true,
+      portal: {
+        id: tenant._id,
+        name: tenant.branding?.institutionName || tenant.name,
+        subdomain: tenant.subdomain,
+        branding: tenant.branding || {},
+        collegeMetadata: tenant.collegeMetadata || {},
+        contact: tenant.contact || {},
+        cms: {
+          enabled: tenant.landingPageConfig?.enabled !== false,
+          themeColors: tenant.landingPageConfig?.themeColors || {
+            primary: tenant.branding?.primaryColor || '#0f766e',
+            secondary: '#047857',
+            accent: '#2563eb',
+            heroTheme: 'navy',
+          },
+          sectionVisibility: tenant.landingPageConfig?.sectionVisibility || {
+            hero: true,
+            stats: true,
+            about: true,
+            programs: true,
+            highlights: true,
+            admissions: true,
+            contact: true,
+          },
+          customBadge: tenant.landingPageConfig?.customBadge || 'Admissions Open for Academic Year 2026-27',
+          navbarConfig: tenant.landingPageConfig?.navbarConfig || {
+            brandTitleOverride: '',
+            brandSubtitleOverride: '',
+            showNaacBadge: true,
+            ctaButtonText: 'Apply Online',
+            loginButtonText: 'Sign In',
+          },
+          aboutConfig: tenant.landingPageConfig?.aboutConfig || {
+            badgeText: 'About Our Institution',
+            title: 'Inspiring Academic Excellence, Innovation & Character',
+            paragraphs: [
+              tenant.landingPageConfig?.aboutHtml || (tenant.name + ' is a premier educational institution committed to comprehensive student growth, cutting-edge pedagogy, and academic rigor.'),
+              'Our campus integrates state-of-the-art laboratory infrastructure, dynamic industry partnerships, and forward-looking research hubs designed to nurture ethical leadership and high-impact scholarship.'
+            ],
+            checklist: [
+              { text: 'NAAC Accredited & Autonomous Curriculum Standards', icon: 'Award' },
+              { text: '100% Outcome-Based Experiential Learning Labs', icon: 'Cpu' },
+              { text: 'Holistic Student Mentorship & Career Placement Cell', icon: 'Users' },
+              { text: 'Smart RFID & Face-Biometric Integrated Campus Infrastructure', icon: 'ShieldCheck' }
+            ],
+          },
+          customFieldsConfig: tenant.landingPageConfig?.customFieldsConfig || [],
+          layoutConfig: tenant.landingPageConfig?.layoutConfig || {
+            navbarHeight: 'compact',
+            heroLayout: 'editorial',
+            heroPadding: 'standard',
+            contentWidth: 'standard',
+            sectionSpacing: 'standard',
+          },
+          heroTitle: tenant.landingPageConfig?.heroTitle || ('Welcome to ' + (tenant.branding?.institutionName || tenant.name)),
+          heroSubtitle: tenant.landingPageConfig?.heroSubtitle || 'Empowering the next generation of engineers, leaders, and innovators through world-class academic excellence.',
+          aboutHtml: tenant.landingPageConfig?.aboutHtml || (tenant.name + ' is a premier educational institution committed to comprehensive student growth, cutting-edge pedagogy, and academic rigor.'),
+          admissionsOpen: tenant.landingPageConfig?.admissionsOpen !== false,
+          admissionsNotice: tenant.landingPageConfig?.admissionsNotice || 'Applications for the upcoming academic session are now open. Apply online through our official intake portal.',
+          programsOffered: programs,
+          highlights: highlights,
+          galleryImages: tenant.landingPageConfig?.galleryImages || [],
+          contactPhone: tenant.landingPageConfig?.contactPhone || tenant.contact?.phone || '',
+          contactEmail: tenant.landingPageConfig?.contactEmail || tenant.contact?.email || '',
+          campusAddress: tenant.landingPageConfig?.campusAddress || tenant.contact?.address || '',
+          sectionOrder: tenant.landingPageConfig?.sectionOrder || [],
+          sectionStyles: tenant.landingPageConfig?.sectionStyles || {},
+          institutionalStanding: tenant.landingPageConfig?.institutionalStanding || {},
+          customSections: tenant.landingPageConfig?.customSections || [],
+          complianceBadges: tenant.landingPageConfig?.complianceBadges || [
+            'UGC Autonomous 12(B)',
+            'AICTE Tier-1 Accreditations',
+            '100% Outcome-Based CBCS',
+          ],
+          programsTitle: tenant.landingPageConfig?.programsTitle || '',
+          programsSubtitle: tenant.landingPageConfig?.programsSubtitle || '',
+          highlightsTitle: tenant.landingPageConfig?.highlightsTitle || '',
+          highlightsSubtitle: tenant.landingPageConfig?.highlightsSubtitle || '',
+          colloquiumsTitle: tenant.landingPageConfig?.colloquiumsTitle || '',
+          colloquiumsSubtitle: tenant.landingPageConfig?.colloquiumsSubtitle || '',
+          admissionsTitle: tenant.landingPageConfig?.admissionsTitle || '',
+          contactTitle: tenant.landingPageConfig?.contactTitle || '',
+          contactSubtitle: tenant.landingPageConfig?.contactSubtitle || '',
+        },
+      },
+    });
+  } catch (error) {
+    logger.error('Error fetching public tenant portal', { error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch institution portal', error: error.message });
+  }
+};
+
+/**
+ * UPDATE LANDING PAGE CONFIG
+ * Admin endpoint to customize institution landing page CMS
+ * PUT /api/tenant/landing-page-config
+ */
+const updateLandingPageConfig = async (req, res) => {
+  try {
+    // 1. Resolve raw tenant identifier from request body, auth user, tenant resolver, headers, or query
+    let rawTenantId =
+      req.body?.tenantId ||
+      req.body?._id ||
+      req.tenantId ||
+      req.user?.tenantId ||
+      req.tenant?._id ||
+      req.query?.tenantId ||
+      req.headers['x-tenant-id'];
+
+    if (rawTenantId && typeof rawTenantId === 'object' && rawTenantId._id) {
+      rawTenantId = rawTenantId._id;
+    }
+
+    let tenant = null;
+
+    // 2. Lookup by ObjectId if 24-character hex
+    if (
+      rawTenantId &&
+      typeof rawTenantId.toString === 'function' &&
+      mongoose.Types.ObjectId.isValid(rawTenantId.toString()) &&
+      rawTenantId.toString().length === 24
+    ) {
+      tenant = await Tenant.findById(rawTenantId);
+    }
+
+    // 3. Fallback: lookup by subdomain or domain slug
+    if (!tenant) {
+      const candidateSubdomain =
+        (typeof rawTenantId === 'string' && !mongoose.Types.ObjectId.isValid(rawTenantId) ? rawTenantId : null) ||
+        req.body?.subdomain ||
+        req.query?.subdomain ||
+        req.headers['x-tenant-subdomain'];
+
+      if (candidateSubdomain) {
+        tenant = await Tenant.findOne({
+          $or: [
+            { subdomain: candidateSubdomain.toLowerCase().trim() },
+            { domain: candidateSubdomain.toLowerCase().trim() },
+          ],
+        });
+      }
+    }
+
+    // 4. Fallback for super_admin
+    if (!tenant && req.user?.role === 'super_admin') {
+      tenant = await Tenant.findOne();
+    }
+
+    if (!tenant) {
+      return res.status(404).json({
+        success: false,
+        message: 'Tenant not found. Please provide a valid tenant identifier or subdomain.',
+      });
+    }
+
+    const tenantId = tenant._id;
+    const {
+      enabled,
+      themeColors,
+      sectionVisibility,
+      customBadge,
+      layoutConfig,
+      navbarConfig,
+      aboutConfig,
+      customFieldsConfig,
+      heroTitle,
+      heroSubtitle,
+      aboutHtml,
+      admissionsOpen,
+      admissionsNotice,
+      programsOffered,
+      highlights,
+      galleryImages,
+      contactPhone,
+      sectionOrder,
+      sectionStyles,
+      institutionalStanding,
+      customSections,
+      contactEmail,
+      campusAddress,
+      programsTitle,
+      programsSubtitle,
+      highlightsTitle,
+      highlightsSubtitle,
+      colloquiumsTitle,
+      colloquiumsSubtitle,
+      admissionsTitle,
+      contactTitle,
+      contactSubtitle,
+      complianceBadges,
+    } = req.body;
+
+    if (!tenant.landingPageConfig) {
+      tenant.landingPageConfig = {};
+    }
+
+    if (enabled !== undefined) tenant.landingPageConfig.enabled = Boolean(enabled);
+    if (themeColors && typeof themeColors === 'object') {
+      tenant.landingPageConfig.themeColors = {
+        ...tenant.landingPageConfig.themeColors,
+        ...themeColors,
+      };
+    }
+    if (sectionVisibility && typeof sectionVisibility === 'object') {
+      tenant.landingPageConfig.sectionVisibility = {
+        ...tenant.landingPageConfig.sectionVisibility,
+        ...sectionVisibility,
+      };
+    }
+    if (customBadge !== undefined) tenant.landingPageConfig.customBadge = customBadge;
+    if (navbarConfig && typeof navbarConfig === 'object') {
+      tenant.landingPageConfig.navbarConfig = {
+        ...(tenant.landingPageConfig.navbarConfig || {}),
+        ...navbarConfig,
+      };
+    }
+    if (aboutConfig && typeof aboutConfig === 'object') {
+      const cleanAbout = { ...aboutConfig };
+      if (!cleanAbout.deanCard || typeof cleanAbout.deanCard !== 'object') {
+        cleanAbout.deanCard = {
+          title: 'Academic Leadership',
+          subtitle: 'Office of the Provost & Dean',
+          quote: 'Our educational philosophy marries uncompromising mathematical and engineering rigor with practical societal impact, cultivating graduates who lead with competence and conscience.',
+          author: 'Board of Academic Governors',
+          footnote: 'EST. 1994',
+        };
+      } else {
+        const cleanDean = {};
+        for (const [dk, dv] of Object.entries(cleanAbout.deanCard)) {
+          if (dv !== undefined) cleanDean[dk] = dv;
+        }
+        cleanAbout.deanCard = cleanDean;
+      }
+      tenant.landingPageConfig.aboutConfig = {
+        ...(tenant.landingPageConfig.aboutConfig || {}),
+        ...cleanAbout,
+      };
+    }
+    if (Array.isArray(customFieldsConfig)) {
+      tenant.landingPageConfig.customFieldsConfig = customFieldsConfig;
+    }
+    if (layoutConfig && typeof layoutConfig === 'object') {
+      tenant.landingPageConfig.layoutConfig = {
+        ...tenant.landingPageConfig.layoutConfig,
+        ...layoutConfig,
+      };
+    }
+    if (heroTitle !== undefined) tenant.landingPageConfig.heroTitle = heroTitle;
+    if (heroSubtitle !== undefined) tenant.landingPageConfig.heroSubtitle = heroSubtitle;
+    if (aboutHtml !== undefined) tenant.landingPageConfig.aboutHtml = aboutHtml;
+    if (admissionsOpen !== undefined) tenant.landingPageConfig.admissionsOpen = Boolean(admissionsOpen);
+    if (admissionsNotice !== undefined) tenant.landingPageConfig.admissionsNotice = admissionsNotice;
+    if (Array.isArray(programsOffered)) tenant.landingPageConfig.programsOffered = programsOffered;
+    if (Array.isArray(highlights)) tenant.landingPageConfig.highlights = highlights;
+    if (Array.isArray(galleryImages)) tenant.landingPageConfig.galleryImages = galleryImages;
+    if (contactPhone !== undefined) tenant.landingPageConfig.contactPhone = contactPhone;
+    if (contactEmail !== undefined) tenant.landingPageConfig.contactEmail = contactEmail;
+    if (campusAddress !== undefined) tenant.landingPageConfig.campusAddress = campusAddress;
+    if (Array.isArray(sectionOrder)) tenant.landingPageConfig.sectionOrder = sectionOrder;
+    if (sectionStyles && typeof sectionStyles === 'object') {
+      tenant.landingPageConfig.sectionStyles = {
+        ...(tenant.landingPageConfig.sectionStyles || {}),
+        ...sectionStyles,
+      };
+    }
+    if (institutionalStanding && typeof institutionalStanding === 'object') {
+      tenant.landingPageConfig.institutionalStanding = {
+        ...(tenant.landingPageConfig.institutionalStanding || {}),
+        ...institutionalStanding,
+      };
+    }
+    if (Array.isArray(customSections)) {
+      tenant.landingPageConfig.customSections = customSections;
+    }
+    if (programsTitle !== undefined) tenant.landingPageConfig.programsTitle = programsTitle;
+    if (programsSubtitle !== undefined) tenant.landingPageConfig.programsSubtitle = programsSubtitle;
+    if (highlightsTitle !== undefined) tenant.landingPageConfig.highlightsTitle = highlightsTitle;
+    if (highlightsSubtitle !== undefined) tenant.landingPageConfig.highlightsSubtitle = highlightsSubtitle;
+    if (colloquiumsTitle !== undefined) tenant.landingPageConfig.colloquiumsTitle = colloquiumsTitle;
+    if (colloquiumsSubtitle !== undefined) tenant.landingPageConfig.colloquiumsSubtitle = colloquiumsSubtitle;
+    if (admissionsTitle !== undefined) tenant.landingPageConfig.admissionsTitle = admissionsTitle;
+    if (contactTitle !== undefined) tenant.landingPageConfig.contactTitle = contactTitle;
+    if (contactSubtitle !== undefined) tenant.landingPageConfig.contactSubtitle = contactSubtitle;
+    if (Array.isArray(complianceBadges)) tenant.landingPageConfig.complianceBadges = complianceBadges;
+
+    await tenant.save();
+    await cache.del('tenant:' + tenantId).catch(() => {});
+    await cache.del('tenant:subdomain:' + tenant.subdomain).catch(() => {});
+
+    return res.status(200).json({
+      success: true,
+      message: 'Institution public landing page configuration updated successfully',
+      landingPageConfig: tenant.landingPageConfig,
+    });
+  } catch (error) {
+    logger.error('Error updating landing page config', { error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to update landing page config', error: error.message });
+  }
+};
+
+/**
+ * UPLOAD CMS ASSET (BACKGROUND IMAGES, LOGOS, ILLUSTRATIONS)
+ * POST /api/tenant/cms/upload-asset
+ * Tracked strictly under the tenant's plan storage quota
+ */
+const uploadCmsAsset = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'No file uploaded' });
+    }
+
+    // Resolve tenant safely
+    let rawTenantId =
+      req.body?.tenantId ||
+      req.tenantId ||
+      req.user?.tenantId ||
+      req.tenant?._id ||
+      req.headers['x-tenant-id'];
+
+    if (rawTenantId && typeof rawTenantId === 'object' && rawTenantId._id) {
+      rawTenantId = rawTenantId._id;
+    }
+
+    let tenant = null;
+    if (
+      rawTenantId &&
+      typeof rawTenantId.toString === 'function' &&
+      mongoose.Types.ObjectId.isValid(rawTenantId.toString()) &&
+      rawTenantId.toString().length === 24
+    ) {
+      tenant = await Tenant.findById(rawTenantId);
+    }
+
+    if (!tenant) {
+      const candidateSubdomain =
+        (typeof rawTenantId === 'string' && !mongoose.Types.ObjectId.isValid(rawTenantId) ? rawTenantId : null) ||
+        req.body?.subdomain ||
+        req.headers['x-tenant-subdomain'];
+
+      if (candidateSubdomain) {
+        tenant = await Tenant.findOne({
+          $or: [
+            { subdomain: candidateSubdomain.toLowerCase().trim() },
+            { domain: candidateSubdomain.toLowerCase().trim() },
+          ],
+        });
+      }
+    }
+
+    if (!tenant && req.user?.role === 'super_admin') {
+      tenant = await Tenant.findOne();
+    }
+
+    if (!tenant) {
+      return res.status(404).json({ success: false, message: 'Tenant not found for asset upload' });
+    }
+
+    const tenantId = tenant._id.toString();
+    const fileSizeMB = (req.file.size || 0) / (1024 * 1024);
+    const currentUsedMB = tenant.stats?.storageUsedMB || 0;
+    const maxStorageMB = tenant.limits?.maxStorageMB || 1024;
+
+    // Strict quota enforcement
+    if (currentUsedMB + fileSizeMB > maxStorageMB) {
+      // Clean up uploaded file if local
+      if (req.file.path && fs.existsSync(req.file.path)) {
+        try { fs.unlinkSync(req.file.path); } catch (e) {}
+      }
+      return res.status(400).json({
+        success: false,
+        message: `Storage quota exceeded for your institution plan. Limit: ${maxStorageMB} MB, Current Usage: ${currentUsedMB.toFixed(1)} MB. Please delete existing assets to upload new ones.`,
+        quotaExceeded: true,
+        currentUsedMB,
+        maxStorageMB,
+      });
+    }
+
+    let imageUrl = '';
+    const baseUrl = process.env.BACKEND_URL || `${req.protocol}://${req.get('host')}`;
+    if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY) {
+      try {
+        const uploadResult = await uploadToCloudinary(
+          req.file.buffer || req.file.path,
+          {
+            folder: `attendease/cms/${tenantId}`,
+            publicId: `cms_${Date.now()}`,
+            resourceType: 'image',
+            originalName: req.file.originalname,
+          }
+        );
+        imageUrl = uploadResult.url;
+      } catch (cloudErr) {
+        logger.warn('Cloudinary upload fallback to static path', { error: cloudErr.message });
+        imageUrl = `${baseUrl}/uploads/${req.file.filename}`;
+      }
+    } else {
+      imageUrl = `${baseUrl}/uploads/${req.file.filename}`;
+    }
+
+    const assetItem = {
+      assetId: `asset_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+      url: imageUrl,
+      filename: req.file.filename || req.file.originalname,
+      sizeBytes: req.file.size || 0,
+      mimetype: req.file.mimetype || 'image/jpeg',
+      uploadedAt: new Date(),
+    };
+
+    if (!tenant.landingPageConfig) tenant.landingPageConfig = {};
+    if (!Array.isArray(tenant.landingPageConfig.cmsAssets)) tenant.landingPageConfig.cmsAssets = [];
+
+    tenant.landingPageConfig.cmsAssets.unshift(assetItem);
+    tenant.stats.storageUsedMB = Math.round((currentUsedMB + fileSizeMB) * 100) / 100;
+    await tenant.save();
+
+    return res.status(200).json({
+      success: true,
+      url: imageUrl,
+      asset: assetItem,
+      filename: assetItem.filename,
+      storageUsedMB: tenant.stats.storageUsedMB,
+      maxStorageMB,
+    });
+  } catch (error) {
+    logger.error('Error uploading CMS asset', { error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to upload asset', error: error.message });
+  }
+};
+
+/**
+ * GET TENANT CMS ASSETS
+ * GET /api/tenant/cms/assets
+ * Strictly scoped to the authenticated tenant
+ */
+const getTenantCmsAssets = async (req, res) => {
+  try {
+    let rawTenantId =
+      req.tenantId ||
+      req.user?.tenantId ||
+      req.tenant?._id ||
+      req.query?.tenantId ||
+      req.headers['x-tenant-id'];
+
+    let tenant = null;
+    if (
+      rawTenantId &&
+      typeof rawTenantId.toString === 'function' &&
+      mongoose.Types.ObjectId.isValid(rawTenantId.toString()) &&
+      rawTenantId.toString().length === 24
+    ) {
+      tenant = await Tenant.findById(rawTenantId);
+    }
+
+    if (!tenant && req.query?.subdomain) {
+      tenant = await Tenant.findOne({ subdomain: req.query.subdomain.toLowerCase() });
+    }
+
+    if (!tenant && req.user?.role === 'super_admin') {
+      tenant = await Tenant.findOne();
+    }
+
+    if (!tenant) {
+      return res.status(404).json({ success: false, message: 'Tenant not found' });
+    }
+
+    const assets = tenant.landingPageConfig?.cmsAssets || [];
+    return res.status(200).json({
+      success: true,
+      assets,
+      storageUsedMB: tenant.stats?.storageUsedMB || 0,
+      maxStorageMB: tenant.limits?.maxStorageMB || 1024,
+    });
+  } catch (error) {
+    logger.error('Error fetching CMS assets', { error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to load assets', error: error.message });
+  }
+};
+
+/**
+ * DELETE TENANT CMS ASSET
+ * DELETE /api/tenant/cms/assets/:assetId
+ * Strictly scoped to the authenticated tenant
+ */
+const deleteTenantCmsAsset = async (req, res) => {
+  try {
+    const { assetId } = req.params;
+    if (!assetId) {
+      return res.status(400).json({ success: false, message: 'Asset ID is required' });
+    }
+
+    let rawTenantId =
+      req.tenantId ||
+      req.user?.tenantId ||
+      req.tenant?._id ||
+      req.headers['x-tenant-id'];
+
+    let tenant = null;
+    if (
+      rawTenantId &&
+      typeof rawTenantId.toString === 'function' &&
+      mongoose.Types.ObjectId.isValid(rawTenantId.toString()) &&
+      rawTenantId.toString().length === 24
+    ) {
+      tenant = await Tenant.findById(rawTenantId);
+    }
+
+    if (!tenant && req.headers['x-tenant-subdomain']) {
+      tenant = await Tenant.findOne({ subdomain: req.headers['x-tenant-subdomain'].toLowerCase() });
+    }
+
+    if (!tenant && req.user?.role === 'super_admin') {
+      tenant = await Tenant.findOne();
+    }
+
+    if (!tenant) {
+      return res.status(404).json({ success: false, message: 'Tenant not found' });
+    }
+
+    const assets = tenant.landingPageConfig?.cmsAssets || [];
+    const targetAssetIndex = assets.findIndex((a) => a.assetId === assetId || a._id?.toString() === assetId);
+
+    if (targetAssetIndex === -1) {
+      return res.status(404).json({ success: false, message: 'Asset not found in your institution library' });
+    }
+
+    const [deletedAsset] = assets.splice(targetAssetIndex, 1);
+    const assetMB = (deletedAsset?.sizeBytes || 0) / (1024 * 1024);
+
+    // Delete local file if applicable
+    if (deletedAsset?.url && deletedAsset.url.startsWith('/uploads/')) {
+      const localFilePath = path.join(__dirname, '..', deletedAsset.url);
+      if (fs.existsSync(localFilePath)) {
+        try { fs.unlinkSync(localFilePath); } catch (e) {}
+      }
+    }
+
+    tenant.landingPageConfig.cmsAssets = assets;
+    tenant.stats.storageUsedMB = Math.max(0, Math.round(((tenant.stats?.storageUsedMB || 0) - assetMB) * 100) / 100);
+    await tenant.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Asset deleted and storage reclaimed successfully',
+      storageUsedMB: tenant.stats.storageUsedMB,
+      maxStorageMB: tenant.limits?.maxStorageMB || 1024,
+    });
+  } catch (error) {
+    logger.error('Error deleting CMS asset', { error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to delete asset', error: error.message });
+  }
+};
+
 module.exports = {
+  uploadCmsAsset,
+  getTenantCmsAssets,
+  deleteTenantCmsAsset,
   // Public functions
   registerTenant,
+  getPublicTenantPortal,
 
   // Protected functions
   getTenantInfo,
   updateTenantSettings,
+  updateLandingPageConfig,
   getTenantUsage,
   uploadBrandingImage,
   getSetupStatus,

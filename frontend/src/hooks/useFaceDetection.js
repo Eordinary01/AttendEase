@@ -5,6 +5,8 @@ import {
   computeLaplacianVariance,
 } from "../utils/biometricEvalLogger";
 import { evalLogger } from "../utils/biometricEvalLogger";
+import { detectScreenBezel } from "../utils/screenBezelDetector";
+import { analyzeFaceTexture } from "../utils/passiveTextureAnalysis";
 
 const UNKNOWN_TIMEOUT_MS = 15000;
 const MIN_FACE_WIDTH = 80;
@@ -41,7 +43,7 @@ const AMBIGUITY_MARGIN_MIN = 0.045;
 const TRACK_MAX_MATCH_DIST_PX = 45;
 const LOCK_MAX_DESCRIPTOR_DRIFT = 0.22;
 const BLINK_PROOF_TTL_MS = 6000; // 6.0s: outlasts 3000ms consensus + render jitter without stale spoof banking
-const LOCK_DURATION_MS = 60000; // Extended: 60s lock prevents redundant recompute
+const LOCK_DURATION_MS = 5000; // 5s lock duration prevents stale spoof hijack
 
 const DETECTOR_OPTIONS = (() => {
   try {
@@ -172,8 +174,17 @@ function computeStaticSpoof(validHist, matchedTrack, cx, cy, now) {
     return isStaticByRatio || isStaticByMotion || isRigidMotion || isDeadZoneSpoof;
   }
 
-  if (noseDisplacement < 1.5 && earRange < 0.008) {
-    return lapRange < SPOOF_MIN_LAPLACIAN_VARIANCE_RANGE;
+  // Handheld phone tremor / photo detector:
+  // Requires at least 12 frames (~400-500ms) of observation to distinguish a live human resting from a flat 2D image.
+  // A living person will exhibit natural micro-variability in EAR (>0.008) and subtle facial muscle movement.
+  // A static photo on a phone held in hand sways by 2px-15px but has completely locked EAR (<0.006) and flat Laplacian.
+  if (validHist.length >= 12) {
+    if (boxDisplacement >= 2.0 && boxDisplacement <= SPOOF_MIN_BOX_DISPLACEMENT_PX && earRange < 0.006 && lapRange < 2.5) {
+      return true;
+    }
+    if (noseDisplacement < 1.0 && earRange < 0.005 && lapRange < 2.0) {
+      return true;
+    }
   }
 
   return false;
@@ -219,6 +230,7 @@ export default function useFaceDetection({
   const prevFaceCountRef = useRef(0);
   const canvasCtxRef = useRef(null);
   const canvasSizeRef = useRef({ w: 0, h: 0 });
+  const offscreenCanvasRef = useRef(null);
   const nextTrackIdRef = useRef(1);
 
   const trackRefs = { consensusBufferRef, livenessHistoryRef, unknownTrackerRef, faceLockRef, baselineEARRef, lockDescriptorRef, studentLockRef, pendingBlinkProofRef };
@@ -309,6 +321,20 @@ export default function useFaceDetection({
     }
     const ctx = canvasCtxRef.current;
     const displaySize = { width: vWidth, height: vHeight };
+
+    // Setup pristine offscreen canvas for screen bezel and texture analysis
+    if (!offscreenCanvasRef.current) {
+      offscreenCanvasRef.current = document.createElement("canvas");
+    }
+    const offCanvas = offscreenCanvasRef.current;
+    if (offCanvas.width !== vWidth || offCanvas.height !== vHeight) {
+      offCanvas.width = vWidth;
+      offCanvas.height = vHeight;
+    }
+    const offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
+    if (offCtx) {
+      offCtx.drawImage(video, 0, 0, vWidth, vHeight);
+    }
 
     for (const [tId, t] of faceTracksRef.current.entries()) {
       if (now - t.lastSeen > 5000) {
@@ -466,9 +492,21 @@ export default function useFaceDetection({
         const trackKey = matchedTrack.trackId;
         if (matchedTrack.consecutiveFrames < 2 && !matchedTrack.lockedStudentId) continue;
 
+        // Perform active computer-vision bezel and texture analysis on offscreen frame
+        const bezelResult = offCtx ? detectScreenBezel(offCtx, box) : { bezelDetected: false, bezelConfidence: 0 };
+        const textureResult = offCtx ? analyzeFaceTexture(offCtx, box) : { textureScore: 85, spoofRisk: 'LOW', moireIndex: 0 };
+        const isScreenOrPrintSpoof = bezelResult.bezelDetected || (bezelResult.bezelConfidence >= 0.55) || textureResult.spoofRisk === 'SUSPECTED_SCREEN' || textureResult.spoofRisk === 'SUSPECTED_PRINT';
+
         const existingLock = faceLockRef.current.get(trackKey) || (matchedTrack.lockedStudentId ? studentLockRef.current.get(matchedTrack.lockedStudentId) : null);
 
-        if (existingLock && now < existingLock.expiresAt) {
+        if (existingLock && isScreenOrPrintSpoof) {
+          faceLockRef.current.delete(trackKey);
+          lockDescriptorRef.current.delete(trackKey);
+          studentLockRef.current.delete(existingLock.studentId);
+          matchedTrack.lockedStudentId = null;
+        }
+
+        if (existingLock && !isScreenOrPrintSpoof && now < existingLock.expiresAt) {
           const isAlreadyMarked = markedIdsRef.current && (markedIdsRef.current.has(existingLock.studentId) || markedIdsRef.current.has(String(existingLock.studentId)));
 
           let lockIsDescriptorValid = true;
@@ -508,6 +546,10 @@ export default function useFaceDetection({
               searchTimeMs: det.descriptor ? 1 : 0, detectionTimeMs, landmarkTimeMs, embeddingTimeMs, inferenceTimeMs: tInference,
               ear: lockEar, pose: estimatePoseAngles(det.landmarks), laplacianVar: lockLaplacian,
               livenessPassed: true, borderlineDistance: false,
+              bezelClear: !bezelResult.bezelDetected,
+              bezelConfidence: bezelResult.bezelConfidence,
+              textureScore: textureResult.textureScore,
+              spoofRisk: textureResult.spoofRisk,
               quality: { isGoodPose: true, isSharp: lockIsSharp, isGoodLighting: lockIsSharp, qualityHint: "Good Quality (Live - Locked)", score: 95 },
               multiFace: currentFaceCount >= 2,
             });
@@ -560,30 +602,39 @@ export default function useFaceDetection({
 
         let baselineData = baselineEARRef.current.get(trackKey);
         if (!baselineData) {
-          baselineData = { baseline: 0.24, samples: [], leftSamples: [], rightSamples: [], leftBaseline: 0.24, rightBaseline: 0.24 };
+          baselineData = { baseline: null, samples: [], leftSamples: [], rightSamples: [], leftBaseline: null, rightBaseline: null };
           baselineEARRef.current.set(trackKey, baselineData);
         }
-        // Sample baseline whenever face is in good frontal pose and eyes are naturally open (>= 0.185).
-        // Guard: If an early blink dip is occurring, skip sampling to avoid depressing baseline.
-        const isEarlyBlinkDip = (baselineData.samples.length >= 3 && ear.avgEAR < (baselineData.baseline || 0.24) * 0.84);
-        if (ear.avgEAR >= 0.185 && isGoodPose && !isEarlyBlinkDip && baselineData.samples.length < 15) {
+        // Sample baseline whenever face is in good frontal pose and eyes are naturally OPEN (>= 0.22).
+        // If someone is squinting or has eyes closed in a static photo, baseline is never established!
+        const isEarlyBlinkDip = baselineData.baseline && (ear.avgEAR < baselineData.baseline * 0.84);
+        if (ear.avgEAR >= 0.22 && isGoodPose && !isEarlyBlinkDip && baselineData.samples.length < 15) {
           baselineData.samples.push(ear.avgEAR);
           baselineData.leftSamples.push(ear.leftEAR || ear.avgEAR);
           baselineData.rightSamples.push(ear.rightEAR || ear.avgEAR);
-          const sum = baselineData.samples.reduce((a, b) => a + b, 0);
-          baselineData.baseline = parseFloat((sum / baselineData.samples.length).toFixed(4));
-          const sumL = baselineData.leftSamples.reduce((a, b) => a + b, 0);
-          baselineData.leftBaseline = parseFloat((sumL / baselineData.leftSamples.length).toFixed(4));
-          const sumR = baselineData.rightSamples.reduce((a, b) => a + b, 0);
-          baselineData.rightBaseline = parseFloat((sumR / baselineData.rightSamples.length).toFixed(4));
-        } else if (ear.avgEAR >= baselineData.baseline * 0.85 && isGoodPose && !isEarlyBlinkDip && baselineData.samples.length >= 15) {
+          if (baselineData.samples.length >= 3) {
+            const sum = baselineData.samples.reduce((a, b) => a + b, 0);
+            baselineData.baseline = parseFloat((sum / baselineData.samples.length).toFixed(4));
+            const sumL = baselineData.leftSamples.reduce((a, b) => a + b, 0);
+            baselineData.leftBaseline = parseFloat((sumL / baselineData.leftSamples.length).toFixed(4));
+            const sumR = baselineData.rightSamples.reduce((a, b) => a + b, 0);
+            baselineData.rightBaseline = parseFloat((sumR / baselineData.rightSamples.length).toFixed(4));
+          }
+        } else if (baselineData.baseline && ear.avgEAR >= baselineData.baseline * 0.85 && isGoodPose && !isEarlyBlinkDip && baselineData.samples.length >= 15) {
           baselineData.baseline = parseFloat((0.95 * baselineData.baseline + 0.05 * ear.avgEAR).toFixed(4));
           baselineData.leftBaseline = parseFloat((0.95 * baselineData.leftBaseline + 0.05 * (ear.leftEAR || ear.avgEAR)).toFixed(4));
           baselineData.rightBaseline = parseFloat((0.95 * baselineData.rightBaseline + 0.05 * (ear.rightEAR || ear.avgEAR)).toFixed(4));
         }
-        const currentBaseline = Math.max(BASELINE_FLOOR_EAR, Math.min(BASELINE_CEILING_EAR, baselineData.baseline || 0.24));
-        const currentLeftBase = Math.max(BASELINE_FLOOR_EAR, Math.min(BASELINE_CEILING_EAR, baselineData.leftBaseline || currentBaseline));
-        const currentRightBase = Math.max(BASELINE_FLOOR_EAR, Math.min(BASELINE_CEILING_EAR, baselineData.rightBaseline || currentBaseline));
+        const hasEstablishedBaseline = baselineData.baseline !== null;
+        const currentBaseline = hasEstablishedBaseline
+          ? Math.max(BASELINE_FLOOR_EAR, Math.min(BASELINE_CEILING_EAR, baselineData.baseline))
+          : 0.26;
+        const currentLeftBase = hasEstablishedBaseline
+          ? Math.max(BASELINE_FLOOR_EAR, Math.min(BASELINE_CEILING_EAR, baselineData.leftBaseline || currentBaseline))
+          : 0.26;
+        const currentRightBase = hasEstablishedBaseline
+          ? Math.max(BASELINE_FLOOR_EAR, Math.min(BASELINE_CEILING_EAR, baselineData.rightBaseline || currentBaseline))
+          : 0.26;
 
         const livenessHist = livenessHistoryRef.current.get(trackKey) || [];
         const validHist = livenessHist.filter((h) => now - h.time < 2500);
@@ -643,12 +694,14 @@ export default function useFaceDetection({
 
         // Relative closed-eye state: 18% dip from person's baseline OR absolute <= 0.185
         const reachedClosedEyeState = (minEAR <= currentBaseline * (1 - RELATIVE_BLINK_DROP_RATIO)) || (minEAR <= 0.185 && dropRatio >= 0.20);
-        const hadOpenEyeBaseline = currentBaseline >= BASELINE_FLOOR_EAR && maxEAR >= (BASELINE_FLOOR_EAR + 0.01);
+        const hadOpenEyeBaseline = hasEstablishedBaseline && currentBaseline >= BASELINE_FLOOR_EAR && maxEAR >= (BASELINE_FLOOR_EAR + 0.01);
         const hasSignificantDrop = dropAmount >= 0.028 || dropRatio >= 0.18;
         const hasRebounded = ear.avgEAR >= minEAR + 0.008 || ear.avgEAR >= currentBaseline * 0.80;
 
         // Strict 2-phase liveness proof
         const isTrueBlink =
+          !isScreenOrPrintSpoof &&
+          hasEstablishedBaseline &&
           isInstantMotionFree &&
           isNoseStationary &&
           isBilateralDrop &&
@@ -690,7 +743,7 @@ export default function useFaceDetection({
         // Live open-eyes gate: Living open eyes produce EAR >= 0.185.
         // If EAR < 0.185 and no dynamic blink transition (earRange < 0.030), face has closed/sleeping eyes.
         const hasOpenEyes = (ear.avgEAR >= 0.185) || (earRange > 0.030);
-        const livenessPassed = isSharpEnough && hasOpenEyes && !isStaticSpoof;
+        const livenessPassed = isSharpEnough && hasOpenEyes && !isStaticSpoof && !isScreenOrPrintSpoof;
 
         const isSharp = laplacianVar >= 30;
         const isGoodLighting = laplacianVar >= LAPLACIAN_HARD_MIN_STANDARD;
@@ -704,7 +757,7 @@ export default function useFaceDetection({
         const faceLock = faceLockRef.current.get(trackKey);
         const isFaceLocked = faceLock && now < faceLock.expiresAt;
 
-        if (!isLocked && !isFaceLocked && det.descriptor && det.descriptor.length > 0) {
+        if (!isLocked && !isFaceLocked && !isScreenOrPrintSpoof && det.descriptor && det.descriptor.length > 0) {
           matchResult = matchDescriptor(det.descriptor);
           matchedTrack.lastMatchResult = matchResult;
           matchedTrack.lastDescriptorTime = now;
@@ -774,6 +827,8 @@ export default function useFaceDetection({
           }
         }
 
+        const isReplayAttack = isScreenOrPrintSpoof || isStaticSpoof;
+
         let status = "scanning";
         let livenessStage = "scanning";
         let color = "#38bdf8";
@@ -781,20 +836,34 @@ export default function useFaceDetection({
         let confidence = 0;
         let displayName = "Scanning Face...";
 
-        if (!livenessPassed) {
+        // GATE 0: FRAME & SCREEN INSPECTION (Strict Anti-Spoofing First Check)
+        // If the frame is a phone screen, chassis, or 2D photo, reject immediately. NEVER ask to blink!
+        if (isReplayAttack) {
+          status = "unrecognized";
+          livenessStage = "unrecognized";
+          color = "#ef4444";
+          if (bezelResult.bezelDetected || bezelResult.bezelConfidence >= 0.55) {
+            displayName = "✖ Screen Replay Detected (Phone Chassis)";
+          } else if (textureResult.spoofRisk === 'SUSPECTED_SCREEN' || textureResult.moireIndex >= 0.25) {
+            displayName = "✖ Digital Screen Detected (Moiré Grid)";
+          } else if (isStaticSpoof) {
+            displayName = "✖ Static Photo / Screen Tremor Detected";
+          } else {
+            displayName = "✖ 2D Photo Replay Detected";
+          }
+          unknownTrackerRef.current.delete(trackKey);
+        } else if (!livenessPassed) {
           status = "scanning";
           color = "#f59e0b";
-          if (isStaticSpoof) {
-            status = "unrecognized";
-            livenessStage = "unrecognized";
-            displayName = "✖ Static photo / shake detected";
-            color = "#ef4444";
-          } else if (!hasOpenEyes) {
-            livenessStage = "awaiting_blink";
+          if (!hasOpenEyes) {
+            livenessStage = "scanning";
             displayName = "👁 Open Eyes / Face Camera";
           } else if (!isSharpEnough) {
             livenessStage = "scanning";
             displayName = "Scanning — Hold still / check lighting";
+          } else if (!hasEstablishedBaseline) {
+            livenessStage = "scanning";
+            displayName = "Scanning Face — Hold Steady...";
           } else {
             livenessStage = "scanning";
             displayName = "Scanning Face...";
@@ -847,11 +916,16 @@ export default function useFaceDetection({
             livenessStage = "blink_confirmed";
             color = "#f59e0b";
             displayName = "✓ Blink detected — Verifying identity...";
-          } else {
+          } else if (hasEstablishedBaseline) {
             status = "scanning";
             livenessStage = "awaiting_blink";
             color = "#38bdf8";
-            displayName = "👁 Live Face Required — Please Blink";
+            displayName = "👁 Live Face Detected — Please Blink";
+          } else {
+            status = "scanning";
+            livenessStage = "scanning";
+            color = "#38bdf8";
+            displayName = "Scanning Face — Hold Steady...";
           }
           unknownTrackerRef.current.delete(trackKey);
         } else {
@@ -870,17 +944,22 @@ export default function useFaceDetection({
             livenessStage = "blink_confirmed";
             color = "#f59e0b";
             displayName = "✓ Blink detected — Verifying identity...";
-          } else {
+          } else if (hasEstablishedBaseline) {
             status = "scanning";
             livenessStage = "awaiting_blink";
             color = "#38bdf8";
-            displayName = "👁 Live Face Required — Please Blink";
+            displayName = "👁 Live Face Detected — Please Blink";
+          } else {
+            status = "scanning";
+            livenessStage = "scanning";
+            color = "#38bdf8";
+            displayName = "Scanning Face — Hold Steady...";
           }
         }
 
         results.push({
           studentId,
-          name: match?.name || (status === "unrecognized" ? "Unrecognized Face" : "Scanning Face..."),
+          name: match?.name || (status === "unrecognized" ? (isScreenOrPrintSpoof ? displayName : "Unrecognized Face") : "Scanning Face..."),
           displayName,
           rollNo: match?.rollNo || "",
           section: match?.section || "",
@@ -895,6 +974,10 @@ export default function useFaceDetection({
           searchTimeMs, detectionTimeMs, landmarkTimeMs, embeddingTimeMs, inferenceTimeMs: tInference,
           ear, pose, laplacianVar, livenessPassed,
           borderlineDistance: rawDistance > ((thresholdRef.current || 0.42) - 0.02) && rawDistance <= (thresholdRef.current || 0.42),
+          bezelClear: !bezelResult.bezelDetected,
+          bezelConfidence: bezelResult.bezelConfidence,
+          textureScore: textureResult.textureScore,
+          spoofRisk: textureResult.spoofRisk,
           quality: { isGoodPose, isSharp, isGoodLighting, qualityHint, score: Math.min(100, Math.round((laplacianVar / 150) * 50 + (isGoodPose ? 35 : 15) + (livenessPassed ? 15 : 0))) },
           multiFace: currentFaceCount >= 2,
         });

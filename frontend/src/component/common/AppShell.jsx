@@ -27,11 +27,20 @@ import {
   Grid,
   Scan,
   CalendarDays,
+  Sparkles,
+  UserPlus,
+  FolderGit2,
+  CreditCard,
+  ShieldCheck,
+  Globe,
+  ArrowUpRight,
+  Palette,
 } from 'lucide-react';
 
 import api from '../../utils/api';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { clearTenantFaceCache } from '../../utils/idbStorage';
+import { purgeServiceWorkerData } from '../../serviceWorkerRegistration';
 import { initOfflineSync, onSyncEvent } from '../../utils/offlineSync';
 import {
   fetchTenantInfo as fetchTenantInfoService,
@@ -43,122 +52,150 @@ import { useSidebarState } from '../../hooks/useSidebarState';
 import SkipLink from './SkipLink';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
-import BottomNav from './BottomNav';
 import CommandPalette from './CommandPalette';
 import DemoBanner from './DemoBanner';
 import TrialBanner from './TrialBanner';
+import SurveyModal from './SurveyModal';
+import { BackgroundActivityDock } from './ui';
 
 export const roleNav = {
   super_admin: [
     { group: 'Platform', items: [
-      { to: '/super-admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { to: '/super-admin/tenants', label: 'Tenants', icon: Building2 },
-      { to: '/super-admin/leads', label: 'Inbound Inquiries', icon: Ticket },
-      { to: '/super-admin/plans', label: 'Plans', icon: Package },
-      { to: '/super-admin/support', label: 'Support', icon: LifeBuoy },
-      { to: '/super-admin/monitoring', label: 'System Logs', icon: Activity },
+      { to: '/super-admin/dashboard', label: 'Dashboard', icon: LayoutDashboard, keywords: ['overview', 'metrics', 'stats'] },
+      { to: '/super-admin/tenants', label: 'Tenants', icon: Building2, keywords: ['campuses', 'colleges', 'institutions'] },
+      { to: '/super-admin/leads', label: 'Inbound Inquiries', icon: Ticket, keywords: ['demo', 'prospects', 'contacts'] },
+      { to: '/super-admin/plans', label: 'Plans & Pricing', icon: Package, keywords: ['subscriptions', 'tiers', 'limits'] },
+      { to: '/super-admin/support', label: 'Support Desk', icon: LifeBuoy, keywords: ['help', 'tickets', 'issues'] },
+      { to: '/super-admin/monitoring', label: 'System Logs', icon: Activity, keywords: ['audit', 'health', 'server'] },
     ]},
   ],
   admin: [
-    { group: 'Overview', items: [
-      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { group: 'Academic Ops', items: [
+      { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, keywords: ['home', 'kpi', 'telemetry', 'analytics'] },
+      { to: '/admin/academic-structure', label: 'Academic Structure', icon: Network, module: 'academicStructure', keywords: ['departments', 'programs', 'degrees', 'branches'] },
+      { to: '/admin/manage-subjects', label: 'Courses & Syllabi', icon: BookMarked, keywords: ['subjects', 'curriculum', 'credits'] },
+      { to: '/admin/assign-subjects', label: 'Assign Faculty', icon: BookOpen, keywords: ['workload', 'allocation', 'professors'] },
+      { to: '/admin/timetable', label: 'Timetable Matrix', icon: Calendar, module: 'timetable', keywords: ['schedule', 'periods', 'routine', 'clashes'] },
+      { to: '/calendar', label: 'Academic Calendar', icon: CalendarDays, keywords: ['holidays', 'events', 'terms', 'semesters'] },
     ]},
-    { group: 'Academics', items: [
-      { to: '/calendar', label: 'Academic Calendar', icon: CalendarDays },
-      { to: '/admin/manage-subjects', label: 'Subjects', icon: BookMarked },
-      { to: '/admin/assign-subjects', label: 'Assign Subjects', icon: BookOpen },
-      { to: '/attendance-history', label: 'Attendance History', icon: ClipboardCheck },
-      { to: '/admin/academic-structure', label: 'Academic Structure', icon: Network, module: 'academicStructure' },
-      { to: '/admin/timetable', label: 'Timetable', icon: Calendar, module: 'timetable' },
-      { to: '/admin/exams', label: 'Exam Manager', icon: FileText, module: 'examManagement' },
-      { to: '/admin/exams/halls', label: 'Exam Halls', icon: Building2, module: 'examSeating' },
-      { to: '/admin/exams/seating', label: 'Seating Engine', icon: Grid, module: 'examSeating' },
-      { to: '/exams', label: 'Exam Schedule', icon: Calendar, module: 'examManagement' },
-      { to: '/exams/grades', label: 'Grade Manager', icon: ClipboardCheck, module: 'examManagement' },
-      { to: '/reports', label: 'Reports', icon: ClipboardCheck, permission: 'reports:view' },
-      { to: '/admin/leaves', label: 'Leave Management', icon: CalendarDays },
+    { group: 'People & Rosters', items: [
+      { to: '/students', label: 'Student Roster', icon: Users, permission: 'students:read', keywords: ['scholars', 'roll number', 'directory', 'face'] },
+      { to: '/admin/manage-teachers', label: 'Faculty Directory', icon: Users, keywords: ['professors', 'staff', 'instructors'] },
+      { to: '/admin/admissions', label: 'Admissions Desk', icon: UserPlus, keywords: ['intake', 'applications', 'leads', 'candidates'] },
+      { to: '/admin/identity', label: 'Institutional Accounts', icon: ShieldCheck, keywords: ['sso', 'email', 'provisioning', 'google workspace'] },
+      { to: '/admin/roles', label: 'Roles & RBAC', icon: UserCog, module: 'customRoles', keywords: ['permissions', 'access control', 'hod', 'dean'] },
+      { to: '/admin/events', label: 'Campus Events', icon: Sparkles, module: 'campusEvents', keywords: ['fest', 'seminar', 'symposium', 'conference'] },
     ]},
-    { group: 'People', items: [
-      { to: '/admin/manage-teachers', label: 'Teachers', icon: Users },
-      { to: '/students', label: 'Students', icon: Users, permission: 'students:read' },
-      { to: '/admin/roles', label: 'Roles', icon: UserCog, module: 'customRoles' },
+    { group: 'Exams & Seating', items: [
+      { to: '/admin/exams', label: 'Exam Master', icon: FileText, module: 'examManagement', keywords: ['midterm', 'finals', 'assessment', 'papers'] },
+      { to: '/admin/exams/halls', label: 'Exam Halls', icon: Building2, module: 'examSeating', keywords: ['rooms', 'blocks', 'capacity', 'benches'] },
+      { to: '/admin/exams/seating', label: 'Seating Engine', icon: Grid, module: 'examSeating', keywords: ['generator', 'anti-cheat', 'allocation', 'matrix'] },
+      { to: '/exams/grades', label: 'Grade Registry', icon: ClipboardCheck, module: 'examManagement', keywords: ['marks', 'scores', 'gpa', 'transcript'] },
+      { to: '/exams', label: 'Exam Schedule', icon: Calendar, module: 'examManagement', keywords: ['datesheet', 'timetable', 'shifts'] },
     ]},
-    { group: 'Administration', items: [
-      { to: '/admin/announcements', label: 'Announcements', icon: Megaphone, module: 'alerts' },
-      { to: '/admin/automated-notifications', label: 'Automated Alerts', icon: Bell, module: 'alerts' },
-      { to: '/admin/upload-enrollments', label: 'Enrollments', icon: Upload },
-      { to: '/admin/fees', label: 'Fees', icon: DollarSign, module: 'financeManagement' },
-      { to: '/admin/settings', label: 'Settings', icon: Settings },
-      { to: '/admin/support', label: 'Support', icon: LifeBuoy },
+    { group: 'Finance & Staff', items: [
+      { to: '/admin/fees', label: 'Fees & Invoicing', icon: DollarSign, module: 'financeManagement', keywords: ['dues', 'payments', 'tuition', 'receipts'] },
+      { to: '/admin/payroll', label: 'Staff Payroll', icon: CreditCard, module: 'hrManagement', keywords: ['salaries', 'disbursements', 'slips', 'compensation'] },
+      { to: '/admin/leaves', label: 'Leave Management', icon: CalendarDays, keywords: ['approvals', 'faculty requests', 'vacation', 'sick'] },
+    ]},
+    { group: 'Institutional Health', items: [
+      { to: '/attendance-history', label: 'Live Attendance Stream', icon: ClipboardCheck, keywords: ['biometric', 'logs', 'defaulters', 'turnstile'] },
+      { to: '/campus-access/scanner', label: 'Gate Turnstile Terminal', icon: Scan, module: 'campusAccess', keywords: ['turnstile', 'gate pass', 'ingress', 'qr scan', 'security', 'kiosk'] },
+      { to: '/campus-access/ledger', label: 'Gate Turnstile Audit Ledger', icon: Activity, module: 'campusAccess', permission: 'campus_access:manage', keywords: ['gate pass', 'turnstile', 'ingress', 'audit', 'ledger'] },
+      { to: '/mentor/cohort', label: 'Section Mentorship Console', icon: UserCheck, keywords: ['mentor', 'truancy', 'photo approval', 'cohort'] },
+      { to: '/reports', label: 'Reports & UGC Audits', icon: Activity, permission: 'reports:view', keywords: ['compliance', 'export', 'defaulter radar', 'csv'] },
+      { to: '/admin/accreditation', label: 'NAAC / NIRF Console', icon: Award, keywords: ['ranking', 'criteria', 'iqac', 'autonomous'] },
+      { to: '/admin/automated-notifications', label: 'Automated Alerts', icon: Bell, module: 'alerts', keywords: ['sms', 'whatsapp', 'triggers', 'defaulter notice'] },
+    ]},
+    { group: 'Portal & System', items: [
+      { to: '/portal', label: 'Public Portal & CMS', icon: Globe, module: 'portalCMS', keywords: ['landing page', 'website', 'branding', 'canvas'] },
+      { to: '/admin/announcements', label: 'Announcements', icon: Megaphone, module: 'alerts', keywords: ['circulars', 'notices', 'bulletin'] },
+      { to: '/admin/upload-enrollments', label: 'Bulk Enrollments', icon: Upload, module: 'bulkOperations', keywords: ['import csv', 'excel', 'batch add'] },
+      { to: '/admin/library', label: 'Library Catalog', icon: BookOpen, module: 'libraryManagement', keywords: ['books', 'rfid', 'circulation', 'isbn'] },
+      { to: '/admin/lms', label: 'Course Hub (LMS)', icon: FolderGit2, module: 'lms', keywords: ['assignments', 'notes', 'syllabus', 'materials'] },
+      { to: '/admin/settings', label: 'System Settings', icon: Settings, keywords: ['branding', 'tenant', 'configurations', 'threshold'] },
+      { to: '/admin/migration', label: 'ERP Migration', icon: ArrowUpRight, module: 'erpMigration', keywords: ['import', 'fedena', 'quickschool', 'csv', 'migrate'] },
+      { to: '/admin/sla', label: 'SLA & Reliability', icon: ShieldCheck, module: 'slaMonitoring', keywords: ['contract', 'uptime', 'outage', 'ledger', 'credits'] },
+      { to: '/admin/white-label', label: 'White-Label Setup', icon: Palette, module: 'whiteLabel', keywords: ['reseller', 'domain', 'vanity', 'whitelabel'] },
+      { to: '/admin/support', label: 'Helpdesk & Support', icon: LifeBuoy, keywords: ['tickets', 'contact', 'troubleshoot'] },
     ]},
   ],
   teacher: [
-    { group: 'Overview', items: [
-      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { to: '/timetable', label: 'Timetable', icon: Calendar, module: 'timetable', permission: 'timetable:read' },
+    { group: 'Teaching Ops', items: [
+      { to: '/dashboard', label: 'Faculty Dashboard', icon: LayoutDashboard, keywords: ['home', 'today', 'quick launch', 'schedule'] },
+      { to: '/attendance', label: 'Mark Attendance', icon: PenSquare, permission: 'attendance:write', keywords: ['register', 'roll call', 'present', 'absent'] },
+      { to: '/attendance-overview', label: 'Daily Register', icon: ClipboardCheck, permission: 'attendance:read', keywords: ['summary', 'day sheet', 'status'] },
+      { to: '/attendance-history', label: 'Attendance History', icon: ClipboardCheck, permission: 'attendance:history_all', keywords: ['past logs', 'records', 'audit'] },
+      { to: '/face-attendance', label: 'Face Biometric Scanner', icon: Camera, module: 'biometricAttendance', keywords: ['camera', 'facial recognition', 'ai'] },
+      { to: '/face-registration', label: 'Face Registration', icon: UserCheck, module: 'biometricAttendance', keywords: ['enroll', 'vector', 'capture'] },
     ]},
-    { group: 'Academics', items: [
-      { to: '/calendar', label: 'Academic Calendar', icon: CalendarDays },
-      { to: '/attendance', label: 'Mark Attendance', icon: PenSquare, permission: 'attendance:write' },
-      { to: '/attendance-overview', label: 'Overview', icon: ClipboardCheck, permission: 'attendance:read' },
-      { to: '/attendance-history', label: 'Attendance History', icon: ClipboardCheck, permission: 'attendance:read' },
-      { to: '/teacher/subjects', label: 'My Subjects', icon: BookMarked, permission: 'subjects:read' },
-      { to: '/admin/manage-subjects', label: 'Manage Subjects', icon: BookMarked, permission: 'subjects:write' },
-      { to: '/admin/timetable', label: 'Timetable Manager', icon: Calendar, module: 'timetable', permission: 'timetable:write' },
-      { to: '/exams', label: 'Exams', icon: FileText, module: 'examManagement', permission: 'exam:read' },
-      { to: '/admin/exams', label: 'Exam Manager', icon: FileText, module: 'examManagement', permission: 'exam:create' },
-      { to: '/admin/exams/halls', label: 'Exam Halls', icon: Building2, module: 'examSeating', permission: 'exam:create' },
-      { to: '/admin/exams/seating', label: 'Seating Engine', icon: Grid, module: 'examSeating', permission: 'exam:create' },
-      { to: '/exams/invigilator-scanner', label: 'Invigilator Scanner', icon: Scan, module: 'examSeating', permission: 'exam:grade' },
-      { to: '/exams/grades', label: 'Grade Manager', icon: ClipboardCheck, module: 'examManagement', permission: 'exam:grade' },
-      { to: '/reports', label: 'Reports', icon: ClipboardCheck, permission: 'reports:view' },
-      { to: '/face-attendance', label: 'Face Attendance', icon: Camera, module: 'biometricAttendance' },
-      { to: '/face-registration', label: 'Face Registration', icon: UserCheck, module: 'biometricAttendance' },
-      { to: '/teacher/leaves', label: 'Leave Requests', icon: CalendarDays },
+    { group: 'Schedule & Courses', items: [
+      { to: '/timetable', label: 'My Timetable', icon: Calendar, module: 'timetable', permission: 'timetable:read', keywords: ['routine', 'classes', 'periods'] },
+      { to: '/calendar', label: 'Academic Calendar', icon: CalendarDays, keywords: ['holidays', 'terms', 'events'] },
+      { to: '/teacher/subjects', label: 'My Assigned Subjects', icon: BookMarked, permission: 'subjects:read', keywords: ['courses', 'syllabus', 'students'] },
+      { to: '/admin/manage-subjects', label: 'Manage Subjects', icon: BookMarked, permission: 'subjects:write', keywords: ['curriculum'] },
+      { to: '/admin/timetable', label: 'Timetable Manager', icon: Calendar, module: 'timetable', permission: 'timetable:write', keywords: ['department schedule'] },
+      { to: '/lms', label: 'Course Hub (LMS)', icon: FolderGit2, keywords: ['notes', 'assignments', 'materials'] },
+      { to: '/library', label: 'Library Catalog', icon: BookOpen, keywords: ['books', 'search', 'borrow'] },
     ]},
-    { group: 'People', items: [
-      { to: '/students', label: 'Students', icon: Users, permission: 'students:read' },
+    { group: 'Exams & Invigilation', items: [
+      { to: '/exams/invigilator-scanner', label: 'Invigilator Scanner', icon: Scan, module: 'examSeating', permission: 'exam:grade', keywords: ['qr scan', 'hall attendance', 'verify'] },
+      { to: '/exams', label: 'Exam Schedule', icon: FileText, module: 'examManagement', permission: 'exam:read', keywords: ['datesheet', 'supervision'] },
+      { to: '/exams/grades', label: 'Grade Entry & Registry', icon: ClipboardCheck, module: 'examManagement', permission: 'exam:grade', keywords: ['marks', 'internal assessment', 'results'] },
+      { to: '/admin/exams', label: 'Exam Manager', icon: FileText, module: 'examManagement', permission: 'exam:create', keywords: ['controller of exams'] },
+      { to: '/admin/exams/halls', label: 'Exam Halls', icon: Building2, module: 'examSeating', permission: 'exam:create', keywords: ['seating blocks'] },
+      { to: '/admin/exams/seating', label: 'Seating Engine', icon: Grid, module: 'examSeating', permission: 'exam:create', keywords: ['anti cheat'] },
     ]},
-    { group: 'Finance', items: [
-      { to: '/admin/fees', label: 'Fee Management', icon: DollarSign, module: 'financeManagement', permission: 'fee:collect' },
+    { group: 'Students & Leaves', items: [
+      { to: '/students', label: 'Student Directory', icon: Users, permission: 'students:read', keywords: ['profiles', 'defaulters', 'contact'] },
+      { to: '/mentor/cohort', label: 'Section Mentorship & Truancy', icon: UserCheck, keywords: ['mentor', 'truancy', 'photo approval', 'cohort', 'leaves'] },
+      { to: '/teacher/leaves', label: 'Leave Portal', icon: CalendarDays, keywords: ['apply leave', 'casual', 'earned', 'medical'] },
+      { to: '/admin/leaves', label: 'Faculty Leaves Review', icon: CalendarDays, permission: ['leaves:faculty_manage', 'leaves:manage', 'leaves:faculty_approve'], keywords: ['hod approval', 'sanction'] },
+      { to: '/reports', label: 'Attendance Reports', icon: Activity, permission: 'reports:view', keywords: ['defaulter radar', 'ugc audit'] },
+      { to: '/admin/fees', label: 'Fee Collection', icon: DollarSign, module: 'financeManagement', permission: 'fee:collect', keywords: ['counter', 'receipt'] },
     ]},
-    { group: 'Communication', items: [
-      { to: '/teacher/alerts', label: 'Announcements', icon: Megaphone, module: 'alerts' },
+    { group: 'Campus & Alerts', items: [
+      { to: '/teacher/alerts', label: 'Announcements', icon: Megaphone, module: 'alerts', keywords: ['broadcasts', 'circulars'] },
+      { to: '/events', label: 'Campus Events', icon: Sparkles, keywords: ['symposium', 'workshops'] },
+      { to: '/events/scanner', label: 'Gate Scanner', icon: Scan, permission: 'events:scan', keywords: ['entry qr', 'wristband'] },
     ]},
   ],
   student: [
-    { group: 'Overview', items: [
-      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { to: '/timetable', label: 'Timetable', icon: Calendar, module: 'timetable', permission: 'timetable:read' },
-      { to: '/student/subjects', label: 'My Subjects', icon: BookMarked, permission: 'subjects:read' },
+    { group: 'Academic Desk', items: [
+      { to: '/dashboard', label: 'Student Dashboard', icon: LayoutDashboard, keywords: ['home', 'ugc gauge', 'digital id', 'agenda'] },
+      { to: '/timetable', label: 'Timetable Matrix', icon: Calendar, module: 'timetable', permission: 'timetable:read', keywords: ['classes today', 'schedule'] },
+      { to: '/student/subjects', label: 'Enrolled Subjects', icon: BookMarked, permission: 'subjects:read', keywords: ['courses', 'professors', 'syllabus'] },
+      { to: '/calendar', label: 'Academic Calendar', icon: CalendarDays, keywords: ['holidays', 'exams', 'events'] },
+      { to: '/attendance-history', label: 'Attendance Ledger', icon: ClipboardCheck, keywords: ['percentages', '75% margin', 'bunk safe'] },
     ]},
-    { group: 'Academics', items: [
-      { to: '/calendar', label: 'Academic Calendar', icon: CalendarDays },
-      { to: '/attendance-history', label: 'Attendance History', icon: ClipboardCheck },
-      { to: '/exams', label: 'Exams', icon: FileText, module: 'examManagement', permission: 'exam:read' },
-      { to: '/exams/hall-ticket', label: 'Admit Card', icon: Award, module: 'examSeating', permission: 'exam:read' },
-      { to: '/exams/results', label: 'My Results', icon: Award, module: 'examManagement', permission: 'exam:read' },
-      { to: '/leaves', label: 'Apply Leave', icon: CalendarDays },
+    { group: 'Exams & Records', items: [
+      { to: '/exams/hall-ticket', label: 'Admit Card (Hall Ticket)', icon: Award, module: 'examSeating', permission: 'exam:read', keywords: ['desk number', 'hall barcode', 'seat'] },
+      { to: '/exams', label: 'Exam Schedule', icon: FileText, module: 'examManagement', permission: 'exam:read', keywords: ['datesheet', 'timings'] },
+      { to: '/exams/results', label: 'Grade Card & Results', icon: Award, module: 'examManagement', permission: 'exam:read', keywords: ['sgpa', 'cgpa', 'marks'] },
     ]},
-    { group: 'Finance', items: [
-      { to: '/fees', label: 'My Fees', icon: DollarSign, module: 'financeManagement', permission: 'fee:read' },
+    { group: 'Campus Life', items: [
+      { to: '/leaves', label: 'Apply Leave', icon: CalendarDays, keywords: ['medical', 'duty leave', 'outstation'] },
+      { to: '/events', label: 'Campus Events', icon: Sparkles, keywords: ['fest', 'registration', 'tickets'] },
+      { to: '/student/library', label: 'Library Books', icon: BookOpen, keywords: ['issued', 'due dates', 'renew'] },
+      { to: '/lms', label: 'Course Hub (LMS)', icon: FolderGit2, keywords: ['lecture notes', 'assignments', 'submissions'] },
     ]},
-    { group: 'Communication', items: [
-      { to: '/student/announcements', label: 'Announcements', icon: Megaphone, module: 'alerts' },
-    ]},
-    { group: 'Support', items: [
-      { to: '/tickets', label: 'Create Ticket', icon: Ticket },
+    { group: 'Finance & Support', items: [
+      { to: '/fees', label: 'Fee Clearance & Dues', icon: DollarSign, module: 'financeManagement', permission: 'fee:read', keywords: ['receipts', 'online payment', 'dues'] },
+      { to: '/student/announcements', label: 'Announcements', icon: Megaphone, module: 'alerts', keywords: ['notices', 'circulars'] },
+      { to: '/tickets', label: 'Helpdesk Tickets', icon: Ticket, keywords: ['grievance', 'query', 'support'] },
     ]},
   ],
   parent: [
-    { group: 'Overview', items: [
-      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { to: '/calendar', label: 'Academic Calendar', icon: CalendarDays },
-      { to: '/attendance-history', label: 'Attendance History', icon: ClipboardCheck },
-      { to: '/exams/results', label: 'Exam Results', icon: Award, module: 'examManagement', permission: 'exam:read' },
+    { group: 'Ward Overview', items: [
+      { to: '/dashboard', label: 'Dashboard & Check-In', icon: LayoutDashboard, keywords: ['ward overview', 'campus gate', 'pulse'] },
+      { to: '/attendance-history', label: 'Attendance Stream', icon: ClipboardCheck, keywords: ['daily check-in', 'percentage', '75% status'] },
+      { to: '/calendar', label: 'Academic Calendar', icon: CalendarDays, keywords: ['holidays', 'exam schedules'] },
     ]},
-    { group: 'Finance', items: [
-      { to: '/fees', label: 'My Fees', icon: DollarSign, module: 'financeManagement', permission: 'fee:read' },
+    { group: 'Academic Progress', items: [
+      { to: '/exams/results', label: 'Exam Results & GPA', icon: Award, module: 'examManagement', permission: 'exam:read', keywords: ['grades', 'marksheet', 'progress'] },
+    ]},
+    { group: 'Finance & Care', items: [
+      { to: '/fees', label: 'Fee Dues & Receipts', icon: DollarSign, module: 'financeManagement', permission: 'fee:read', keywords: ['tuition dues', 'receipt download'] },
     ]},
   ],
 };
@@ -173,22 +210,34 @@ const roleLabels = {
 
 const moduleLabels = {
   examManagement: 'Exam Management',
+  examStructure: 'Exam Structure',
+  examSeating: 'Exam Seating & Anti-Cheat',
   financeManagement: 'Fee Management',
   parentPortal: 'Parent Portal',
   timetable: 'Timetable Management',
   customRoles: 'Custom Roles & RBAC',
-  bulkOperations: 'Bulk Operations',
+  bulkOperations: 'Bulk Operations & Import',
   academicStructure: 'Academic Structure',
+  campusAccess: 'Campus Turnstile & Gate Terminal',
+  campusEvents: 'Campus Events Management',
+  libraryManagement: 'Smart Library Management',
+  lms: 'Course Hub (LMS)',
+  portalCMS: 'Public Portal & CMS Builder',
+  hrManagement: 'Staff Payroll & HR Management',
+  erpMigration: 'ERP Migration Wizard',
+  slaMonitoring: 'SLA & Reliability Ledger',
+  whiteLabel: 'White-Label Setup',
+  alerts: 'Automated Alerts',
+  reports: 'Reports & UGC Audits',
 };
 
 const isModuleActive = (modules, mod) => {
   if (!modules || !mod) return true;
   if (modules[mod] === true) return true;
+  const snakeKey = mod.replace(/([A-Z])/g, "_$1").toLowerCase();
+  const camelKey = mod.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+  if (modules[snakeKey] === true || modules[camelKey] === true) return true;
   if ((mod === 'biometricAttendance' || mod === 'faceAttendance') && (modules.biometricAttendance || modules.biometric_attendance || modules.faceAttendance || modules.face_attendance)) return true;
-  if (mod === 'examManagement' && modules.exam_management) return true;
-  if (mod === 'financeManagement' && modules.finance_management) return true;
-  if (mod === 'parentPortal' && modules.parent_portal) return true;
-  if (mod === 'academicStructure' && modules.academic_structure) return true;
   return Boolean(modules[mod]);
 };
 
@@ -215,6 +264,46 @@ export const AppShell = ({ role, userName, userId, onLogout, children }) => {
   const [tenantId, setTenantId] = useState(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [userAvatar, setUserAvatar] = useState(localStorage.getItem('userAvatar') || null);
+  const [activeSurvey, setActiveSurvey] = useState(null);
+  const [surveyOpen, setSurveyOpen] = useState(false);
+
+  // Check if an active CSAT survey campaign is broadcast by campus administration
+  useEffect(() => {
+    let isMounted = true;
+    const checkActiveSurvey = async () => {
+      try {
+        const res = await api.get('/surveys/active');
+        if (isMounted && res.data?.success && res.data?.data) {
+          const campaign = res.data.data;
+          const isDismissed = localStorage.getItem(`attendease_survey_${campaign._id}_done`);
+          if (!campaign.alreadySubmitted && !isDismissed) {
+            setActiveSurvey(campaign);
+            const timer = setTimeout(() => {
+              if (isMounted) setSurveyOpen(true);
+            }, 5000);
+            return () => clearTimeout(timer);
+          }
+        }
+      } catch (err) {
+        // Non-critical background survey check
+      }
+    };
+
+    if (role && role !== 'super_admin') {
+      checkActiveSurvey();
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [role]);
+
+  const handleCloseSurvey = () => {
+    if (activeSurvey?._id) {
+      localStorage.setItem(`attendease_survey_${activeSurvey._id}_done`, 'true');
+    }
+    localStorage.setItem('attendease_last_survey_prompt', Date.now().toString());
+    setSurveyOpen(false);
+  };
 
   // Keyboard shortcut for Cmd+K command palette
   useEffect(() => {
@@ -333,6 +422,7 @@ export const AppShell = ({ role, userName, userId, onLogout, children }) => {
     if (currentTenantId) {
       clearTenantFaceCache(currentTenantId).catch(() => {});
     }
+    purgeServiceWorkerData().catch(() => {});
     if (onLogout) onLogout();
   };
 
@@ -394,31 +484,35 @@ export const AppShell = ({ role, userName, userId, onLogout, children }) => {
           groups={groups}
         />
 
-        {/* Dynamic Page Content (with bottom padding on mobile for BottomNav) */}
+        {/* Dynamic Page Content */}
         <main
           id="main-content"
-          className="flex-1 px-4 sm:px-6 lg:px-8 py-6 w-full mx-auto pb-24 lg:pb-8 outline-none"
+          className="flex-1 px-4 sm:px-6 lg:px-8 py-6 w-full mx-auto pb-8 outline-none"
           tabIndex={-1}
         >
           {children}
         </main>
-
-        {/* Mobile-Only Bottom Navigation */}
-        <BottomNav
-          role={role}
-          groups={groups}
-          planModules={planModules}
-          isModuleActive={isModuleActive}
-          moduleLabels={moduleLabels}
-          can={can}
-        />
       </div>
+
+      {/* Long-running Background Task & Progress Dock */}
+      <BackgroundActivityDock />
 
       {/* Accessible Command Palette (Cmd+K) */}
       <CommandPalette
         open={commandOpen}
         onClose={() => setCommandOpen(false)}
         groups={groups}
+      />
+
+      {/* Institutional In-App Feedback & CSAT Survey Modal */}
+      <SurveyModal
+        isOpen={surveyOpen}
+        onClose={handleCloseSurvey}
+        surveyId={activeSurvey?._id}
+        category={activeSurvey?.category || "campus_experience"}
+        title={activeSurvey?.title || "Help us improve your campus experience"}
+        subtitle={activeSurvey?.subtitle || "Share quick feedback on your daily attendance, lectures, and portals."}
+        metadata={{ role, tenantId, surveyCampaignId: activeSurvey?._id }}
       />
     </div>
   );

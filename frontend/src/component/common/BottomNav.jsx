@@ -1,6 +1,6 @@
-import React, { useState, Fragment } from 'react';
+import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Dialog, Transition } from '@headlessui/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   LayoutDashboard,
   PenSquare,
@@ -57,6 +57,7 @@ export const BottomNav = ({
   planModules,
   isModuleActive,
   moduleLabels = {},
+  badges = {},
   can = () => true,
 }) => {
   const location = useLocation();
@@ -99,6 +100,11 @@ export const BottomNav = ({
                 `}
               >
                 {active && <span className="absolute top-0 inset-x-3 h-[2px] bg-primary rounded-full" />}
+                {badges && badges[item.to] > 0 && (
+                  <span className="absolute top-1 right-2 min-w-[16px] h-4 px-1 rounded-full bg-status-error-text text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
+                    {badges[item.to] > 99 ? '99+' : badges[item.to]}
+                  </span>
+                )}
                 <Icon className={`w-4 h-4 mb-0.5 transition-colors ${active ? 'text-primary' : 'text-ink-muted'}`} />
                 <span className="text-[11px] truncate max-w-[64px]">{item.label}</span>
               </NavLink>
@@ -121,39 +127,36 @@ export const BottomNav = ({
         </div>
       </nav>
 
-      <Transition appear show={moreOpen} as={Fragment}>
-        <Dialog as="div" className="relative z-50 lg:hidden" onClose={() => setMoreOpen(false)}>
-          <Transition.Child
-            as={Fragment}
-            enter="ease-out duration-150"
-            enterFrom="opacity-0"
-            enterTo="opacity-100"
-            leave="ease-in duration-100"
-            leaveFrom="opacity-100"
-            leaveTo="opacity-0"
-          >
-            <div className="fixed inset-0 bg-[#111827]/40" />
-          </Transition.Child>
+      <AnimatePresence>
+        {moreOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden overflow-hidden">
+            <motion.div
+              className="fixed inset-0 bg-[#111827]/40 backdrop-blur-xs"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              onClick={() => setMoreOpen(false)}
+              aria-hidden="true"
+            />
 
-          <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col max-h-[80vh]">
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-150"
-              enterFrom="translate-y-full"
-              enterTo="translate-y-0"
-              leave="ease-in duration-100"
-              leaveFrom="translate-y-0"
-              leaveTo="translate-y-full"
-            >
-              <Dialog.Panel className="w-full bg-surface border-t border-line rounded-t-panel p-4 shadow-xl overflow-y-auto pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col max-h-[80vh]">
+              <motion.div
+                className="w-full bg-surface border-t border-line rounded-t-panel p-4 shadow-xl overflow-y-auto pb-[calc(1rem+env(safe-area-inset-bottom))]"
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: '100%' }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                onClick={(e) => e.stopPropagation()}
+              >
                 <div className="flex items-center justify-between pb-3 border-b border-line mb-3">
-                  <Dialog.Title className="text-sm font-semibold text-ink">
+                  <h3 className="text-sm font-semibold text-ink">
                     Navigation Menu
-                  </Dialog.Title>
+                  </h3>
                   <button
                     type="button"
                     onClick={() => setMoreOpen(false)}
-                    className="p-1.5 rounded text-ink-muted hover:bg-surface-subtle hover:text-ink transition-colors"
+                    className="p-1.5 rounded text-ink-muted hover:bg-surface-subtle hover:text-ink transition-colors cursor-pointer"
                     aria-label="Close menu"
                   >
                     <X className="w-4 h-4" />
@@ -189,11 +192,11 @@ export const BottomNav = ({
                     </div>
                   ))}
                 </div>
-              </Dialog.Panel>
-            </Transition.Child>
+              </motion.div>
+            </div>
           </div>
-        </Dialog>
-      </Transition>
+        )}
+      </AnimatePresence>
     </>
   );
 };

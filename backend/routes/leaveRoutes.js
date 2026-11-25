@@ -6,6 +6,7 @@ const {
   teacherAuth,
   adminAuth,
 } = require('../middleware/auth');
+const { requirePermission, requireAnyPermission } = require('../middleware/permission');
 const leaveMulter = require('../middleware/leaveMulter');
 const validate = require('../middleware/validate');
 const { body, param, query } = require('express-validator');
@@ -23,6 +24,10 @@ const {
   createMentorAssignment,
   deleteMentorAssignment,
   exportLeavesCsv,
+  applyTeacherLeave,
+  getTeacherMyLeaves,
+  getFacultyLeavesAdmin,
+  reviewFacultyLeaveAdmin,
 } = require('../controllers/leaveController');
 
 // ============================================================================
@@ -224,6 +229,52 @@ router.delete(
   param('id').isMongoId().withMessage('Invalid mentor assignment ID'),
   validate,
   deleteMentorAssignment
+);
+
+/**
+ * POST /api/leaves/faculty/apply
+ * Faculty/Teacher applies for leave
+ */
+router.post(
+  '/faculty/apply',
+  authenticateToken,
+  teacherAuth,
+  applyTeacherLeave
+);
+
+/**
+ * GET /api/leaves/faculty/my
+ * Faculty/Teacher views their leave records
+ */
+router.get(
+  '/faculty/my',
+  authenticateToken,
+  teacherAuth,
+  getTeacherMyLeaves
+);
+
+/**
+ * GET /api/leaves/admin/faculty
+ * Tenant Admin or role delegates view all faculty leave requests
+ */
+router.get(
+  '/admin/faculty',
+  authenticateToken,
+  requireAnyPermission('leaves:faculty_manage', 'leaves:faculty_approve', 'leaves:manage'),
+  getFacultyLeavesAdmin
+);
+
+/**
+ * POST /api/leaves/admin/faculty/:id/review
+ * Tenant Admin or role delegates approve or reject a faculty leave request
+ */
+router.post(
+  '/admin/faculty/:id/review',
+  authenticateToken,
+  requireAnyPermission('leaves:faculty_approve', 'leaves:manage'),
+  param('id').isMongoId().withMessage('Invalid leave request ID'),
+  validate,
+  reviewFacultyLeaveAdmin
 );
 
 module.exports = router;

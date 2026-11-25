@@ -18,6 +18,7 @@ import { logError } from "../../../utils/logger";
 import Modal from "./Modal";
 import Button from "./Button";
 import { useUpgradeModal } from "../../../utils/billing";
+import { useJobs } from "../../../contexts/JobContext";
 import PricingModal from "../PricingModal";
 
 /**
@@ -48,6 +49,7 @@ const BulkImportModal = ({
 
   const fileInputRef = useRef(null);
   const { modalProps, openUpgrade, openUpgradeForError, setPlanCode } = useUpgradeModal();
+  const { trackJob, completeJob, failJob } = useJobs();
 
   const activeDefaults = Object.fromEntries(
     Object.entries(defaults || {}).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== "")
@@ -303,9 +305,26 @@ const BulkImportModal = ({
 
     setSubmitting(true);
     setResult(null);
+
+    const isLargeImport = payloadRecords.length >= 20;
+    const jobId = isLargeImport ? `import_${Date.now()}` : null;
+    if (jobId) {
+      trackJob({
+        id: jobId,
+        type: 'bulk_import',
+        title: `Bulk Importing ${payloadRecords.length} ${itemLabel}`,
+        status: 'processing',
+        progress: { current: 1, total: payloadRecords.length, percentage: 10 },
+        message: 'Uploading and parsing records...',
+      });
+    }
+
     try {
       const res = await api.post(endpoint, { [bodyKey]: payloadRecords });
       const createdCount = res.data?.data?.length ?? payloadRecords.length;
+      if (jobId) {
+        completeJob(jobId, `${createdCount} ${itemLabel} imported successfully!`);
+      }
       setResult({
         success: true,
         message: res.data?.message || `${createdCount} ${itemLabel} imported successfully!`,
@@ -314,6 +333,9 @@ const BulkImportModal = ({
       if (onClose) onClose();
     } catch (err) {
       const data = err.response?.data;
+      if (jobId) {
+        failJob(jobId, data?.message || "Import failed.");
+      }
       if (!openUpgradeForError(err)) {
         setResult({
           success: false,
@@ -415,23 +437,23 @@ const BulkImportModal = ({
           {/* Result Alert */}
           {result && (
             <div
-              className={`flex gap-3 rounded-xl border p-3.5 ${
+              className={`flex gap-3 rounded-2xl border p-4 shadow-2xs ${
                 result.success
-                  ? "bg-status-success-bg border-status-success-border text-status-success-text"
-                  : "bg-status-error-bg border-status-error-border text-status-error-text"
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-900 dark:text-emerald-200"
+                  : "bg-rose-500/10 border-rose-500/30 text-rose-900 dark:text-rose-200"
               }`}
             >
               {result.success ? (
-                <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5 text-emerald-600" />
               ) : (
-                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5 text-rose-600" />
               )}
               <div className="text-sm w-full">
                 <p className="font-semibold">{result.message}</p>
                 {Array.isArray(result.errors) && result.errors.length > 0 && (
-                  <div className="mt-2 space-y-1 max-h-40 overflow-auto border-t border-status-error-border/60 pt-2">
+                  <div className="mt-2 space-y-1 max-h-40 overflow-auto border-t border-rose-500/20 pt-2 scrollbar-thin">
                     {result.errors.map((e, idx) => (
-                      <p key={idx} className="text-xs text-status-error-text font-mono">
+                      <p key={idx} className="text-xs text-rose-700 dark:text-rose-300 font-mono">
                         Row #{e.index !== undefined ? e.index + 1 : idx + 1}: {e.error}
                       </p>
                     ))}
@@ -443,12 +465,12 @@ const BulkImportModal = ({
 
           {/* Contextual defaults hint */}
           {Object.keys(activeDefaults).length > 0 && (
-            <div className="rounded-xl border border-primary/25 bg-primary-soft/60 text-primary-ink px-3 py-2.5 text-xs flex items-start gap-2">
+            <div className="rounded-2xl border border-primary/25 bg-primary/5 text-ink px-4 py-3 text-xs flex items-start gap-2.5">
               <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-primary" />
               <span>
                 Pre-filled from your current view —{" "}
                 {Object.entries(activeDefaults).map(([k, v]) => (
-                  <code key={k} className="font-mono font-bold bg-primary-soft border border-primary/25 rounded px-1 py-0.5 mx-0.5">{k}={v}</code>
+                  <code key={k} className="font-mono font-bold bg-primary/10 border border-primary/25 rounded-md px-1.5 py-0.5 mx-0.5">{k}={v}</code>
                 ))}{" "}
                 will be applied to every blank row automatically. You can still override any cell in the file.
               </span>
@@ -456,8 +478,8 @@ const BulkImportModal = ({
           )}
 
           {/* Sample Download Bar */}
-          <div className="flex flex-wrap items-center justify-between bg-primary-soft/50 border border-primary-surface p-3 rounded-xl gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-primary-dark">
+          <div className="flex flex-wrap items-center justify-between bg-surface-subtle/70 border border-line/70 p-3.5 rounded-2xl gap-2 shadow-2xs">
+            <div className="flex items-center gap-2 text-xs font-semibold text-ink">
               <FileDown className="w-4 h-4 text-primary" />
               <span>Download Dummy Sample File:</span>
             </div>
@@ -485,14 +507,14 @@ const BulkImportModal = ({
 
           {/* Format Guide / Docs */}
           {columns.length > 0 && (
-            <div className="rounded-xl border border-line bg-surface p-3">
+            <div className="rounded-2xl border border-line/70 bg-surface p-4 shadow-card">
               <div className="flex items-center gap-2 mb-2">
                 <Info className="w-4 h-4 text-primary" />
-                <p className="text-xs font-bold text-ink-soft uppercase tracking-wider">
+                <p className="text-xs font-bold text-ink-muted uppercase tracking-wider">
                   File Format Guide — {itemLabel}
                 </p>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto scrollbar-thin">
                 <table className="w-full text-left text-[11px]">
                   <thead>
                     <tr className="text-ink-faint uppercase tracking-wider border-b border-line">

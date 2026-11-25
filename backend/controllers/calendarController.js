@@ -4,11 +4,29 @@ const getCalendar = async (req, res) => {
   try {
     const tenantId = req.user?.tenantId;
     const query = tenantId ? { tenantId } : {};
-    const { fromDate, toDate, startDate, endDate, type, year } = req.query;
+    const { fromDate, toDate, startDate, endDate, type, year, month, upcoming } = req.query;
     
     if (type) query.type = type;
     
-    if (year) {
+    if (upcoming === 'true') {
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      query.$or = [
+        { date: { $gte: todayStart } },
+        { endDate: { $gte: todayStart } },
+        { startDate: { $gte: todayStart } }
+      ];
+    } else if (month) {
+      const m = parseInt(month, 10); // 1-12 or 0-11
+      const normalizedMonth = m >= 1 && m <= 12 ? m - 1 : m;
+      const yr = year ? parseInt(year, 10) : new Date().getFullYear();
+      const startOfMonth = new Date(Date.UTC(yr, normalizedMonth, 1, 0, 0, 0));
+      const endOfMonth = new Date(Date.UTC(yr, normalizedMonth + 1, 0, 23, 59, 59, 999));
+      query.$or = [
+        { date: { $gte: startOfMonth, $lte: endOfMonth } },
+        { startDate: { $gte: startOfMonth, $lte: endOfMonth } }
+      ];
+    } else if (year) {
       const yr = parseInt(year, 10);
       const startOfYear = new Date(`${yr}-01-01T00:00:00.000Z`);
       const endOfYear = new Date(`${yr}-12-31T23:59:59.999Z`);

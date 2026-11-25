@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar,
@@ -27,17 +28,33 @@ import Button from "../common/ui/Button";
 import Card from "../common/ui/Card";
 import Badge from "../common/ui/Badge";
 import DashboardHeader from "../common/ui/DashboardHeader";
-import { Select, Textarea } from "../common/ui/Input";
+import { Select, Textarea, Input } from "../common/ui/Input";
 import UniversalSpinner from "../common/ui/UniversalSpinner";
 import EmptyState from "../common/ui/EmptyState";
 import Modal from "../common/ui/Modal";
+import { usePermissions } from "../../contexts/PermissionsContext";
 
 export default function LeaveApprovalQueue() {
+  const navigate = useNavigate();
+  const { can } = usePermissions();
+  const canManageFacultyLeaves = can("leaves:faculty_manage") || can("leaves:faculty_approve") || can("leaves:manage");
   const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("teacher-pending"); // 'teacher-pending' | 'mentor-pending' | 'all'
+  const [activeTab, setActiveTab] = useState("teacher-pending"); // 'teacher-pending' | 'mentor-pending' | 'all' | 'my-leaves' | 'apply'
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSection, setSelectedSection] = useState("all");
+
+  // Faculty Apply Form State
+  const [applyForm, setApplyForm] = useState({
+    leaveType: "casual",
+    fromDate: "",
+    toDate: "",
+    reason: "",
+    reasonDescription: "",
+  });
+  const [applySubmitting, setApplySubmitting] = useState(false);
+  const [applyError, setApplyError] = useState("");
+  const [applySuccess, setApplySuccess] = useState("");
 
   // Action Modal State
   const [actionModalOpen, setActionModalOpen] = useState(false);
@@ -49,6 +66,10 @@ export default function LeaveApprovalQueue() {
   const [actionResult, setActionResult] = useState(null);
 
   const fetchLeaves = async () => {
+    if (activeTab === "apply") {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       let res;
@@ -56,6 +77,8 @@ export default function LeaveApprovalQueue() {
         res = await api.get("/leaves/teacher/pending");
       } else if (activeTab === "mentor-pending") {
         res = await api.get("/leaves/mentor/pending");
+      } else if (activeTab === "my-leaves") {
+        res = await api.get("/leaves/faculty/my");
       } else {
         res = await api.get("/leaves/section/all", {
           params: {
@@ -71,6 +94,43 @@ export default function LeaveApprovalQueue() {
       console.error("Error fetching leave queue:", err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleApplySubmit = async (e) => {
+    e.preventDefault();
+    setApplyError("");
+    setApplySuccess("");
+
+    if (!applyForm.fromDate || !applyForm.toDate || !applyForm.reason || !applyForm.reasonDescription) {
+      setApplyError("All fields are required.");
+      return;
+    }
+    if (new Date(applyForm.fromDate) > new Date(applyForm.toDate)) {
+      setApplyError("From Date cannot be after To Date.");
+      return;
+    }
+
+    try {
+      setApplySubmitting(true);
+      const res = await api.post("/leaves/faculty/apply", applyForm);
+      if (res.data?.success) {
+        setApplySuccess("Your leave request has been submitted to the Administrator for approval.");
+        setApplyForm({
+          leaveType: "casual",
+          fromDate: "",
+          toDate: "",
+          reason: "",
+          reasonDescription: "",
+        });
+        setTimeout(() => {
+          setActiveTab("my-leaves");
+        }, 1200);
+      }
+    } catch (err) {
+      setApplyError(err.response?.data?.message || "Failed to submit leave request.");
+    } finally {
+      setApplySubmitting(false);
     }
   };
 
@@ -127,6 +187,12 @@ export default function LeaveApprovalQueue() {
 
   // Filter leaves by search and section
   const filteredLeaves = leaves.filter((l) => {
+    if (activeTab === "my-leaves") {
+      const q = searchQuery.toLowerCase();
+      const sReason = (l.reason || "").toLowerCase();
+      const sDesc = (l.reasonDescription || "").toLowerCase();
+      return !q || sReason.includes(q) || sDesc.includes(q);
+    }
     const matchesSection = selectedSection === "all" || l.section === selectedSection;
     const sName = l.student?.name?.toLowerCase() || "";
     const sRoll = l.student?.rollNo?.toLowerCase() || "";
@@ -138,11 +204,15 @@ export default function LeaveApprovalQueue() {
 
   const getLeaveTypeBadge = (type) => {
     switch (type) {
+      case "casual":
+        return <Badge tone="primary">Casual Leave</Badge>;
       case "medical":
         return <Badge tone="danger">Medical</Badge>;
       case "od":
       case "on-duty":
         return <Badge tone="purple">On Duty (OD)</Badge>;
+      case "academic":
+        return <Badge tone="purple">Academic</Badge>;
       case "personal":
         return <Badge tone="primary">Personal</Badge>;
       case "bereavement":
@@ -188,7 +258,7 @@ export default function LeaveApprovalQueue() {
       <Card className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           {/* Tabs */}
-          <div className="flex items-center gap-1.5 bg-surface-alt p-1 rounded-xl border border-line text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-1.5 bg-surface-alt p-1 rounded-xl border border-line text-xs font-semibold">
             <button
               type="button"
               onClick={() => setActiveTab("teacher-pending")}
@@ -221,6 +291,41 @@ export default function LeaveApprovalQueue() {
             >
               <span>All Section Leaves</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("my-leaves")}
+              className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${activeTab === "my-leaves"
+                ? "bg-surface text-primary shadow-2xs font-bold"
+                : "text-ink-soft hover:text-ink"
+                }`}
+            >
+              <Calendar className="h-3.5 w-3.5" />
+              <span>My Leaves</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("apply")}
+              className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${activeTab === "apply"
+                ? "bg-primary text-white shadow-2xs font-bold"
+                : "text-primary hover:bg-primary/10"
+                }`}
+            >
+              <Send className="h-3.5 w-3.5" />
+              <span>Apply for Leave</span>
+            </button>
+
+            {canManageFacultyLeaves && (
+              <button
+                type="button"
+                onClick={() => navigate("/admin/leaves")}
+                className="px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 bg-primary/15 hover:bg-primary/25 text-primary font-bold border border-primary/30"
+                title="You hold delegated institutional authority to review faculty leave requests"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                <span>Faculty Leaves (Delegated Review)</span>
+                <ArrowUpRight className="h-3 w-3 text-primary" />
+              </button>
+            )}
           </div>
 
           {/* Search & Section Filter */}
@@ -258,8 +363,176 @@ export default function LeaveApprovalQueue() {
         </div>
       </Card>
 
-      {/* Requests List */}
-      {loading ? (
+      {/* Requests List or Faculty Tab */}
+      {activeTab === "apply" ? (
+        <Card className="max-w-2xl mx-auto p-6 border-line">
+          <form onSubmit={handleApplySubmit} className="space-y-4">
+            <div>
+              <h3 className="text-base font-bold text-ink">Apply for Faculty Leave</h3>
+              <p className="text-xs text-ink-soft">
+                Submit an institutional leave request for administrator approval. Approved leaves are automatically credited to your payroll attendance record.
+              </p>
+            </div>
+
+            {applyError && (
+              <div className="p-3 text-xs rounded-xl bg-danger/10 text-danger border border-danger/20 font-medium">
+                {applyError}
+              </div>
+            )}
+            {applySuccess && (
+              <div className="p-3 text-xs rounded-xl bg-success/10 text-success border border-success/20 font-medium">
+                {applySuccess}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-ink-faint uppercase mb-1">Leave Category</label>
+                <Select
+                  value={applyForm.leaveType}
+                  onChange={(e) => setApplyForm((p) => ({ ...p, leaveType: e.target.value }))}
+                >
+                  <option value="casual">Casual Leave</option>
+                  <option value="medical">Medical Leave</option>
+                  <option value="od">On Duty (OD)</option>
+                  <option value="academic">Academic / Conference</option>
+                  <option value="personal">Personal Leave</option>
+                  <option value="bereavement">Bereavement</option>
+                  <option value="other">Other</option>
+                </Select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-ink-faint uppercase mb-1">From Date</label>
+                <input
+                  type="date"
+                  required
+                  value={applyForm.fromDate}
+                  onChange={(e) => setApplyForm((p) => ({ ...p, fromDate: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-line bg-surface text-ink outline-none focus:ring-2 focus:ring-primary"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-ink-faint uppercase mb-1">To Date</label>
+                <input
+                  type="date"
+                  required
+                  value={applyForm.toDate}
+                  onChange={(e) => setApplyForm((p) => ({ ...p, toDate: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-line bg-surface text-ink outline-none focus:ring-2 focus:ring-primary"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-ink-faint uppercase mb-1">Subject / Reason Title</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Attending International Conference on Machine Learning"
+                value={applyForm.reason}
+                onChange={(e) => setApplyForm((p) => ({ ...p, reason: e.target.value }))}
+                className="w-full px-3 py-2 text-xs rounded-xl border border-line bg-surface text-ink outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-ink-faint uppercase mb-1">Detailed Explanation & Justification</label>
+              <Textarea
+                rows={4}
+                required
+                placeholder="Provide detailed explanation and coverage plan for classes scheduled during this duration..."
+                value={applyForm.reasonDescription}
+                onChange={(e) => setApplyForm((p) => ({ ...p, reasonDescription: e.target.value }))}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setActiveTab("my-leaves")}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm" loading={applySubmitting} leftIcon={Send}>
+                Submit Leave Application
+              </Button>
+            </div>
+          </form>
+        </Card>
+      ) : activeTab === "my-leaves" ? (
+        loading ? (
+          <div className="py-20 flex justify-center">
+            <UniversalSpinner size="lg" />
+          </div>
+        ) : filteredLeaves.length === 0 ? (
+          <EmptyState
+            icon={CalendarCheck}
+            title="No Personal Leave Applications"
+            description="You have not submitted any faculty leave requests yet. Click 'Apply for Leave' to submit one."
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {filteredLeaves.map((leave) => {
+              const adminDecision = (leave.approvalChain || []).find((s) => s.role === "admin" && s.status !== "pending");
+              return (
+                <div
+                  key={leave._id}
+                  className="p-5 rounded-2xl border border-line bg-surface shadow-2xs space-y-4 flex flex-col justify-between"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        {getLeaveTypeBadge(leave.leaveType)}
+                        <h4 className="font-bold text-ink mt-2 text-sm">{leave.reason}</h4>
+                      </div>
+                      <Badge
+                        tone={
+                          leave.status === "approved" || leave.status === "attendance-updated"
+                            ? "success"
+                            : leave.status === "rejected"
+                            ? "danger"
+                            : "warning"
+                        }
+                      >
+                        {leave.status === "approved" || leave.status === "attendance-updated"
+                          ? "Approved by Admin"
+                          : leave.status === "rejected"
+                          ? "Rejected"
+                          : "Pending Admin Review"}
+                      </Badge>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-xs text-ink-soft">
+                      <Calendar className="h-3.5 w-3.5 text-primary" />
+                      <span className="font-semibold text-ink">
+                        {formatDateDMY(leave.fromDate)}
+                        {leave.fromDate !== leave.toDate && ` — ${formatDateDMY(leave.toDate)}`}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-ink-soft bg-surface-alt p-3 rounded-xl border border-line">
+                      {leave.reasonDescription}
+                    </p>
+
+                    {adminDecision && adminDecision.remarks && (
+                      <div className="p-2.5 rounded-xl bg-surface-alt/80 border border-line text-xs space-y-1">
+                        <span className="font-bold text-ink text-[11px] uppercase tracking-wider">
+                          Administrator Remarks:
+                        </span>
+                        <p className="text-ink-soft">{adminDecision.remarks}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="text-[11px] text-ink-faint border-t border-line/50 pt-2 flex justify-between">
+                    <span>Submitted on {formatDateDMY(leave.createdAt)}</span>
+                    <span className="font-medium">Strictly Confidential (Admin Only)</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : loading ? (
         <div className="py-20 flex justify-center">
           <UniversalSpinner size="lg" />
         </div>

@@ -7,7 +7,7 @@ import SubjectCard from './SubjectsCard';
 import SubjectFilters from './SubjectsFilters';
 import { useTheme } from '../../contexts/ThemeContexts';
 import DashboardHeader from '../common/ui/DashboardHeader';
-import StatCard from '../common/ui/StatCard';
+import StatTile from '../common/ui/StatTile';
 import EmptyState from '../common/ui/EmptyState';
 import Card from '../common/ui/Card';
 import {
@@ -122,7 +122,7 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
 
       // Semester filter
       if (filters.semester) {
-        filtered = filtered.filter(group => group.semester === filters.semester);
+        filtered = filtered.filter(group => String(group.semester) === String(filters.semester));
       }
 
       // Section filter
@@ -137,7 +137,8 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
   const fetchSubjects = async () => {
     setLoading(true);
     try {
-      const response = await api.get('/subjects/all');
+      const queryParam = (role === 'student' || role === 'parent') ? '?allSemesters=true' : '';
+      const response = await api.get(`/subjects/all${queryParam}`);
 
       // Handle different response structures based on role
       if (role === 'teacher') {
@@ -153,12 +154,36 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
         });
       }
       else if (role === 'student' || role === 'parent') {
-        // Student & Parent view - using subjects array directly
-        const studentSubjects = response.data.subjects || response.data.data || [];
+        // Student & Parent view - normalize so group.sections and group.assignments always exist
+        const rawSubjects = response.data.subjects || response.data.data || [];
+        const studentSubjects = rawSubjects.map(item => ({
+          ...item,
+          id: item.id || item._id,
+          subjectName: item.subjectName || item.subject?.subjectName,
+          subjectCode: item.subjectCode || item.subject?.subjectCode,
+          semester: item.semester || item.subject?.semester,
+          credits: item.credits ?? item.subject?.credits ?? 0,
+          description: item.description || item.subject?.description || '',
+          sections: item.sections || (item.section ? [item.section] : []),
+          assignments: item.assignments || (item.teacher ? [{
+            assignmentId: item.id || item._id,
+            section: item.section || 'A',
+            assignedDate: item.assignedDate || new Date().toISOString(),
+            teacher: item.teacher,
+            studentsCount: item.studentsCount || 0
+          }] : []),
+          totalStudents: item.studentsCount || 0,
+          teacher: item.teacher || null
+        }));
         setSubjects(studentSubjects);
         setFilteredGroups(studentSubjects); // For student/parent, we don't group
         setStudentInfo(response.data.studentInfo);
         setStats({});
+
+        const curSem = response.data.studentInfo?.semester;
+        if (curSem && !filters.semester) {
+          setFilters(prev => ({ ...prev, semester: String(curSem) }));
+        }
       }
       else {
         // Admin view - using subjects array
@@ -197,7 +222,7 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
       if (filters.semester) {
         result = result.filter(item => {
           const subject = item.subject || item;
-          return subject.semester === filters.semester;
+          return String(subject.semester) === String(filters.semester);
         });
       }
 
@@ -208,14 +233,14 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
   // Get unique semesters for filter
   const uniqueSemesters = useMemo(() => {
     if (role === 'teacher') {
-      return [...new Set(groupedSubjects.map(g => g.semester).filter(Boolean))];
+      return [...new Set(groupedSubjects.map(g => g.semester).filter(Boolean))].sort((a, b) => Number(a) - Number(b));
     }
     return [...new Set(
       subjects.map(item => {
         const subject = item.subject || item;
         return subject.semester;
       }).filter(Boolean)
-    )];
+    )].sort((a, b) => Number(a) - Number(b));
   }, [groupedSubjects, subjects, role]);
 
   // Get unique sections for filter (teacher view only)
@@ -337,10 +362,10 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
 
         {/* Teacher Stats Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatCard label="Total Subjects" value={groupedSubjects.length} icon={BookOpen} tone="primary" subtitle="Unique subjects" />
-          <StatCard label="Total Sections" value={stats.totalSections || 0} icon={Layers} tone="secondary" subtitle="Across all subjects" />
-          <StatCard label="Total Students" value={groupedSubjects.reduce((sum, g) => sum + g.totalStudents, 0)} icon={Users} tone="info" subtitle="Across all sections" />
-          <StatCard label="Assignments" value={subjects.length} icon={CheckCircle} tone="warning" subtitle="Individual assignments" />
+          <StatTile label="Total Subjects" value={groupedSubjects.length} icon={BookOpen} tone="primary" subtitle="Unique subjects" />
+          <StatTile label="Total Sections" value={stats.totalSections || 0} icon={Layers} tone="secondary" subtitle="Across all subjects" />
+          <StatTile label="Total Students" value={groupedSubjects.reduce((sum, g) => sum + g.totalStudents, 0)} icon={Users} tone="info" subtitle="Across all sections" />
+          <StatTile label="Assignments" value={subjects.length} icon={CheckCircle} tone="warning" subtitle="Individual assignments" />
         </div>
 
         {/* Filters */}
@@ -409,7 +434,7 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
 
                       {/* Sections Tags */}
                       <div className="flex flex-wrap gap-2 mb-3">
-                        {group.sections.map(section => (
+                        {(group.sections || []).map(section => (
                           <span
                             key={section}
                             className="px-3 py-1 rounded-full text-sm font-medium border"
@@ -424,17 +449,26 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
                         ))}
                       </div>
 
-                      {/* Quick Stats */}
-                      <div className="flex items-center gap-4 text-sm">
-                        <span className="flex items-center gap-1 text-ink-soft">
-                          <Users className="w-4 h-4" />
-                          {group.totalStudents} students
-                        </span>
-                        <span className="flex items-center gap-1 text-ink-soft">
-                          <Layers className="w-4 h-4" />
-                          {group.sections.length} section{group.sections.length !== 1 ? 's' : ''}
-                        </span>
-                      </div>
+                      {/* Quick Stats or Faculty Info */}
+                      {role === 'student' || role === 'parent' ? (
+                        <div className="flex items-center gap-3 text-sm">
+                          <span className="flex items-center gap-1.5 text-ink-soft">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            Faculty: <strong className="text-ink font-semibold">{group.teacher?.name || "Assigned by Department"}</strong>
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-4 text-sm">
+                          <span className="flex items-center gap-1 text-ink-soft">
+                            <Users className="w-4 h-4" />
+                            {group.totalStudents || 0} students
+                          </span>
+                          <span className="flex items-center gap-1 text-ink-soft">
+                            <Layers className="w-4 h-4" />
+                            {(group.sections || []).length} section{(group.sections || []).length !== 1 ? 's' : ''}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <button
@@ -455,9 +489,9 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
                   <div className="p-4 bg-background space-y-3">
                     <h4 className="text-sm font-medium text-ink mb-2 flex items-center gap-2">
                       <Calendar className="w-4 h-4" style={{ color: colors.primary }} />
-                      Assignment Details by Section
+                      {role === 'student' ? 'Faculty & Section Details' : 'Assignment Details by Section'}
                     </h4>
-                    {group.assignments.map((assignment, idx) => (
+                    {(group.assignments || []).map((assignment, idx) => (
                       <div
                         key={assignment.assignmentId || idx}
                         className="bg-surface rounded-lg p-3 flex items-center justify-between hover:shadow-sm transition"
@@ -533,12 +567,19 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
                           </span>
                         </div>
                         <div className="flex items-center gap-4 text-sm">
-                          <span className="flex items-center gap-1 text-ink-soft">
-                            <Users className="w-4 h-4" />
-                            {group.totalStudents} students
-                          </span>
+                          {role === 'student' || role === 'parent' ? (
+                            <span className="flex items-center gap-1.5 text-ink-soft">
+                              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                              Faculty: <strong className="text-ink font-semibold">{group.teacher?.name || "Assigned per Timetable"}</strong>
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1 text-ink-soft">
+                              <Users className="w-4 h-4" />
+                              {group.totalStudents || 0} students
+                            </span>
+                          )}
                           <span className="flex flex-wrap gap-1">
-                            {group.sections.map(s => (
+                            {(group.sections || []).map(s => (
                               <span
                                 key={s}
                                 className="text-xs px-2 py-0.5 rounded"
@@ -556,7 +597,7 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-ink-faint">
-                        {group.assignments.length} assignment{group.assignments.length !== 1 ? 's' : ''}
+                        {(group.assignments || []).length} assignment{(group.assignments || []).length !== 1 ? 's' : ''}
                       </span>
                       {expandedGroups.has(group.id) ? (
                         <ChevronUp className="w-5 h-5 text-ink-faint" />
@@ -571,7 +612,7 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
                 {expandedGroups.has(group.id) && (
                   <div className="p-4 bg-background border-t border-line">
                     <div className="space-y-2">
-                      {group.assignments.map((assignment, idx) => (
+                      {(group.assignments || []).map((assignment, idx) => (
                         <div key={idx} className="flex items-center justify-between text-sm">
                           <span className="text-ink-soft">Section {assignment.section}</span>
                           <span className="text-ink-soft">

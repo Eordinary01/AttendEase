@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   Building2,
   Plus,
@@ -19,10 +20,11 @@ import Card from "../common/ui/Card";
 import Modal from "../common/ui/Modal";
 import Badge from "../common/ui/Badge";
 import DashboardHeader from "../common/ui/DashboardHeader";
-import StatCard from "../common/ui/StatCard";
+import StatTile from "../common/ui/StatTile";
 import UniversalSpinner from "../common/ui/UniversalSpinner";
 
 const ExamHallManager = () => {
+  const confirm = useConfirm();
   const [halls, setHalls] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -134,7 +136,7 @@ const ExamHallManager = () => {
   };
 
   const handleDelete = async (hallId, hallCode) => {
-    if (!window.confirm(`Are you sure you want to delete exam hall '${hallCode}'?`)) {
+    if (!(await confirm({ title: "Delete Exam Hall", description: `Are you sure you want to delete exam hall '${hallCode}'?`, confirmLabel: "Delete" }))) {
       return;
     }
 
@@ -143,7 +145,7 @@ const ExamHallManager = () => {
       fetchHalls();
     } catch (err) {
       logError("Delete hall error", err);
-      alert(err.response?.data?.message || "Failed to delete exam hall.");
+      window.notifyToast?.(err.response?.data?.message || "Failed to delete exam hall.", "error");
     }
   };
 
@@ -186,19 +188,19 @@ const ExamHallManager = () => {
 
       {/* KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <StatCard
+        <StatTile
           icon={DoorOpen}
           label="Registered Halls"
           value={halls.length}
           tone="primary"
         />
-        <StatCard
+        <StatTile
           icon={Users}
           label="Total Seating Capacity"
           value={`${totalCapacity} seats`}
           tone="success"
         />
-        <StatCard
+        <StatTile
           icon={CheckCircle}
           label="Active Venues"
           value={halls.filter((h) => h.isActive).length}

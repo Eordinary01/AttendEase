@@ -6,13 +6,13 @@ const alertSchema = new mongoose.Schema({
     type: String,
     required: true,
     trim: true,
-    maxlength: 1000
+    maxlength: 5000
   },
   title: {
     type: String,
     default: 'Announcement',
     trim: true,
-    maxlength: 100
+    maxlength: 250
   },
   type: {
     type: String,
@@ -73,6 +73,16 @@ const alertSchema = new mongoose.Schema({
   expiryDate: {
     type: Date,
     default: null
+  },
+  actionUrl: {
+    type: String,
+    trim: true,
+    default: null,
+  },
+  actionLabel: {
+    type: String,
+    trim: true,
+    default: null,
   },
   metadata: {
     type: mongoose.Schema.Types.Mixed,

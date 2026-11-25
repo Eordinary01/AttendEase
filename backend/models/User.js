@@ -13,6 +13,19 @@ const userSchema = mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    // Dual Email Architecture: Personal vs Institutional College Email
+    personalEmail: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      default: null,
+    },
+    collegeEmail: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      default: null,
+    },
     password: {
       type: String,
       required: true,
@@ -78,6 +91,24 @@ const userSchema = mongoose.Schema(
     specialization: { type: String, trim: true },
     joiningDate: { type: Date, default: null },
 
+    // Staff Compensation & Payroll Configuration
+    salaryProfile: {
+      payModel: { type: String, enum: ['monthly', 'per_lecture'], default: 'monthly' },
+      baseSalary: { type: Number, default: 55000 },
+      perLectureRate: { type: Number, default: 1200 },
+      allowances: {
+        hra: { type: Number, default: 12000 },
+        da: { type: Number, default: 6000 },
+        special: { type: Number, default: 2000 },
+      },
+      deductions: {
+        pf: { type: Number, default: 3600 },
+        tax: { type: Number, default: 2500 },
+        penaltyPerAbsence: { type: Number, default: 800 },
+      },
+      effectiveFrom: { type: Date, default: Date.now },
+    },
+
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Tenant",
@@ -101,6 +132,17 @@ const userSchema = mongoose.Schema(
     tokenVersion: { type: Number, default: 0 },
     profileComplete: { type: Boolean, default: false },
     avatar: { type: String, trim: true, default: null },
+    avatarStatus: {
+      type: String,
+      enum: ["none", "pending", "verified", "rejected"],
+      default: function () {
+        return this.avatar ? "verified" : "none";
+      },
+      index: true,
+    },
+    avatarVerifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    avatarVerifiedAt: { type: Date, default: null },
+    avatarRejectionReason: { type: String, default: null },
 
     // Custom roles assigned to teachers with optional academic cohort scoping (Option B)
     customRoles: [{
@@ -118,6 +160,9 @@ const userSchema = mongoose.Schema(
     parentName: { type: String, trim: true },
     parentPhone: { type: String, trim: true },
     parentEmail: { type: String, lowercase: true, trim: true },
+    parentEmailVerified: { type: Boolean, default: false },
+    parentEmailVerificationOTP: { type: String, default: null },
+    parentEmailVerificationExpires: { type: Date, default: null },
 
     // Face recognition (ATTEND-AI integration — Phase 1)
     // Stored descriptor from face-api.js (128-dim or 512-dim FloatArray,
@@ -166,6 +211,11 @@ const userSchema = mongoose.Schema(
     lastPromotedAt: { type: Date, default: null },
     isDeleted: { type: Boolean, default: false, index: true },
     deletedAt: { type: Date, default: null },
+    customProfileFields: {
+      type: Map,
+      of: mongoose.Schema.Types.Mixed,
+      default: () => new Map(),
+    },
   },
   { timestamps: true },
 );
@@ -178,6 +228,8 @@ userSchema.index({ rollNo: 1 });
 userSchema.index({ "subjectAttendance.subjectId": 1 });
 userSchema.index({ tenantId: 1, role: 1 });
 userSchema.index({ tenantId: 1, email: 1 }, { unique: true });
+userSchema.index({ tenantId: 1, collegeEmail: 1 }, { sparse: true });
+userSchema.index({ tenantId: 1, personalEmail: 1 }, { sparse: true });
 userSchema.index({ tenantId: 1, rollNo: 1 }, { unique: true, sparse: true });
 userSchema.index({ tenantId: 1, courseId: 1 });
 userSchema.index({ tenantId: 1, semester: 1 });

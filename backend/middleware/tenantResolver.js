@@ -24,6 +24,11 @@ function extractTenantSubdomain(host) {
   if (!host || typeof host !== 'string') return null;
   const cleanHost = host.split(':')[0].toLowerCase();
 
+  // If host is an IPv4 address (e.g. 192.168.1.6 or 127.0.0.1) or localhost, it does not represent a subdomain
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(cleanHost) || cleanHost === 'localhost') {
+    return null;
+  }
+
   const isPlatformHost = PLATFORM_DOMAINS.some((suffix) => cleanHost.endsWith(`.${suffix}`));
   const parts = cleanHost.split('.');
 
@@ -67,6 +72,7 @@ const tenantResolver = async (req, res, next) => {
   try {
     let tenant = null;
     const host = req.headers.host;
+    const cleanHost = (host || '').split(':')[0].toLowerCase();
     const tenantId = req.headers['x-tenant-id'];
     let cacheKey = null;
 
@@ -203,9 +209,10 @@ const tenantResolver = async (req, res, next) => {
         }
       }
 
-      // C4: Development / Localhost Fallback for Unauthenticated Requests
+      // C4: Development / Localhost / LAN Fallback for Unauthenticated Requests
       const isDevOrTest = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test' || !process.env.NODE_ENV;
-      if (!tenant && isDevOrTest && (host?.includes('localhost') || host?.includes('127.0.0.1'))) {
+      const isLocalOrLanHost = host?.includes('localhost') || host?.includes('127.0.0.1') || /^192\.168\./.test(cleanHost) || /^10\./.test(cleanHost) || /^172\.(1[6-9]|2\d|3[0-1])\./.test(cleanHost);
+      if (!tenant && isDevOrTest && isLocalOrLanHost) {
         tenant = await Tenant.findOne({ subdomain: 'default' }).lean();
         if (!tenant) {
           tenant = await Tenant.findOne().sort({ createdAt: -1 }).lean();

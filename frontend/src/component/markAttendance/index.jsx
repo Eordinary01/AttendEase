@@ -19,6 +19,10 @@ import {
   Wifi,
   WifiOff,
   Lock,
+  Award,
+  ShieldCheck,
+  FileCheck,
+  Info,
 } from "lucide-react";
 import api from "../../utils/api";
 import { formatDateReadable, getLocalTodayStr } from "../../utils/dateUtils";
@@ -33,7 +37,7 @@ import {
 } from "../../utils/offlineSync";
 import DashboardHeader from "../common/ui/DashboardHeader";
 import Card from "../common/ui/Card";
-import StatCard from "../common/ui/StatCard";
+import StatTile from "../common/ui/StatTile";
 import Button from "../common/ui/Button";
 import EmptyState from "../common/ui/EmptyState";
 
@@ -85,6 +89,10 @@ export default function MarkAttendance() {
   const [sectionEntries, setSectionEntries] = useState([]);
   const [classSlots, setClassSlots] = useState([]);
   const [selectedSlotId, setSelectedSlotId] = useState("");
+  const [eventProofs, setEventProofs] = useState({});
+  const [selectedProofModal, setSelectedProofModal] = useState(null);
+  const [ingressStatusMap, setIngressStatusMap] = useState({});
+  const [turnstileActive, setTurnstileActive] = useState(false);
   const [slotLoading, setSlotLoading] = useState(false);
   const [stats, setStats] = useState({
     totalStudents: 0,
@@ -316,6 +324,40 @@ export default function MarkAttendance() {
       const studentsData = response.data?.data?.students || response.data?.data || response.data || [];
       setStudents(studentsData);
 
+      // Phase 4: Fetch verified event attendance proofs for this date & section
+      try {
+        const proofsRes = await api.get('/attendance/event-proofs', {
+          params: { date: selectedDate, section: selectedSection },
+          signal,
+        });
+        if (proofsRes.data?.success && proofsRes.data?.data) {
+          setEventProofs(proofsRes.data.data);
+        }
+      } catch (err) {
+        // Non-fatal - continue without proofs
+      }
+
+      // Fetch Campus Ingress & Turnstile Status for Roster
+      try {
+        const studentIds = studentsData.map((s) => s._id).join(',');
+        if (studentIds) {
+          const ingressRes = await api.get('/campus-access/today-status', {
+            params: { studentIds },
+            signal,
+          });
+          if (ingressRes.data?.success && ingressRes.data.enabled !== false) {
+            setIngressStatusMap(ingressRes.data.statusMap || {});
+            setTurnstileActive(true);
+          } else {
+            setIngressStatusMap({});
+            setTurnstileActive(false);
+          }
+        }
+      } catch (ingErr) {
+        setIngressStatusMap({});
+        setTurnstileActive(false);
+      }
+
       if (studentsData.length === 0) {
         showToast(`No students found in section ${selectedSection}`, false);
         setAttendanceData({});
@@ -371,7 +413,7 @@ export default function MarkAttendance() {
 
         response.data.attendance.forEach((record) => {
           if (validStudentIds.has(record.studentId._id)) {
-            existingAttendanceMap[record.studentId._id] = record.status === "present";
+            existingAttendanceMap[record.studentId._id] = record.status === "od" ? "od" : record.status === "present";
           }
         });
 
@@ -469,9 +511,14 @@ export default function MarkAttendance() {
     }
 
     setIsLoading(true);
-    const formattedAttendance = {};
-    validEntries.forEach(([studentId, isPresent]) => {
-      formattedAttendance[studentId] = isPresent ? "present" : "absent";
+    const formattedAttendance = validEntries.map(([studentId, val]) => {
+      const isOD = val === "od";
+      const isPresent = val === true || val === "present";
+      return {
+        studentId,
+        status: isOD ? "od" : isPresent ? "present" : "absent",
+        eventProof: isOD ? eventProofs[studentId] : undefined,
+      };
     });
 
     const payload = {
@@ -740,26 +787,26 @@ export default function MarkAttendance() {
       {/* Selected Section Indicator & Stats Row */}
       {selectedSection && students.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard
+          <StatTile
             label="Active Target"
             value={`Section ${selectedSection}`}
             subtitle={`${students.length} students enrolled`}
             tone="primary"
             icon={Book}
           />
-          <StatCard
+          <StatTile
             label="Filtered list"
             value={stats.totalStudents}
             tone="neutral"
             icon={Users}
           />
-          <StatCard
+          <StatTile
             label="Present Count"
             value={stats.presentCount}
             tone="success"
             icon={CheckCircle}
           />
-          <StatCard
+          <StatTile
             label="Absent Count"
             value={stats.absentCount}
             tone="danger"
@@ -853,7 +900,10 @@ export default function MarkAttendance() {
                 </thead>
                 <tbody className="divide-y divide-line text-sm">
                   {filteredStudents.map((student) => {
-                    const isChecked = attendanceData[student._id] === true;
+                    const isChecked = attendanceData[student._id] === true || attendanceData[student._id] === "present";
+                    const isOD = attendanceData[student._id] === "od";
+                    const proof = eventProofs[student._id];
+                    const ingress = ingressStatusMap[student._id];
 
                     return (
                       <motion.tr
@@ -861,19 +911,68 @@ export default function MarkAttendance() {
                         layout
                         className="hover:bg-background/70 transition-colors"
                       >
-                        <td className="py-3.5 pl-6 font-semibold text-ink flex items-center gap-3">
+                        <td className="py-3.5 pl-6 font-semibold text-ink flex items-center gap-3 flex-wrap">
                           <div className="h-8 w-8 rounded-xl bg-background flex items-center justify-center text-xs font-bold text-ink-faint border border-line flex-shrink-0">
                             {student.name?.charAt(0) || "?"}
                           </div>
                           <span className="truncate">{student.name}</span>
+                          {turnstileActive && (
+                            ingress ? (
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                                  ingress.isOnCampus
+                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                                    : ingress.lastDirection === "OUT"
+                                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+                                    : "bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700"
+                                }`}
+                                title={
+                                  ingress.isOnCampus
+                                    ? `Entered campus at ${new Date(ingress.firstInTime || ingress.lastLogTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} via ${ingress.gateId}`
+                                    : ingress.lastDirection === "OUT"
+                                    ? `Exited campus at ${new Date(ingress.lastLogTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                                    : "No turnstile entry recorded today"
+                                }
+                              >
+                                <span className={`w-1.5 h-1.5 rounded-full ${ingress.isOnCampus ? "bg-emerald-500 animate-pulse" : ingress.lastDirection === "OUT" ? "bg-amber-500" : "bg-slate-400"}`} />
+                                <span>
+                                  {ingress.isOnCampus
+                                    ? `On Campus (${new Date(ingress.firstInTime || ingress.lastLogTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`
+                                    : ingress.lastDirection === "OUT"
+                                    ? `Exited (${new Date(ingress.lastLogTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`
+                                    : "No Gate Entry"}
+                                </span>
+                              </span>
+                            ) : (
+                              <span
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-800/60 text-slate-400 border border-slate-200/80 dark:border-slate-700 shrink-0"
+                                title="No campus ingress recorded at turnstiles today"
+                              >
+                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                                <span>No Gate Entry</span>
+                              </span>
+                            )
+                          )}
+                          {proof && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedProofModal({ student, proof })}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition cursor-pointer shrink-0"
+                              title="Verified event attendance recorded. Click to view proof."
+                            >
+                              <Award className="w-3 h-3" />
+                              <span>OD Proof: {proof.eventTitle} ({proof.durationMinutes}m)</span>
+                            </button>
+                          )}
                         </td>
                         <td className="py-3.5 text-ink-soft font-mono text-xs">{student.rollNo || "N/A"}</td>
                         <td className="py-3.5 pr-6 text-center">
                           <div className="inline-flex rounded-xl p-0.5 bg-background border border-line shadow-inner">
                             <button
+                              type="button"
                               onClick={() => !existingAttendance && handleAttendanceChange(student._id, true)}
                               disabled={existingAttendance}
-                              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${isChecked
+                              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${isChecked
                                   ? "bg-primary text-white shadow-sm"
                                   : "text-ink-soft hover:text-ink"
                                 } ${existingAttendance ? "cursor-not-allowed opacity-80" : ""}`}
@@ -881,15 +980,31 @@ export default function MarkAttendance() {
                               Present
                             </button>
                             <button
+                              type="button"
                               onClick={() => !existingAttendance && handleAttendanceChange(student._id, false)}
                               disabled={existingAttendance}
-                              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${!isChecked
-                                  ? "bg-red-600 text-white shadow-sm"
+                              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${!isChecked && !isOD
+                                  ? "bg-rose-500 text-white shadow-sm"
                                   : "text-ink-soft hover:text-ink"
                                 } ${existingAttendance ? "cursor-not-allowed opacity-80" : ""}`}
                             >
                               Absent
                             </button>
+                            {proof && (
+                              <button
+                                type="button"
+                                onClick={() => !existingAttendance && handleAttendanceChange(student._id, "od")}
+                                disabled={existingAttendance}
+                                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${isOD
+                                    ? "bg-amber-500 text-white shadow-sm"
+                                    : "text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
+                                  } ${existingAttendance ? "cursor-not-allowed opacity-80" : ""}`}
+                                title="Approve On-Duty for verified event attendance"
+                              >
+                                <ShieldCheck className="w-3 h-3" />
+                                <span>OD</span>
+                              </button>
+                            )}
                           </div>
                         </td>
                       </motion.tr>
@@ -934,6 +1049,92 @@ export default function MarkAttendance() {
           </motion.div>
         )}
       </AnimatePresence>
+    
+      {/* Verified Event Proof Inspection Modal (User Decision #2) */}
+      {selectedProofModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-surface rounded-2xl max-w-md w-full border border-line shadow-pop p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <div className="flex items-center gap-2">
+                <Award className="w-5 h-5 text-amber-500" />
+                <h3 className="font-bold text-ink text-base">Verified Event Proof</h3>
+              </div>
+              <button
+                onClick={() => setSelectedProofModal(null)}
+                className="p-1 rounded-lg hover:bg-surface-subtle text-ink-muted hover:text-ink transition cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <p className="text-ink-muted">Student</p>
+                <p className="font-bold text-ink text-sm">{selectedProofModal.student.name} ({selectedProofModal.student.rollNo})</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2 p-3 rounded-xl bg-surface-subtle border border-line">
+                <div>
+                  <p className="text-ink-muted">Event</p>
+                  <p className="font-bold text-ink">{selectedProofModal.proof.eventTitle}</p>
+                </div>
+                <div>
+                  <p className="text-ink-muted">Venue</p>
+                  <p className="font-bold text-ink">{selectedProofModal.proof.venue || 'Campus'}</p>
+                </div>
+                <div>
+                  <p className="text-ink-muted">Check-In</p>
+                  <p className="font-mono text-ink font-semibold">
+                    {selectedProofModal.proof.checkIn ? new Date(selectedProofModal.proof.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-ink-muted">Check-Out</p>
+                  <p className="font-mono text-ink font-semibold">
+                    {selectedProofModal.proof.checkOut ? new Date(selectedProofModal.proof.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Ongoing / Timed'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  <span className="font-semibold">Duration Satisfied ({selectedProofModal.proof.durationMinutes}m attended)</span>
+                </div>
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider">{selectedProofModal.proof.status}</span>
+              </div>
+
+              {selectedProofModal.proof.proofHash && (
+                <div className="p-2 rounded-lg bg-surface-subtle font-mono text-[10px] text-ink-muted truncate">
+                  Seal: {selectedProofModal.proof.proofHash}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
+              <button
+                type="button"
+                onClick={() => setSelectedProofModal(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-ink-muted hover:text-ink hover:bg-surface-subtle transition cursor-pointer"
+              >
+                Close
+              </button>
+              {!existingAttendance && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleAttendanceChange(selectedProofModal.student._id, 'od');
+                    setSelectedProofModal(null);
+                    showToast(`Marked ${selectedProofModal.student.name} as OD based on verified proof`, true);
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-xs transition cursor-pointer"
+                >
+                  Approve OD for this Slot
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

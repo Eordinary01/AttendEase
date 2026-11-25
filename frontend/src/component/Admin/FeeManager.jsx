@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { motion } from "framer-motion";
-import { DollarSign, Plus, Trash2, X, Check, AlertCircle, Save, Eye, Filter, Clock, CheckCircle, Crown, Lock, LayoutGrid, List, RefreshCw } from "lucide-react";
+import { DollarSign, Plus, Trash2, X, Check, AlertCircle, Save, Eye, Filter, Clock, CheckCircle, Crown, Lock, LayoutGrid, List, RefreshCw, Download, Layers } from "lucide-react";
 import api from "../../utils/api";
 import { logError } from "../../utils/logger";
 import Modal from "../common/ui/Modal";
 import Button from "../common/ui/Button";
 import Card from "../common/ui/Card";
 import Badge from "../common/ui/Badge";
-import StatCard from "../common/ui/StatCard";
+import StatTile from "../common/ui/StatTile";
 import DashboardHeader from "../common/ui/DashboardHeader";
 import EmptyState from "../common/ui/EmptyState";
-import Table from "../common/ui/Table";
+import DataGrid from "../common/ui/DataGrid";
 import Input, { Select, Textarea } from "../common/ui/Input";
 import Skeleton from "../common/ui/Skeleton";
 import PricingModal from "../common/PricingModal";
@@ -22,6 +23,7 @@ const FEE_TYPES = ["tuition", "transport", "hostel", "other"];
 const PAYMENT_MODES = ["cash", "online", "cheque", "bank_transfer"];
 
 const FeeManager = () => {
+  const confirm = useConfirm();
   const [fees, setFees] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [students, setStudents] = useState([]);
@@ -51,13 +53,42 @@ const FeeManager = () => {
   const [visibleTxnCount, setVisibleTxnCount] = useState(25);
   const [visibleCohortFeeCount, setVisibleCohortFeeCount] = useState(25);
 
+  const [showSplitModal, setShowSplitModal] = useState(false);
+  const [splitFeeTarget, setSplitFeeTarget] = useState(null);
+  const [splitCount, setSplitCount] = useState(2);
+  const [splitting, setSplitting] = useState(false);
+
   const [formData, setFormData] = useState({
     studentId: "", feeType: "tuition", amount: "", dueDate: "", description: "",
-    lateFee: 0, academicYear: "", courseId: "", branch: "", semester: "",
+    lateFee: 0, academicYear: "", courseId: "", branch: "", semester: "", instalmentsCount: "1",
   });
   const [generateData, setGenerateData] = useState({
-    courseId: "", section: "", dueDate: "", academicYear: "",
+    courseId: "", section: "", dueDate: "", academicYear: "", instalmentsCount: "2",
   });
+
+  const handleOpenSplit = (fee) => {
+    setSplitFeeTarget(fee);
+    setSplitCount(2);
+    setShowSplitModal(true);
+  };
+
+  const handleExecuteSplit = async () => {
+    if (!splitFeeTarget) return;
+    try {
+      setSplitting(true);
+      const res = await api.put(`/fees/${splitFeeTarget._id}/split-instalments`, {
+        instalmentsCount: splitCount,
+      });
+      setSuccess(res.data?.message || `Fee successfully scheduled into ${splitCount} installments`);
+      setShowSplitModal(false);
+      fetchFees();
+      fetchSummary();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to split fee into installments");
+    } finally {
+      setSplitting(false);
+    }
+  };
 
   // Group fees by Course + Branch
   const cohorts = useMemo(() => {
@@ -361,8 +392,26 @@ const FeeManager = () => {
     const now = new Date();
     const year = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
     const academicYear = `${year}-${(year + 1).toString().slice(-2)}`;
-    setGenerateData({ courseId: "", section: "", dueDate: "", academicYear });
+    setGenerateData({ courseId: "", section: "", dueDate: "", academicYear, instalmentsCount: "2" });
     setShowGenerateModal(true);
+  };
+
+  const handleDownloadReceipt = async (receiptNumber) => {
+    if (!receiptNumber) return;
+    try {
+      const res = await api.get(`/fees/receipts/${encodeURIComponent(receiptNumber)}/pdf`, { responseType: "blob" });
+      const blob = new Blob([res.data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `receipt-${receiptNumber}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to download receipt PDF");
+    }
   };
 
   const handleGenerate = async (e) => {
@@ -377,6 +426,7 @@ const FeeManager = () => {
         section: generateData.section,
         dueDate: generateData.dueDate || undefined,
         academicYear: generateData.academicYear,
+        instalmentsCount: parseInt(generateData.instalmentsCount || "1", 10),
       });
       setSuccess(res.data.message);
       setShowGenerateModal(false);
@@ -403,6 +453,7 @@ const FeeManager = () => {
           courseId: s.courseId || formData.courseId || undefined,
           branch: s.branch || formData.branch || undefined,
           semester: s.semester || formData.semester || undefined,
+          instalmentsCount: parseInt(formData.instalmentsCount || "1", 10),
         }));
         await api.post('/fees', { fees });
         setSuccess(`Fees created for ${fees.length} students`);
@@ -414,6 +465,7 @@ const FeeManager = () => {
             courseId: formData.courseId || undefined,
             branch: formData.branch || undefined,
             semester: formData.semester || undefined,
+            instalmentsCount: parseInt(formData.instalmentsCount || "1", 10),
           }]
         });
         setSuccess("Fee created");
@@ -424,7 +476,7 @@ const FeeManager = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Delete this fee record?")) return;
+    if (!(await confirm({ title: "Delete Fee Record", description: "Delete this fee record?", confirmLabel: "Delete" }))) return;
     try {
       await api.delete(`/fees/${id}`);
       setSuccess("Fee deleted");
@@ -433,7 +485,7 @@ const FeeManager = () => {
   };
 
   const handleWaive = async (id) => {
-    if (!window.confirm("Waive this fee? This action cannot be undone.")) return;
+    if (!(await confirm({ title: "Waive Fee", description: "Waive this fee? This action cannot be undone.", confirmLabel: "Waive Fee" }))) return;
     try {
       await api.patch(`/fees/${id}/waive`);
       setSuccess("Fee waived");
@@ -487,6 +539,19 @@ const FeeManager = () => {
     { header: "Mode", cell: (row) => <span className="capitalize">{row.mode}</span> },
     { header: "Date", cell: (row) => <span className="text-ink-soft">{formatDateDMY(row.transactionDate)}</span> },
     { header: "Collected By", cell: (row) => row.collectedBy?.name || "—" },
+    {
+      header: "Action",
+      cell: (row) => (
+        <button
+          onClick={() => handleDownloadReceipt(row.receiptNumber)}
+          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary-soft hover:bg-primary-surface border border-primary-surface rounded-lg transition-colors cursor-pointer"
+          title="Download PDF Receipt"
+        >
+          <Download className="w-3.5 h-3.5" />
+          <span>PDF</span>
+        </button>
+      ),
+    },
   ];
 
   const paymentColumns = [
@@ -495,6 +560,19 @@ const FeeManager = () => {
     { header: "Mode", cell: (row) => <span className="capitalize">{row.mode}</span> },
     { header: "Date", cell: (row) => <span className="text-ink-soft">{formatDateDMY(row.transactionDate)}</span> },
     { header: "Collected By", cell: (row) => row.collectedBy?.name || "—" },
+    {
+      header: "Action",
+      cell: (row) => (
+        <button
+          onClick={() => handleDownloadReceipt(row.receiptNumber)}
+          className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold text-primary bg-primary-soft hover:bg-primary-surface border border-primary-surface rounded-md transition-colors cursor-pointer"
+          title="Download PDF Receipt"
+        >
+          <Download className="w-3 h-3" />
+          <span>PDF</span>
+        </button>
+      ),
+    },
   ];
 
   if (planModules && !planModules.financeManagement) {
@@ -565,10 +643,10 @@ const FeeManager = () => {
 
       {summary && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-          <StatCard label="Total Invoiced" value={formatCurrency(summary.totalFees)} icon={DollarSign} tone="primary" />
-          <StatCard label="Collected Revenue" value={formatCurrency(summary.totalCollected)} icon={CheckCircle} tone="success" />
-          <StatCard label="Pending Receivables" value={formatCurrency(summary.totalPending)} icon={Clock} tone="warning" />
-          <StatCard label="Overdue Invoices" value={`${summary.overdueCount} records`} icon={AlertCircle} tone="danger" />
+          <StatTile label="Total Invoiced" value={formatCurrency(summary.totalFees)} icon={DollarSign} tone="primary" />
+          <StatTile label="Collected Revenue" value={formatCurrency(summary.totalCollected)} icon={CheckCircle} tone="success" />
+          <StatTile label="Pending Receivables" value={formatCurrency(summary.totalPending)} icon={Clock} tone="warning" />
+          <StatTile label="Overdue Invoices" value={`${summary.overdueCount} records`} icon={AlertCircle} tone="danger" />
         </div>
       )}
 
@@ -765,6 +843,9 @@ const FeeManager = () => {
                         {getStatusBadge(fee.status)}
                         <Badge tone="neutral" className="capitalize">{fee.feeType}</Badge>
                         {fee.semester && <Badge tone={fee.semester % 2 === 1 ? "primary" : "info"}>Sem {fee.semester}</Badge>}
+                        {fee.instalments && fee.instalments.length > 1 && (
+                          <Badge tone="purple">{fee.instalments.length} Instalments</Badge>
+                        )}
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
                         <span>Roll: {fee.studentId?.rollNo || "—"}</span>
@@ -785,6 +866,9 @@ const FeeManager = () => {
                     </div>
                     <div className="flex gap-2">
                       <Button variant="ghost" size="sm" onClick={() => viewDetail(fee._id)} leftIcon={Eye} title="View" />
+                      {fee.status !== "paid" && fee.status !== "waived" && (!fee.instalments || fee.instalments.length <= 1) && canCollect && (
+                        <Button variant="subtle" size="sm" onClick={() => handleOpenSplit(fee)} leftIcon={Layers} title="Split into Installments" />
+                      )}
                       {(fee.status === "pending" || fee.status === "partial") && canCollect && (
                         <Button variant="subtle" size="sm" onClick={() => openCollect(fee)} leftIcon={DollarSign} title="Collect Payment" />
                       )}
@@ -975,12 +1059,15 @@ const FeeManager = () => {
 
       {activeTab === "transactions" && (
         <div className="space-y-4">
-          <Table
+          <DataGrid
             columns={transactionColumns}
             data={transactions.slice(0, visibleTxnCount)}
             emptyTitle="No Transactions"
             emptyMessage="No transactions yet"
             rowKey="_id"
+            stickyHeader
+            striped
+            sortable
           />
           {visibleTxnCount < transactions.length && (
             <div ref={lastTxnElementRef} className="py-4 flex items-center justify-center">
@@ -1028,6 +1115,11 @@ const FeeManager = () => {
             <Input label="Late Fee" type="number" value={formData.lateFee} onChange={e => setFormData(p => ({ ...p, lateFee: e.target.value }))} min="0" />
             <Input label="Academic Year" value={formData.academicYear} onChange={e => setFormData(p => ({ ...p, academicYear: e.target.value }))} placeholder="e.g. 2025-26" />
             <Input label="Semester" type="number" value={formData.semester} onChange={e => setFormData(p => ({ ...p, semester: e.target.value }))} min="1" placeholder="Auto-filled" />
+            <Select label="Instalment Schedule" value={formData.instalmentsCount || "1"} onChange={e => setFormData(p => ({ ...p, instalmentsCount: e.target.value }))}>
+              <option value="1">1 Full Payment (100% Upfront Lump-Sum)</option>
+              <option value="2">2 Instalments (Start 50% & Mid-Term 50%)</option>
+              <option value="3">3 Instalments (Start 40%, Mid-Term 30%, Pre-Exam 30%)</option>
+            </Select>
           </div>
           <Textarea label="Description" value={formData.description} onChange={e => setFormData(p => ({ ...p, description: e.target.value }))} rows={2} />
           <div className="flex justify-end gap-3 pt-4">
@@ -1075,7 +1167,7 @@ const FeeManager = () => {
             <div>
               <h3 className="font-semibold text-ink mb-3">Payment History ({feeDetail.transactions?.length || 0})</h3>
               {feeDetail.transactions?.length > 0 ? (
-                <Table columns={paymentColumns} data={feeDetail.transactions} rowKey="_id" />
+                <DataGrid columns={paymentColumns} data={feeDetail.transactions} rowKey="_id" dense striped />
               ) : (
                 <p className="text-sm text-ink-faint">No payments recorded</p>
               )}
@@ -1112,8 +1204,17 @@ const FeeManager = () => {
                 </span>
               </div>
             )}
+            <Select
+              label="Instalment Schedule *"
+              value={generateData.instalmentsCount || "1"}
+              onChange={e => setGenerateData(p => ({ ...p, instalmentsCount: e.target.value }))}
+            >
+              <option value="1">1 Lump Sum (Full Semester Fee)</option>
+              <option value="2">2 Instalments (Semester Start 50% & Mid-Term 50%)</option>
+              <option value="3">3 Instalments (Start 40%, Mid-Term 30%, Pre-Exam 30%)</option>
+            </Select>
             <Input label="Due Date (optional)" type="date" value={generateData.dueDate} onChange={e => setGenerateData(p => ({ ...p, dueDate: e.target.value }))} />
-            <p className="text-xs text-ink-faint md:col-span-2">If left blank, due dates are set automatically to each semester's end date.</p>
+            <p className="text-xs text-ink-faint md:col-span-2">If left blank, due dates and instalment milestones are set automatically from the academic calendar.</p>
             <Input label="Academic Year" value={generateData.academicYear} onChange={e => setGenerateData(p => ({ ...p, academicYear: e.target.value }))} placeholder="e.g. 2025-26" />
           </div>
           <div className="flex justify-end gap-3 pt-4">
@@ -1121,6 +1222,110 @@ const FeeManager = () => {
             <Button type="submit" loading={generating} leftIcon={DollarSign}>Generate Fees</Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Split into Installments Modal */}
+      <Modal
+        isOpen={showSplitModal}
+        onClose={() => setShowSplitModal(false)}
+        title="Schedule Fee into Installments"
+        size="md"
+        error={error}
+      >
+        {splitFeeTarget && (
+          <div className="space-y-4 py-1">
+            <div className="p-3.5 bg-surface-subtle border border-line rounded-xl text-xs space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Student:</span>
+                <span className="font-bold text-ink">{splitFeeTarget.studentId?.name || "Student"} ({splitFeeTarget.studentId?.rollNo || "—"})</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Total Dues:</span>
+                <span className="font-bold text-ink">{formatCurrency(splitFeeTarget.amount)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Due Date:</span>
+                <span className="font-mono text-ink">{formatDateDMY(splitFeeTarget.dueDate)}</span>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-ink mb-1.5">
+                Number of Installment Milestones *
+              </label>
+              <Select
+                value={splitCount}
+                onChange={(e) => setSplitCount(parseInt(e.target.value, 10))}
+              >
+                <option value={2}>2 Installments (50% upfront & 50% in 60 days)</option>
+                <option value={3}>3 Installments (40% upfront, 30% mid-term, 30% pre-exam)</option>
+                <option value={4}>4 Installments (Equal quarterly distribution 25% each)</option>
+              </Select>
+              <p className="text-[11px] text-ink-muted mt-1.5">
+                Each milestone generates its own verifiable receipt, grace period, and independent payment tracking.
+              </p>
+            </div>
+
+            {/* Projected Milestone Breakdown Preview */}
+            <div className="p-3 bg-background border border-line rounded-xl space-y-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted font-mono">
+                Projected Milestone Schedule
+              </span>
+              <div className="space-y-1.5 text-xs">
+                {splitCount === 2 && (
+                  <>
+                    <div className="flex justify-between py-1 border-b border-line/40">
+                      <span>Installment 1 (50%):</span>
+                      <span className="font-bold">{formatCurrency(splitFeeTarget.amount * 0.5)} (Due: {formatDateDMY(splitFeeTarget.dueDate)})</span>
+                    </div>
+                    <div className="flex justify-between py-1">
+                      <span>Installment 2 (50%):</span>
+                      <span className="font-bold">{formatCurrency(splitFeeTarget.amount * 0.5)} (Due: +60 Days)</span>
+                    </div>
+                  </>
+                )}
+                {splitCount === 3 && (
+                  <>
+                    <div className="flex justify-between py-1 border-b border-line/40">
+                      <span>Installment 1 (40%):</span>
+                      <span className="font-bold">{formatCurrency(splitFeeTarget.amount * 0.4)}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-line/40">
+                      <span>Installment 2 (30%):</span>
+                      <span className="font-bold">{formatCurrency(splitFeeTarget.amount * 0.3)}</span>
+                    </div>
+                    <div className="flex justify-between py-1">
+                      <span>Installment 3 (30%):</span>
+                      <span className="font-bold">{formatCurrency(splitFeeTarget.amount * 0.3)}</span>
+                    </div>
+                  </>
+                )}
+                {splitCount === 4 && (
+                  <div className="flex justify-between py-1">
+                    <span>4 Equal Installments (25% each):</span>
+                    <span className="font-bold">{formatCurrency(splitFeeTarget.amount * 0.25)} / milestone</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-line">
+              <Button type="button" variant="outline" size="sm" onClick={() => setShowSplitModal(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={handleExecuteSplit}
+                loading={splitting}
+                leftIcon={Layers}
+              >
+                Confirm & Split Fee
+              </Button>
+            </div>
+          </div>
+        )}
       </Modal>
 
       <PricingModal {...modalProps} onPlanChanged={() => { checkPlanAccess(); fetchFees(); fetchSummary(); fetchTransactions(); }} />

@@ -67,6 +67,9 @@ const approvalStepSchema = new mongoose.Schema(
     actedAt: {
       type: Date,
     },
+    decisionAt: {
+      type: Date,
+    },
   },
   { _id: true }
 );
@@ -79,21 +82,45 @@ const leaveRequestSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    applicantRole: {
+      type: String,
+      enum: ['student', 'teacher'],
+      default: 'student',
+      index: true,
+    },
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      required: function () {
+        return this.applicantRole === 'student';
+      },
+      default: null,
       index: true,
     },
     student: {
-      name: { type: String, required: true },
+      name: { type: String, default: '' },
       rollNo: { type: String, default: '' },
-      section: { type: String, required: true, uppercase: true, trim: true },
+      section: { type: String, default: '', uppercase: true, trim: true },
       email: { type: String, default: '' },
+    },
+    teacherId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
+    teacher: {
+      name: { type: String, default: '' },
+      email: { type: String, default: '' },
+      employeeId: { type: String, default: '' },
+      department: { type: String, default: '' },
     },
     section: {
       type: String,
-      required: true,
+      required: function () {
+        return this.applicantRole === 'student';
+      },
+      default: '',
       uppercase: true,
       trim: true,
       index: true,
@@ -158,7 +185,7 @@ const leaveRequestSchema = new mongoose.Schema(
     },
     leaveType: {
       type: String,
-      enum: ['medical', 'od', 'personal', 'bereavement', 'other'],
+      enum: ['medical', 'od', 'on-duty', 'personal', 'bereavement', 'casual', 'academic', 'other'],
       required: true,
       index: true,
     },
@@ -213,7 +240,7 @@ const leaveRequestSchema = new mongoose.Schema(
     approvalChain: [approvalStepSchema],
     currentApproverRole: {
       type: String,
-      enum: ['teacher', 'mentor', 'hod', 'dean', 'admin'],
+      enum: ['teacher', 'mentor', 'hod', 'dean', 'admin', 'completed', 'none'],
       default: 'teacher',
     },
     reconciliationStatus: {

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { Mail, ArrowRight, ArrowLeft, KeyRound, CheckCircle2, AlertCircle, ShieldCheck } from "lucide-react";
-import axios from "axios";
+import api from "../../utils/api";
 import { logError } from "../../utils/logger";
 
 const fadeIn = {
@@ -18,7 +18,6 @@ export default function ForgotPassword() {
   const [devToken, setDevToken] = useState(null);
   const navigate = useNavigate();
 
-  const API_URL = process.env.REACT_APP_API_URL || "http://localhost:8011";
   const loginRoute = location.state?.returnTo || "/login";
 
   const handleSubmit = async (e) => {
@@ -34,7 +33,7 @@ export default function ForgotPassword() {
     }
 
     try {
-      const response = await axios.post(`${API_URL}/auth/forgot-password`, {
+      const response = await api.post(`/auth/forgot-password`, {
         email: email.trim().toLowerCase(),
       });
 

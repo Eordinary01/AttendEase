@@ -11,7 +11,51 @@ const logger = require('./logger');
  */
 const isProductionEmail = process.env.BREVO_PRODUCTION === 'true';
 
-const sendMail = async ({ to, subject, html, text, tenantId, template }) => {
+const sendMail = async ({ to, subject, html, text, tenantId, template, skipVerificationCheck = false }) => {
+  // Strict Email Verification Suppression Gate (Cost protection & sender reputation)
+  if (!skipVerificationCheck) {
+    try {
+      const User = require('../models/User');
+      const targetEmail = Array.isArray(to) ? to[0] : to;
+      if (targetEmail && typeof targetEmail === 'string') {
+        const cleanEmail = targetEmail.toLowerCase().trim();
+        // Check if recipient is a registered student, parent, or staff
+        const recipient = await User.findOne({
+          $or: [
+            { email: cleanEmail },
+            { parentEmail: cleanEmail },
+            { collegeEmail: cleanEmail },
+            { personalEmail: cleanEmail },
+          ],
+        }).select('_id email parentEmail collegeEmail personalEmail emailVerified parentEmailVerified').lean();
+
+        if (recipient) {
+          const isParent = recipient.parentEmail && recipient.parentEmail.toLowerCase().trim() === cleanEmail;
+          const isVerified = isParent ? Boolean(recipient.parentEmailVerified) : Boolean(recipient.emailVerified);
+
+          if (!isVerified) {
+            logger.warn(`[EMAIL SUPPRESSED] Delivery to ${cleanEmail} blocked because email is unverified. Zero-Cost & Reputation Protection Gate active.`, {
+              to: cleanEmail,
+              subject,
+              template,
+              userId: recipient._id,
+              isParent,
+            });
+            return {
+              success: false,
+              suppressed: true,
+              reason: 'RECIPIENT_EMAIL_UNVERIFIED',
+              email: cleanEmail,
+              message: `Email delivery suppressed because recipient ${cleanEmail} has not verified their email address.`,
+            };
+          }
+        }
+      }
+    } catch (checkErr) {
+      logger.error('Error during email verification gate check:', { error: checkErr.message });
+    }
+  }
+
   // Feature flag: skip actual sending in non-production
   if (!isProductionEmail) {
     logger.info(`[EMAIL DEV MODE] Would send email to ${to}`, {
@@ -139,7 +183,36 @@ const sendVerificationOTP = async (email, name, otp) => {
     </div>
   `;
 
-  return sendMail({ to: email, subject, html });
+  return sendMail({ to: email, subject, html, skipVerificationCheck: true });
+};
+
+/**
+ * Send Email Verification OTP to Parent / Guardian
+ */
+const sendGuardianVerificationOTP = async (email, parentName, studentName, otp) => {
+  const subject = `AttendEase - Verify Guardian Email for ${studentName || 'Student'}`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
+      <div style="text-align: center; padding-bottom: 20px; border-bottom: 2px solid #8b5cf6;">
+        <h2 style="color: #6d28d9; margin: 0;">AttendEase Guardian Verification</h2>
+      </div>
+      <div style="padding: 20px 0;">
+        <p style="font-size: 16px; color: #334155;">Hello ${parentName || 'Parent / Guardian'},</p>
+        <p style="font-size: 15px; color: #475569;">You have been listed as the official parent/guardian for <strong>${studentName || 'your student'}</strong> on <strong>AttendEase</strong>. Please verify your email using the code below to receive attendance updates, performance circulars, and campus emergency notices:</p>
+        <div style="text-align: center; margin: 30px 0;">
+          <span style="font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #6d28d9; background: #f3e8ff; padding: 12px 24px; border-radius: 8px; display: inline-block;">
+            ${otp}
+          </span>
+        </div>
+        <p style="font-size: 14px; color: #64748b;">This verification code is valid for <strong>15 minutes</strong>. Verifying your email guarantees timely reception of urgent campus communications.</p>
+      </div>
+      <div style="border-top: 1px solid #e2e8f0; padding-top: 15px; text-align: center; color: #94a3b8; font-size: 12px;">
+        &copy; ${new Date().getFullYear()} AttendEase. All rights reserved.
+      </div>
+    </div>
+  `;
+
+  return sendMail({ to: email, subject, html, skipVerificationCheck: true });
 };
 
 /**
@@ -172,12 +245,13 @@ const sendPasswordResetEmail = async (email, name, resetToken) => {
     </div>
   `;
 
-  return sendMail({ to: email, subject, html });
+  return sendMail({ to: email, subject, html, skipVerificationCheck: true });
 };
 
 module.exports = {
   sendMail,
   sendVerificationOTP,
+  sendGuardianVerificationOTP,
   sendPasswordResetEmail,
 };
 

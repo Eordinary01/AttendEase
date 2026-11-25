@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Badge from './ui/Badge';
-import Modal from './ui/Modal';
 import { useNotifications } from '../../contexts/NotificationContext';
 
 /**
@@ -24,7 +23,7 @@ import { useNotifications } from '../../contexts/NotificationContext';
  */
 export const NotificationBell = ({ role = '' }) => {
   const navigate = useNavigate();
-  const [selectedAlert, setSelectedAlert] = useState(null);
+  const [expandedAlertId, setExpandedAlertId] = useState(null);
 
   const {
     alerts = [],
@@ -61,7 +60,12 @@ export const NotificationBell = ({ role = '' }) => {
     if (id && !alert.isRead) {
       markAsRead(id);
     }
-    setSelectedAlert(alert);
+    const targetUrl = alert.actionUrl || alert.metadata?.actionUrl;
+    if (targetUrl) {
+      navigate(targetUrl);
+      return;
+    }
+    setExpandedAlertId((prev) => (prev === id ? null : id));
   };
 
   const handleViewAll = () => {
@@ -188,6 +192,8 @@ export const NotificationBell = ({ role = '' }) => {
                   const isAbsence = a.type === 'absence_escalation';
                   const isRead = Boolean(a.isRead);
 
+                  const isExpanded = expandedAlertId === id;
+
                   return (
                     <div
                       key={id}
@@ -228,19 +234,35 @@ export const NotificationBell = ({ role = '' }) => {
                             </Badge>
                           </div>
 
-                          <p className="text-xs text-ink-soft line-clamp-2 leading-relaxed">
+                          <p className={`text-xs text-ink-soft leading-relaxed ${isExpanded ? 'whitespace-pre-wrap' : 'line-clamp-2'}`}>
                             {a.message}
                           </p>
 
-                          {a.createdAt && (
-                            <span className="text-[10px] text-ink-faint mt-1 block">
-                              {new Date(a.createdAt).toLocaleDateString(undefined, {
-                                month: 'short',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </span>
+                          <div className="flex items-center justify-between gap-2 mt-1.5 text-[10px] text-ink-faint">
+                            {a.createdAt && (
+                              <span>
+                                {new Date(a.createdAt).toLocaleDateString(undefined, {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                            )}
+                            {a.createdBy?.name && isExpanded && (
+                              <span className="font-medium text-ink-muted">
+                                By {a.createdBy.name}
+                              </span>
+                            )}
+                          </div>
+
+                          {(a.actionUrl || a.metadata?.actionUrl) && (
+                            <div className="mt-2 pt-1.5 border-t border-line/50 flex items-center justify-between">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:text-primary-dark transition-colors">
+                                {a.actionLabel || a.metadata?.actionLabel || 'Take Action'}
+                                <ChevronRight className="w-3 h-3" />
+                              </span>
+                            </div>
                           )}
                         </div>
                       </div>
@@ -263,11 +285,11 @@ export const NotificationBell = ({ role = '' }) => {
                   );
                 })
               ) : (
-                <div className="p-8 text-center">
-                  <Bell className="w-8 h-8 text-ink-faint mx-auto mb-2 opacity-50" />
-                  <p className="text-xs font-semibold text-ink">No notifications</p>
-                  <p className="text-[11px] text-ink-faint mt-0.5">
-                    You are all caught up on announcements and alerts.
+                <div className="p-8 text-center bg-surface-subtle/50">
+                  <Bell className="w-8 h-8 text-ink-muted/50 mx-auto mb-2 opacity-60" />
+                  <p className="text-xs font-bold text-ink">You're all caught up!</p>
+                  <p className="text-[11px] text-ink-muted mt-0.5">
+                    No new notifications or announcements.
                   </p>
                 </div>
               )}
@@ -293,46 +315,6 @@ export const NotificationBell = ({ role = '' }) => {
           </Menu.Items>
         </Transition>
       </Menu>
-
-      {/* Alert Inspection Modal */}
-      {selectedAlert && (
-        <Modal
-          isOpen={!!selectedAlert}
-          onClose={() => setSelectedAlert(null)}
-          title={selectedAlert.title || 'Notification Details'}
-        >
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-line/60">
-              <Badge tone={getAlertTone(selectedAlert)} size="md">
-                {selectedAlert.type === 'absence_escalation'
-                  ? 'Absence Escalation'
-                  : selectedAlert.priority?.toUpperCase() || 'NORMAL'}
-              </Badge>
-              {selectedAlert.createdAt && (
-                <span className="text-xs text-ink-faint">
-                  {new Date(selectedAlert.createdAt).toLocaleString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
-              )}
-            </div>
-
-            <div className="p-4 bg-background rounded-2xl border border-line text-xs text-ink leading-relaxed whitespace-pre-wrap">
-              {selectedAlert.message}
-            </div>
-
-            {selectedAlert.createdBy && (
-              <div className="text-[11px] text-ink-faint">
-                Published by: <span className="font-semibold text-ink">{selectedAlert.createdBy.name}</span> ({selectedAlert.createdBy.role})
-              </div>
-            )}
-          </div>
-        </Modal>
-      )}
     </>
   );
 };

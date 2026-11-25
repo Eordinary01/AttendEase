@@ -45,6 +45,7 @@ import {
   clearActiveTenant,
   removeRecentTenant,
   getTenantLoginUrl,
+  getTenantPortalUrl,
   getFullTenantUrl
 } from '../../utils/activeTenant';
 
@@ -705,7 +706,7 @@ export const LandingPage = () => {
                       </span>
                     </div>
                     <p className="text-xs text-ink-muted truncate font-mono mt-0.5">
-                      {window.location.origin}/login/{activeTenant.subdomain}
+                      {window.location.origin}/portal/{activeTenant.subdomain}
                     </p>
                   </div>
                 </div>
@@ -713,17 +714,17 @@ export const LandingPage = () => {
                 <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
                   <button
                     type="button"
-                    onClick={() => navigate(getTenantLoginUrl(activeTenant.subdomain))}
+                    onClick={() => navigate(getTenantPortalUrl(activeTenant.subdomain))}
                     className="h-8 px-3.5 bg-primary hover:bg-primary-hover text-on-primary rounded text-xs font-semibold flex items-center gap-1.5 shadow-xs transition"
                   >
-                    <span>Enter Portal</span>
+                    <span>Visit Website</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={(e) => handleCopyCampusLink(e, activeTenant.subdomain)}
                     className="h-8 px-2.5 bg-surface hover:bg-surface-subtle text-ink border border-line rounded text-xs font-medium flex items-center gap-1 transition"
-                    title="Copy dedicated login link"
+                    title="Copy Public Website Link"
                   >
                     {copiedCampusSubdomain === activeTenant.subdomain ? (
                       <>
@@ -1465,7 +1466,7 @@ export const LandingPage = () => {
                           {campus.name}
                         </h4>
                         <p className="font-mono text-[11px] text-ink-muted truncate mt-1">
-                          /login/{campus.subdomain}
+                          /portal/{campus.subdomain}
                         </p>
                       </div>
 
@@ -1476,18 +1477,18 @@ export const LandingPage = () => {
                             persistActiveTenant(campus);
                             setActiveTenantState(campus);
                             setIsTenantVerified(true);
-                            navigate(campus.loginUrl || `/login/${campus.subdomain}`);
+                            navigate(`/portal/${campus.subdomain}`);
                           }}
                           className="flex-1 h-8 bg-surface hover:bg-surface-subtle text-ink hover:text-primary border border-line rounded text-xs font-medium flex items-center justify-center gap-1.5 transition"
                         >
-                          <span>Portal</span>
+                          <span>Public Website</span>
                           <ArrowRight className="w-3 h-3" />
                         </button>
                         <button
                           type="button"
                           onClick={(e) => handleCopyCampusLink(e, campus.subdomain)}
                           className="h-8 w-8 bg-surface hover:bg-surface-subtle text-ink-muted hover:text-ink border border-line rounded flex items-center justify-center transition"
-                          title="Copy Direct Login Link"
+                          title="Copy Public Website Link"
                         >
                           {copiedCampusSubdomain === campus.subdomain ? (
                             <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -1525,7 +1526,7 @@ export const LandingPage = () => {
                           {campus.name}
                         </h4>
                         <p className="font-mono text-[11px] text-ink-muted truncate mt-1">
-                          /login/{campus.subdomain}
+                          /portal/{campus.subdomain}
                         </p>
                       </div>
 
@@ -1537,18 +1538,18 @@ export const LandingPage = () => {
                             persistActiveTenant(t);
                             setActiveTenantState(t);
                             setIsTenantVerified(true);
-                            navigate(`/login/${campus.subdomain}`);
+                            navigate(`/portal/${campus.subdomain}`);
                           }}
                           className="flex-1 h-8 bg-surface hover:bg-surface-subtle text-ink hover:text-primary border border-line rounded text-xs font-medium flex items-center justify-center gap-1.5 transition"
                         >
-                          <span>Portal</span>
+                          <span>Public Website</span>
                           <ArrowRight className="w-3 h-3" />
                         </button>
                         <button
                           type="button"
                           onClick={(e) => handleCopyCampusLink(e, campus.subdomain)}
                           className="h-8 w-8 bg-surface hover:bg-surface-subtle text-ink-muted hover:text-ink border border-line rounded flex items-center justify-center transition"
-                          title="Copy Direct Login Link"
+                          title="Copy Public Website Link"
                         >
                           {copiedCampusSubdomain === campus.subdomain ? (
                             <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -2154,12 +2155,13 @@ export const LandingPage = () => {
       <CampusSwitcherModal
         isOpen={isCampusModalOpen}
         onClose={() => setIsCampusModalOpen(false)}
+        navigate={navigate}
         onSelectTenant={(tenant) => {
           persistActiveTenant(tenant);
           setActiveTenantState(tenant);
           setIsTenantVerified(true);
           setShowCampusBanner(true);
-          navigate(getTenantLoginUrl(tenant.subdomain));
+          navigate(getTenantPortalUrl(tenant.subdomain));
         }}
       />
     </div>

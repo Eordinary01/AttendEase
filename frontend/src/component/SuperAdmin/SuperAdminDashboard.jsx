@@ -26,6 +26,8 @@ import {
   Headphones,
   Clock,
   CheckCircle,
+  Wrench,
+  ShieldCheck,
 } from "lucide-react";
 import Button from "../common/ui/Button";
 import Badge from "../common/ui/Badge";
@@ -33,6 +35,8 @@ import Panel from "../common/ui/Panel";
 import Table from "../common/ui/Table";
 import StatTile from "../common/ui/StatTile";
 import ErrorState from "../common/ui/ErrorState";
+import SuperAdminMaintenanceModal from "./SuperAdminMaintenanceModal";
+import SuperAdminSLALedgerModal from "./SuperAdminSLALedgerModal";
 
 const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
   const navigate = useNavigate();
@@ -55,6 +59,20 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditLogsLoading, setAuditLogsLoading] = useState(false);
+  const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(false);
+  const [slaLedgerModalOpen, setSlaLedgerModalOpen] = useState(false);
+  const [globalMaintenanceActive, setGlobalMaintenanceActive] = useState(false);
+
+  const fetchMaintenanceStatus = async () => {
+    try {
+      const res = await api.get("/maintenance/status");
+      if (res.data?.success && res.data.data) {
+        setGlobalMaintenanceActive(!!res.data.data.global?.isActive || !!res.data.data.global?.isEnabled);
+      }
+    } catch (err) {
+      logError("Fetch Maintenance Status", err);
+    }
+  };
 
   const fetchAuditLogs = async () => {
     setAuditLogsLoading(true);
@@ -140,6 +158,7 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
       fetchLeads(),
       fetchLeadStats(),
       fetchAuditLogs(),
+      fetchMaintenanceStatus(),
     ]);
     setRefreshing(false);
   };
@@ -156,6 +175,7 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
     fetchLeads();
     fetchLeadStats();
     fetchAuditLogs();
+    fetchMaintenanceStatus();
   }, []);
 
   const getStatusTone = (status) => {
@@ -349,7 +369,7 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
             <h1 className="text-xl font-bold tracking-tight text-ink">
               Super Admin Platform Console
             </h1>
-            <Badge tone="primary">Tier 0 Platform Authority</Badge>
+            <Badge tone="primary">Platform Admin</Badge>
           </div>
           <p className="text-xs text-ink-muted mt-1">
             Global multi-tenant governance, provisioning, enterprise pipeline, and telemetry
@@ -357,6 +377,26 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setMaintenanceModalOpen(true)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-bold border transition-all cursor-pointer ${
+              globalMaintenanceActive
+                ? "bg-status-warning-bg text-status-warning-text border-status-warning-border shadow-xs animate-pulse"
+                : "bg-surface border-line text-ink hover:bg-surface-subtle"
+            }`}
+          >
+            <Wrench className="w-3.5 h-3.5" />
+            <span>{globalMaintenanceActive ? "Maintenance (503 Active)" : "Maintenance Mode"}</span>
+          </button>
+
+          <button
+            onClick={() => setSlaLedgerModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-surface border border-line text-ink hover:bg-surface-subtle transition-all shadow-xs cursor-pointer"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+            <span>SLA Governance & Outage Sim</span>
+          </button>
+
           <Button
             variant="outline"
             size="sm"
@@ -364,7 +404,7 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
             loading={refreshing}
             leftIcon={RefreshCw}
           >
-            Sync Telemetry
+            Sync
           </Button>
           <Button
             variant="primary"
@@ -380,7 +420,7 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
       {/* Key Metric Ledger Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <StatTile
-          label="Provisioned Campuses"
+          label="Institutions"
           value={loading ? "..." : platformStats.tenants.total.toLocaleString()}
           subtitle={`${platformStats.tenants.active} active tenant institutions`}
           icon={Building2}
@@ -398,7 +438,7 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
           icon={UserCog}
         />
         <StatTile
-          label="Curriculum Modules & Records"
+          label="Subjects & Records"
           value={loading ? "..." : platformStats.content.subjects.toLocaleString()}
           subtitle={`${platformStats.content.attendanceRecords.toLocaleString()} verified attendance logs`}
           icon={BookOpen}
@@ -636,6 +676,18 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
           </Panel>
         </div>
       </div>
+      {/* Global Platform Maintenance Control Modal */}
+      <SuperAdminMaintenanceModal
+        isOpen={maintenanceModalOpen}
+        onClose={() => setMaintenanceModalOpen(false)}
+        onUpdated={fetchMaintenanceStatus}
+      />
+
+      {/* SuperAdmin SLA Credit Ledger Audit Modal */}
+      <SuperAdminSLALedgerModal
+        isOpen={slaLedgerModalOpen}
+        onClose={() => setSlaLedgerModalOpen(false)}
+      />
     </div>
   );
 };

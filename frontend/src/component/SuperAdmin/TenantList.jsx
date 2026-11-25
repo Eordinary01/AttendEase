@@ -73,7 +73,7 @@ const TenantList = () => {
         );
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to suspend tenant');
+      window.notifyToast?.(err.response?.data?.message || 'Failed to suspend tenant', "error");
     } finally {
       setActionLoading(null);
       setConfirmModal(null);
@@ -94,7 +94,7 @@ const TenantList = () => {
         );
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to activate tenant');
+      window.notifyToast?.(err.response?.data?.message || 'Failed to activate tenant', "error");
     } finally {
       setActionLoading(null);
       setConfirmModal(null);
@@ -118,7 +118,7 @@ const TenantList = () => {
         }
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to delete tenant');
+      window.notifyToast?.(err.response?.data?.message || 'Failed to delete tenant', "error");
     } finally {
       setActionLoading(null);
       setConfirmModal(null);

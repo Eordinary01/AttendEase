@@ -1,147 +1,188 @@
 /**
- * activeTenant.js
- * Utility to manage the active and recently accessed tenant/campus portals
- * for seamless user walkthrough, campus switching, and direct logins.
+ * Active Tenant & Campus Memory Manager
+ * Remembers the user's institution so that if their token expires or they land
+ * on the home page, AttendEase provides 1-click access to their dedicated login portal.
  */
 
-const ACTIVE_TENANT_KEY = 'activeTenant';
-const SUBDOMAIN_KEY = 'tenantSubdomain';
-const RECENT_TENANTS_KEY = 'recentTenants';
+const STORAGE_KEY = 'attendease:last_active_tenant';
+const RECENT_KEY = 'attendease:recent_tenants';
 
 /**
- * Get the currently remembered active tenant
- * @returns {{ subdomain: string, name: string, logo?: string, primaryColor?: string } | null}
+ * Get the currently remembered / last active tenant
  */
 export const getActiveTenant = () => {
+  if (typeof window === 'undefined') return null;
+
   try {
-    const raw = localStorage.getItem(ACTIVE_TENANT_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.subdomain) return parsed;
+    // 1. Stored object in localStorage
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (parsed?.subdomain && parsed.subdomain !== 'demo') {
+        return {
+          ...parsed,
+          loginUrl: parsed.loginUrl || `/login/${parsed.subdomain}`,
+        };
+      }
     }
 
-    // Fallback: check legacy subdomain key
-    const subdomain = localStorage.getItem(SUBDOMAIN_KEY);
-    if (subdomain && subdomain !== 'demo') {
-      const tenantName = localStorage.getItem('tenantName') || subdomain;
+    // 2. Legacy / fallback keys
+    const fallbackSubdomain = localStorage.getItem('tenantSubdomain');
+    const fallbackName = localStorage.getItem('tenantName');
+    if (fallbackSubdomain && fallbackSubdomain !== 'demo') {
       return {
-        subdomain,
-        name: tenantName,
+        subdomain: fallbackSubdomain,
+        name: fallbackName || fallbackSubdomain.toUpperCase(),
+        logo: null,
+        loginUrl: `/login/${fallbackSubdomain}`,
+        lastActiveAt: Date.now(),
       };
     }
+
+    // 3. Query param override (?subdomain=... or ?tenant=...)
+    if (window.location && window.location.search) {
+      const params = new URLSearchParams(window.location.search);
+      const querySub = params.get('subdomain') || params.get('tenant');
+      if (querySub && querySub !== 'demo') {
+        return {
+          subdomain: querySub,
+          name: querySub.toUpperCase(),
+          logo: null,
+          loginUrl: `/login/${querySub}`,
+          lastActiveAt: Date.now(),
+        };
+      }
+    }
+
+    // 4. Hostname subdomain detection (e.g. apex.attendease.com)
+    if (window.location && window.location.hostname) {
+      const parts = window.location.hostname.split('.');
+      if (parts.length > 2 && parts[0] !== 'www' && parts[0] !== 'app' && parts[0] !== 'localhost') {
+        return {
+          subdomain: parts[0],
+          name: parts[0].toUpperCase(),
+          logo: null,
+          loginUrl: `/login/${parts[0]}`,
+          lastActiveAt: Date.now(),
+        };
+      }
+    }
   } catch (err) {
-    console.warn('Failed to parse active tenant from storage:', err);
+    console.warn('Error reading active tenant:', err);
   }
+
   return null;
 };
 
 /**
- * Set the current active tenant and record it in recent campuses list
- * @param {{ subdomain: string, name?: string, logo?: string, primaryColor?: string }} tenant
+ * Set and persist the active tenant
  */
 export const setActiveTenant = (tenant) => {
-  if (!tenant || !tenant.subdomain) return;
+  if (typeof window === 'undefined' || !tenant || !tenant.subdomain) return;
+  if (tenant.subdomain === 'demo') return;
+
   try {
-    const cleanTenant = {
-      subdomain: tenant.subdomain.trim().toLowerCase(),
-      name: tenant.name || tenant.subdomain,
+    const payload = {
+      subdomain: tenant.subdomain.toLowerCase().trim(),
+      name: tenant.name || tenant.subdomain.toUpperCase(),
       logo: tenant.logo || null,
-      primaryColor: tenant.primaryColor || null,
-      lastVisited: Date.now(),
+      primaryColor: tenant.primaryColor || '#6366f1',
+      loginUrl: `/login/${tenant.subdomain.toLowerCase().trim()}`,
+      lastActiveAt: Date.now(),
     };
 
-    localStorage.setItem(ACTIVE_TENANT_KEY, JSON.stringify(cleanTenant));
-    localStorage.setItem(SUBDOMAIN_KEY, cleanTenant.subdomain);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    localStorage.setItem('tenantSubdomain', payload.subdomain);
+    if (payload.name) {
+      localStorage.setItem('tenantName', payload.name);
+    }
 
-    // Update recent tenants (max 5)
-    const recents = getRecentTenants().filter((t) => t.subdomain !== cleanTenant.subdomain);
-    recents.unshift(cleanTenant);
-    localStorage.setItem(RECENT_TENANTS_KEY, JSON.stringify(recents.slice(0, 5)));
+    // Update recent tenants list (keep top 4)
+    const recents = getRecentTenants();
+    const filtered = recents.filter((t) => t.subdomain !== payload.subdomain);
+    const updatedRecents = [payload, ...filtered].slice(0, 4);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(updatedRecents));
+
+    window.dispatchEvent(
+      new CustomEvent('attendease:active-tenant-changed', { detail: payload })
+    );
   } catch (err) {
-    console.warn('Failed to store active tenant:', err);
+    console.warn('Error storing active tenant:', err);
   }
 };
 
 /**
- * Get list of recently visited campuses
- * @returns {Array<{ subdomain: string, name: string, logo?: string, primaryColor?: string }>}
+ * Get list of recently visited institutions
  */
 export const getRecentTenants = () => {
+  if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(RECENT_TENANTS_KEY);
+    const raw = localStorage.getItem(RECENT_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) {
+        return parsed.filter((t) => t?.subdomain && t.subdomain !== 'demo');
+      }
     }
   } catch (err) {
-    console.warn('Failed to parse recent tenants from storage:', err);
+    console.warn('Error reading recent tenants:', err);
   }
   return [];
 };
 
 /**
- * Clear the current active tenant
+ * Clear the remembered active tenant
  */
 export const clearActiveTenant = () => {
-  try {
-    localStorage.removeItem(ACTIVE_TENANT_KEY);
-    localStorage.removeItem(SUBDOMAIN_KEY);
-    localStorage.removeItem('tenantName');
-    localStorage.removeItem('attendease:tenant_branding');
-  } catch (err) {
-    console.warn('Failed to clear active tenant:', err);
-  }
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem('tenantSubdomain');
+  localStorage.removeItem('tenantName');
+  window.dispatchEvent(new CustomEvent('attendease:active-tenant-changed', { detail: null }));
 };
 
 /**
- * Remove a specific tenant from recent campuses list
- * @param {string} subdomain
+ * Remove a specific tenant from recent tenants and active tenant if matching
  */
 export const removeRecentTenant = (subdomain) => {
-  if (!subdomain) return;
+  if (typeof window === 'undefined' || !subdomain) return;
   try {
     const cleanSub = subdomain.trim().toLowerCase();
-    const recents = getRecentTenants().filter((t) => t.subdomain?.toLowerCase() !== cleanSub);
-    localStorage.setItem(RECENT_TENANTS_KEY, JSON.stringify(recents));
+    const recents = getRecentTenants().filter(
+      (t) => t?.subdomain && t.subdomain.toLowerCase().trim() !== cleanSub
+    );
+    localStorage.setItem(RECENT_KEY, JSON.stringify(recents));
 
-    // If removing the active tenant, also clear active tenant storage
     const active = getActiveTenant();
-    if (active && active.subdomain?.toLowerCase() === cleanSub) {
+    if (active && active.subdomain?.toLowerCase().trim() === cleanSub) {
       clearActiveTenant();
     }
   } catch (err) {
-    console.warn('Failed to remove recent tenant:', err);
+    console.warn('Error removing recent tenant:', err);
   }
 };
 
 /**
- * Clear all cached campus and tenant data
- */
-export const clearAllTenantCaches = () => {
-  clearActiveTenant();
-  try {
-    localStorage.removeItem(RECENT_TENANTS_KEY);
-  } catch (err) {
-    console.warn('Failed to clear recent tenants:', err);
-  }
-};
-
-/**
- * Get direct walkthrough login URL for a given campus subdomain
- * @param {string} subdomain
- * @returns {string}
+ * Helper to construct dedicated login URL
  */
 export const getTenantLoginUrl = (subdomain) => {
-  if (!subdomain) return '/login';
+  if (!subdomain || subdomain === 'demo') return '/login';
   return `/login/${encodeURIComponent(subdomain.toLowerCase())}`;
 };
 
 /**
+ * Helper to construct dedicated public portal URL
+ */
+export const getTenantPortalUrl = (subdomain) => {
+  if (!subdomain || subdomain === 'demo') return '/';
+  return `/portal/${encodeURIComponent(subdomain.toLowerCase())}`;
+};
+
+/**
  * Get full external URL for sharing/copying
- * @param {string} subdomain
- * @returns {string}
  */
 export const getFullTenantUrl = (subdomain) => {
+  if (typeof window === 'undefined') return getTenantLoginUrl(subdomain);
   const origin = window.location.origin;
   return `${origin}${getTenantLoginUrl(subdomain)}`;
 };

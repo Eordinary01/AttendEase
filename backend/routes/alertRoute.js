@@ -6,6 +6,7 @@ const { featureGuard } = require("../middleware/featureGuard");
 const validate = require("../middleware/validate");
 const { body, param, query } = require("express-validator");
 const {
+  markAttendanceFromAlert,
   createAlert,
   getAlerts,
   updateAlert,
@@ -15,7 +16,8 @@ const {
   markAllAlertsAsRead,
   getAutomatedAlerts,
   resolveAlert,
-  testTriggerAutomatedAlert
+  testTriggerAutomatedAlert,
+  getActionCounts
 } = require('../controllers/alertController');
 
 const createAlertValidator = [
@@ -121,6 +123,9 @@ router.use(featureGuard("alerts"));
 
 // ==================== PUBLIC (All authenticated users) ====================
 
+// Real-time action badge counts across system modules
+router.get('/action-counts', getActionCounts);
+
 // Get alerts (students, teachers, admins see their relevant alerts)
 router.get('/', getAlertsValidator, getAlerts);
 
@@ -132,6 +137,9 @@ router.post('/mark-all-read', markAllAlertsAsRead);
 
 // Mark alert as read
 router.post('/:alertId/read', markAlertAsRead);
+
+// Mark Attendance directly from Event Duty Alert (Teacher or Admin)
+router.post('/:alertId/mark-present', authorizeRoles(['admin', 'super_admin', 'teacher']), markAttendanceFromAlert);
 
 // ==================== AUTOMATED SYSTEM ALERTS ====================
 

@@ -1,4 +1,4 @@
-const Course = require("../models/Course");
+﻿const Course = require("../models/Course");
 const User = require("../models/User");
 const Enrollment = require("../models/Enrollment");
 const Subject = require("../models/Subject");
@@ -724,6 +724,125 @@ const getSemesterTimeline = async (req, res) => {
   }
 };
 
+const getStudentCertificate = async (req, res) => {
+  try {
+    const { studentId } = req.params;
+    const tenantId = req.user?.tenantId;
+    const requesterRole = req.user?.role;
+    const requesterId = req.user?._id || req.user?.id;
+
+    if (requesterRole === 'student' && String(requesterId) !== String(studentId)) {
+      return res.status(403).json({ success: false, message: 'Access denied' });
+    }
+
+    const student = await User.findOne({ _id: studentId, tenantId, role: 'student' }).lean();
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+
+    const tenant = await Tenant.findById(tenantId).lean();
+    const { generateCertificatePdf } = require('../services/certificateService');
+    const pdfBuffer = await generateCertificatePdf(student, {
+      institutionName: tenant?.name || tenant?.branding?.institutionName,
+      courseName: student.courseName,
+    });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="certificate-${student.rollNo || 'cert'}.pdf"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
+    return res.end(pdfBuffer);
+  } catch (error) {
+    logger.error('Error generating student certificate', { error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to generate certificate' });
+  }
+};
+
+const getStudentTranscript = async (req, res) => {
+  try {
+    const { studentId } = req.params;
+    const tenantId = req.user?.tenantId;
+    const requesterRole = req.user?.role;
+    const requesterId = req.user?._id || req.user?.id;
+
+    if (requesterRole === 'student' && String(requesterId) !== String(studentId)) {
+      return res.status(403).json({ success: false, message: 'Access denied' });
+    }
+
+    const student = await User.findOne({ _id: studentId, tenantId, role: 'student' }).lean();
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+
+    const tenant = await Tenant.findById(tenantId).lean();
+    const records = student.subjectAttendance || [];
+
+    const { generateTranscriptPdf } = require('../services/transcriptService');
+    const pdfBuffer = await generateTranscriptPdf(student, records, {
+      institutionName: tenant?.name || tenant?.branding?.institutionName,
+      courseName: student.courseName,
+      overallAttendance: student.attendance?.overallPercentage,
+    });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="transcript-${student.rollNo || 'transcript'}.pdf"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
+    return res.end(pdfBuffer);
+  } catch (error) {
+    logger.error('Error generating student transcript', { error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to generate transcript' });
+  }
+};
+
+const toggleHoldPromotion = async (req, res) => {
+  try {
+    const { studentId } = req.params;
+    const { holdPromotion, reason } = req.body;
+    const tenantId = req.user?.tenantId;
+
+    if (req.user?.role !== 'admin' && req.user?.role !== 'super_admin') {
+      return res.status(403).json({ success: false, message: 'Admin access required' });
+    }
+
+    const student = await User.findOne({ _id: studentId, tenantId, role: 'student' });
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+
+    const previousHold = Boolean(student.holdPromotion);
+    student.holdPromotion = Boolean(holdPromotion);
+    await student.save();
+
+    const AuditLog = require('../models/AuditLog');
+    await AuditLog.create({
+      actorUserId: req.user._id || req.user.id,
+      actorRole: req.user.role,
+      tenantId,
+      action: 'TOGGLE_HOLD_PROMOTION',
+      resourceType: 'User',
+      resourceId: String(student._id),
+      before: { holdPromotion: previousHold },
+      after: { holdPromotion: student.holdPromotion, reason },
+      ip: req.ip,
+      userAgent: req.get('User-Agent'),
+      requestId: req.id || req.headers['x-request-id'],
+    }).catch((err) => logger.warn('Failed to log hold promotion audit', { err: err?.message }));
+
+    return res.status(200).json({
+      success: true,
+      message: `Student promotion hold status updated to ${student.holdPromotion}`,
+      student: {
+        _id: student._id,
+        name: student.name,
+        rollNo: student.rollNo,
+        holdPromotion: student.holdPromotion,
+      },
+    });
+  } catch (error) {
+    logger.error('Error toggling hold promotion', { error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to toggle hold promotion' });
+  }
+};
+
 module.exports = {
   getCourses,
   createCourse,
@@ -742,4 +861,7 @@ module.exports = {
   bulkAssignCourse,
   getExpectedSemester,
   getSemesterTimeline,
+  getStudentCertificate,
+  getStudentTranscript,
+  toggleHoldPromotion,
 };

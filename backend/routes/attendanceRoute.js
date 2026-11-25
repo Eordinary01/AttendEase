@@ -5,6 +5,9 @@ const mongoose = require("mongoose");
 const User = require("../models/User");
 const Attendance = require("../models/Attendance");
 const Subject = require("../models/Subject");
+const MentorAssignment = require("../models/MentorAssignment");
+const Timetable = require("../models/Timetable");
+const Course = require("../models/Course");
 const {
   authenticateToken,
   teacherAuth,
@@ -13,7 +16,7 @@ const {
   authorizeRoles,
 } = require("../middleware/auth");
 const { featureGuard } = require("../middleware/featureGuard");
-const { requirePermission } = require("../middleware/permission");
+const { requirePermission, getRolePermissions } = require("../middleware/permission");
 const { escapeRegExp } = require("../utils/sanitize");
 const { getTeacherAssignedSections } = require("../utils/sectionHelper");
 const logger = require("../utils/logger");
@@ -36,6 +39,7 @@ const {
   getAttendanceHistory,
   getDeficitTrajectory,
   getBatchRiskAnalytics,
+  getEventAttendanceProofs,
 } = require("../controllers/attendanceController");
 
 // ==================== PHASE 9: PREDICTIVE DROPOUT & RISK ANALYTICS ====================
@@ -93,6 +97,18 @@ attendanceRoute.get(
  * Get attendance for a specific date
  * Query: ?date=2024-01-01&subjectId=xxx&section=A
  */
+/**
+ * GET /api/attendance/event-proofs
+ * Query: ?date=YYYY-MM-DD&section=A
+ * Returns verified event attendance proofs for students on that date
+ */
+attendanceRoute.get(
+  "/event-proofs",
+  authenticateToken,
+  teacherAuth,
+  getEventAttendanceProofs
+);
+
 attendanceRoute.get(
   "/by-date",
   authenticateToken,
@@ -218,68 +234,233 @@ attendanceRoute.get(
         sortOrder = 'asc',
         courseId,
         branch,
-        semester
+        semester,
+        cohortType = 'all'
       } = req.query;
 
-      // Build query for students
+      // Base query for active students within tenant
       let query = {
         tenantId: tenantId,
         role: 'student',
         isActive: true
       };
 
+      let isTeacherScoped = false;
+      let mentoringConditions = [];
+      let teachingConditions = [];
+      let cohortStats = { all: 0, mentoring: 0, teaching: 0 };
+      let filterOptions = null;
+
+      // Teachers without tenant-wide management permissions are scoped to their assigned subjects + mentored cohorts
+      if (req.user.role === 'teacher') {
+        const userPermissions = await getRolePermissions(req.user);
+        const hasManageAll = userPermissions.has("students:manage") || userPermissions.has("campus_access:manage");
+
+        if (!hasManageAll) {
+          isTeacherScoped = true;
+
+          // 1. Mentoring cohorts from MentorAssignment & CustomRoles
+          const [mentorAssignments, freshUser] = await Promise.all([
+            MentorAssignment.find({
+              tenantId,
+              teacherId: req.user._id,
+              isActive: true,
+            }).lean(),
+            User.findById(req.user._id).select("assignedSubjects customRoles").lean(),
+          ]);
+
+          for (const ma of mentorAssignments) {
+            const sec = (ma.section || "").trim().toUpperCase();
+            if (sec) {
+              const cond = { section: sec };
+              if (ma.courseId) cond.courseId = ma.courseId;
+              if (ma.branch) cond.branch = new RegExp(`^${ma.branch.trim()}$`, "i");
+              if (ma.semester) {
+                const sem = parseInt(ma.semester, 10);
+                cond.$or = [{ semester: sem }, { semester: String(sem) }];
+              }
+              mentoringConditions.push(cond);
+            }
+          }
+
+          for (const cr of (freshUser?.customRoles || [])) {
+            const sec = (cr.section || "").trim().toUpperCase();
+            if (sec) {
+              const cond = { section: sec };
+              if (cr.courseId) cond.courseId = cr.courseId;
+              if (cr.branch) cond.branch = new RegExp(`^${cr.branch.trim()}$`, "i");
+              if (cr.semester) {
+                const sem = parseInt(cr.semester, 10);
+                cond.$or = [{ semester: sem }, { semester: String(sem) }];
+              }
+              mentoringConditions.push(cond);
+            }
+          }
+
+          // 2. Teaching cohorts from assignedSubjects
+          const teacherSubjects = freshUser?.assignedSubjects || req.user.assignedSubjects || [];
+          if (teacherSubjects.length > 0) {
+            const subjectIds = teacherSubjects.map((a) => a.subjectId).filter(Boolean);
+            const subjects = await Subject.find({ _id: { $in: subjectIds } }).lean();
+            const subjectMap = new Map(subjects.map((s) => [s._id.toString(), s]));
+
+            for (const as of teacherSubjects) {
+              const sub = subjectMap.get(as.subjectId?.toString());
+              const sec = (as.section || "").trim().toUpperCase();
+              if (sub && sec) {
+                const cond = { section: sec };
+                if (sub.courseId) cond.courseId = sub.courseId;
+                if (sub.branch) cond.branch = new RegExp(`^${sub.branch.trim()}$`, "i");
+                if (sub.semester) {
+                  const sem = parseInt(sub.semester, 10);
+                  cond.$or = [{ semester: sem }, { semester: String(sem) }];
+                }
+                teachingConditions.push(cond);
+              }
+            }
+          }
+
+          // 3. Teaching cohorts from active Timetable slots
+          const timetables = await Timetable.find({
+            tenantId,
+            teacherId: req.user._id,
+            isActive: true,
+          }).lean();
+
+          for (const tt of timetables) {
+            const sec = (tt.section || "").trim().toUpperCase();
+            if (sec) {
+              const cond = { section: sec };
+              if (tt.courseId) cond.courseId = tt.courseId;
+              if (tt.branch) cond.branch = new RegExp(`^${tt.branch.trim()}$`, "i");
+              if (tt.semester) {
+                const sem = parseInt(tt.semester, 10);
+                cond.$or = [{ semester: sem }, { semester: String(sem) }];
+              }
+              teachingConditions.push(cond);
+            }
+          }
+
+          // If teacher has neither mentoring nor teaching assignments
+          if (mentoringConditions.length === 0 && teachingConditions.length === 0) {
+            return res.status(200).json({
+              success: true,
+              data: [],
+              pagination: { page: 1, limit: parseInt(limit, 10) || 50, total: 0, pages: 0 },
+              cohortStats: { all: 0, mentoring: 0, teaching: 0 },
+              isTeacherScoped: true,
+              filterOptions: { courses: [], branches: [], semesters: [], sections: [] },
+              message: "Currently you are not assigned to any subjects or mentorship sections."
+            });
+          }
+
+          // Compute teacher cohort stats (independent of pagination/search/status filters)
+          const baseCountQuery = { tenantId, role: 'student', isActive: true };
+          const [mentorCount, teachingCount, allCount] = await Promise.all([
+            mentoringConditions.length > 0 ? User.countDocuments({ ...baseCountQuery, $or: mentoringConditions }) : 0,
+            teachingConditions.length > 0 ? User.countDocuments({ ...baseCountQuery, $or: teachingConditions }) : 0,
+            User.countDocuments({ ...baseCountQuery, $or: [...mentoringConditions, ...teachingConditions] })
+          ]);
+          cohortStats = { all: allCount, mentoring: mentorCount, teaching: teachingCount };
+
+          // Build filter dropdown options allowed for this teacher
+          const allowedCourseIds = new Set();
+          const allowedBranches = new Set();
+          const allowedSemesters = new Set();
+          const allowedSections = new Set();
+
+          const unionForOptions = [...mentoringConditions, ...teachingConditions];
+          for (const c of unionForOptions) {
+            if (c.courseId) allowedCourseIds.add(c.courseId.toString());
+            if (c.section) allowedSections.add(c.section);
+            if (c.branch && typeof c.branch === 'object' && c.branch.source) {
+              const bName = c.branch.source.replace(/^\^|\$$/g, '');
+              if (bName) allowedBranches.add(bName);
+            }
+            if (c.$or) {
+              for (const o of c.$or) {
+                if (typeof o.semester === 'number') allowedSemesters.add(o.semester);
+              }
+            }
+          }
+
+          const allowedCourseDocs = allowedCourseIds.size > 0
+            ? await Course.find({ _id: { $in: Array.from(allowedCourseIds) } }).select('name code branches').lean()
+            : [];
+
+          filterOptions = {
+            courses: allowedCourseDocs.map((c) => ({ _id: c._id, name: c.name, code: c.code })),
+            branches: Array.from(allowedBranches).sort(),
+            semesters: Array.from(allowedSemesters).sort((a, b) => a - b),
+            sections: Array.from(allowedSections).sort(),
+          };
+
+          // Select active conditions according to cohortType ('all' | 'mentoring' | 'teaching')
+          let activeConditions = unionForOptions;
+          if (cohortType === 'mentoring') {
+            activeConditions = mentoringConditions;
+          } else if (cohortType === 'teaching') {
+            activeConditions = teachingConditions;
+          }
+
+          if (activeConditions.length === 0) {
+            return res.status(200).json({
+              success: true,
+              data: [],
+              pagination: { page: 1, limit: parseInt(limit, 10) || 50, total: 0, pages: 0 },
+              cohortStats,
+              isTeacherScoped: true,
+              filterOptions,
+            });
+          }
+
+          query.$and = query.$and || [];
+          query.$and.push({ $or: activeConditions });
+        }
+      }
+
       // Course filter
       if (courseId) {
-        query.courseId = courseId;
+        query.$and = query.$and || [];
+        if (mongoose.Types.ObjectId.isValid(courseId)) {
+          query.$and.push({ courseId: { $in: [courseId, new mongoose.Types.ObjectId(courseId)] } });
+        } else {
+          query.$and.push({ courseId });
+        }
       }
 
       // Branch filter (case-insensitive)
       if (branch) {
-        query.branch = new RegExp(`^${branch.trim()}$`, "i");
+        query.$and = query.$and || [];
+        query.$and.push({ branch: new RegExp(`^${branch.trim()}$`, "i") });
       }
 
       // Semester filter
       if (semester) {
         const semNum = parseInt(String(semester).replace(/\D/g, ""), 10);
         if (!isNaN(semNum) && semNum > 0) {
-          query.$and = (query.$and || []);
+          query.$and = query.$and || [];
           query.$and.push({ $or: [{ semester: semNum }, { semester: String(semNum) }] });
         }
       }
 
-      // Teachers can only view students in their assigned sections
-      if (req.user.role === 'teacher') {
-        const assignedSections = await getTeacherAssignedSections(req.user, tenantId);
-        if (assignedSections.length === 0) {
-          return res.status(200).json({
-            success: true,
-            data: [],
-            pagination: { page: 1, limit: parseInt(limit, 10) || 50, total: 0, pages: 0 }
-          });
-        }
-        if (section && section !== 'all') {
-          const secClean = section.trim().toUpperCase();
-          if (!assignedSections.includes(secClean)) {
-            return res.status(200).json({
-              success: true,
-              data: [],
-              pagination: { page: 1, limit: parseInt(limit, 10) || 50, total: 0, pages: 0 }
-            });
-          }
-          query.section = secClean;
-        } else {
-          query.section = { $in: assignedSections };
-        }
-      } else if (section && section !== 'all') {
-        query.section = section.trim().toUpperCase();
+      // Section filter
+      if (section && section !== 'all') {
+        query.$and = query.$and || [];
+        query.$and.push({ section: section.trim().toUpperCase() });
       }
+
+      // Global search
       if (search) {
         const safeSearch = escapeRegExp(search);
-        query.$or = [
-          { name: { $regex: safeSearch, $options: 'i' } },
-          { rollNo: { $regex: safeSearch, $options: 'i' } },
-          { email: { $regex: safeSearch, $options: 'i' } }
-        ];
+        query.$and = query.$and || [];
+        query.$and.push({
+          $or: [
+            { name: { $regex: safeSearch, $options: 'i' } },
+            { rollNo: { $regex: safeSearch, $options: 'i' } },
+            { email: { $regex: safeSearch, $options: 'i' } }
+          ]
+        });
       }
 
       const safeLimit = Math.min(2000, Math.max(1, parseInt(limit, 10) || 50));
@@ -302,11 +483,23 @@ attendanceRoute.get(
       const statsMap = new Map();
 
       if (studentIdList.length > 0) {
+        const studentObjIds = studentIdList.map(id => {
+          try {
+            return mongoose.Types.ObjectId.isValid(id) ? new mongoose.Types.ObjectId(id) : id;
+          } catch {
+            return id;
+          }
+        });
+        const tenantMatches = [tenantId];
+        if (mongoose.Types.ObjectId.isValid(tenantId)) {
+          tenantMatches.push(new mongoose.Types.ObjectId(tenantId));
+        }
+
         const statsAgg = await Attendance.aggregate([
           {
             $match: {
-              tenantId: new mongoose.Types.ObjectId(tenantId),
-              studentId: { $in: studentIdList }
+              tenantId: { $in: tenantMatches },
+              studentId: { $in: studentObjIds }
             }
           },
           {
@@ -334,6 +527,46 @@ attendanceRoute.get(
         const resolvedCourseName = student.courseName || student.courseId?.name || student.courseId?.code || "";
         const resolvedCourseId = student.courseId?._id || student.courseId || null;
 
+        let cleanBranch = "";
+        if (student.branch) {
+          if (typeof student.branch === "object") {
+            cleanBranch = student.branch.code || student.branch.name || "";
+          } else {
+            const str = String(student.branch).trim();
+            if (str.startsWith("{") || str.includes("name:") || str.includes('"name":')) {
+              const codeMatch = str.match(/code[:=]\s*['"]?([^,'"}]+)/i);
+              const nameMatch = str.match(/name[:=]\s*['"]?([^,'"}]+)/i);
+              cleanBranch = (codeMatch && codeMatch[1]) ? codeMatch[1].trim() : (nameMatch && nameMatch[1]) ? nameMatch[1].trim() : "Core";
+              // Auto-heal dirty record in DB asynchronously
+              User.updateOne({ _id: student._id }, { $set: { branch: cleanBranch } }).exec().catch(() => {});
+              Enrollment.updateOne({ userId: student._id }, { $set: { branch: cleanBranch } }).exec().catch(() => {});
+            } else {
+              cleanBranch = str;
+            }
+          }
+        }
+
+        const matchesConds = (s, conds) => {
+          if (!conds || conds.length === 0) return false;
+          const sSec = (s.section || "").trim().toUpperCase();
+          const sCid = s.courseId?._id ? s.courseId._id.toString() : s.courseId ? s.courseId.toString() : "";
+          const sSem = parseInt(s.semester, 10);
+          const sBranch = typeof s.branch === 'object' ? s.branch.code || s.branch.name : String(s.branch || "");
+
+          return conds.some((c) => {
+            if (c.section && c.section !== sSec) return false;
+            if (c.courseId && sCid && c.courseId.toString() !== sCid) return false;
+            if (c.$or && !isNaN(sSem)) {
+              const semMatch = c.$or.some((o) => parseInt(o.semester, 10) === sSem);
+              if (!semMatch) return false;
+            }
+            if (c.branch && sBranch && c.branch instanceof RegExp && !c.branch.test(sBranch)) return false;
+            return true;
+          });
+        };
+
+        const resolvedBatch = student.batch || student.admissionYear || 2025;
+
         return {
           id: student._id,
           _id: student._id,
@@ -347,10 +580,13 @@ attendanceRoute.get(
           courseId: resolvedCourseId,
           courseName: resolvedCourseName,
           course: student.courseId ? { _id: student.courseId._id, name: student.courseId.name, code: student.courseId.code } : null,
-          branch: student.branch || "",
+          branch: cleanBranch,
           semester: student.semester || 1,
-          admissionYear: student.admissionYear || 2025,
+          admissionYear: resolvedBatch,
+          batch: resolvedBatch,
           academicStatus: student.academicStatus || "active",
+          isMentored: isTeacherScoped ? matchesConds(student, mentoringConditions) : false,
+          isTaught: isTeacherScoped ? matchesConds(student, teachingConditions) : false,
           attendance: {
             totalClasses: overall.totalClasses,
             presentCount: overall.presentCount,
@@ -371,7 +607,10 @@ attendanceRoute.get(
           limit: safeLimit,
           total,
           pages: Math.ceil(total / safeLimit)
-        }
+        },
+        cohortStats,
+        isTeacherScoped,
+        filterOptions,
       });
 
     } catch (error) {

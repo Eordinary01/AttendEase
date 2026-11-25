@@ -15,23 +15,59 @@ import {
   RotateCw,
   Layers,
   ChevronRight,
+  ChevronDown,
   TrendingUp,
   Download,
   ShieldAlert,
+  Users,
 } from "lucide-react";
 import api from "../../utils/api";
 import { formatDateDMY, formatDateTime, getLocalTodayStr } from "../../utils/dateUtils";
 import Button from "../common/ui/Button";
 import Card from "../common/ui/Card";
-import StatCard from "../common/ui/StatCard";
+import StatTile from "../common/ui/StatTile";
 import Badge from "../common/ui/Badge";
 import DashboardHeader from "../common/ui/DashboardHeader";
 import { Select, Textarea } from "../common/ui/Input";
 import UniversalSpinner from "../common/ui/UniversalSpinner";
 import EmptyState from "../common/ui/EmptyState";
 import Modal from "../common/ui/Modal";
+import { usePermissions } from "../../contexts/PermissionsContext";
 
 export default function LeaveManagement() {
+  const userRole = localStorage.getItem("role") || "";
+  const { can } = usePermissions();
+
+  const canApproveFaculty =
+    userRole === "admin" ||
+    userRole === "super_admin" ||
+    can("leaves:faculty_approve") ||
+    can("leaves:manage");
+
+  const canApproveStudent =
+    userRole === "admin" ||
+    userRole === "super_admin" ||
+    can("leaves:manage");
+
+  const canViewFaculty =
+    userRole === "admin" ||
+    userRole === "super_admin" ||
+    can("leaves:faculty_manage") ||
+    can("leaves:faculty_approve");
+
+  const canViewStudent =
+    userRole === "admin" ||
+    userRole === "super_admin" ||
+    can("leaves:read") ||
+    can("leaves:manage");
+
+  const [scopeTab, setScopeTab] = useState(() => {
+    if (userRole === "teacher") {
+      if (can("leaves:faculty_manage") || can("leaves:faculty_approve")) return "faculty";
+      return "students";
+    }
+    return "students";
+  });
   const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -39,6 +75,7 @@ export default function LeaveManagement() {
   const [selectedStatus, setSelectedStatus] = useState("all");
   const [selectedType, setSelectedType] = useState("all");
   const [selectedFlow, setSelectedFlow] = useState("all");
+  const [expandedLeaveId, setExpandedLeaveId] = useState(null);
 
   // Override / Action Modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -60,7 +97,13 @@ export default function LeaveManagement() {
       if (selectedType !== "all") params.leaveType = selectedType;
       if (selectedFlow !== "all") params.flowType = selectedFlow;
 
-      const res = await api.get(`/leaves/section/${selectedSection}`, { params });
+      let res;
+      if (scopeTab === "faculty") {
+        res = await api.get(`/leaves/admin/faculty`, { params });
+      } else {
+        res = await api.get(`/leaves/section/${selectedSection}`, { params });
+      }
+
       if (res.data?.success) {
         setLeaves(res.data.data || []);
       }
@@ -73,7 +116,7 @@ export default function LeaveManagement() {
 
   useEffect(() => {
     fetchLeaves();
-  }, [selectedSection, selectedStatus, selectedType, selectedFlow]);
+  }, [scopeTab, selectedSection, selectedStatus, selectedType, selectedFlow]);
 
 
 
@@ -100,7 +143,7 @@ export default function LeaveManagement() {
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      alert("Failed to export leave register CSV.");
+      window.notifyToast?.("Failed to export leave register CSV.", "error");
     }
   };
 
@@ -127,7 +170,12 @@ export default function LeaveManagement() {
       setActionError("");
 
       let res;
-      if (actionType === "cancel") {
+      if (targetLeave.applicantRole === "teacher") {
+        res = await api.post(`/leaves/admin/faculty/${targetLeave._id}/review`, {
+          decision: actionType === "approve" ? "approved" : "rejected",
+          remarks: remarks.trim(),
+        });
+      } else if (actionType === "cancel") {
         res = await api.post(`/leaves/${targetLeave._id}/cancel`, {
           reason: remarks.trim() || "Cancelled by administrator",
         });
@@ -161,7 +209,7 @@ export default function LeaveManagement() {
         fetchLeaves();
       }
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to re-reconcile leave attendance");
+      window.notifyToast?.(err.response?.data?.message || "Failed to re-reconcile leave attendance", "error");
     } finally {
       setReconcilingId(null);
     }
@@ -172,12 +220,18 @@ export default function LeaveManagement() {
   );
 
   const filteredLeaves = leaves.filter((leave) => {
+    const q = searchQuery.toLowerCase();
+    if (scopeTab === "faculty") {
+      const teacherName = (leave.teacher?.name || leave.teacherId?.name || "").toLowerCase();
+      const teacherEmail = (leave.teacher?.email || leave.teacherId?.email || "").toLowerCase();
+      const reason = (leave.reason || "").toLowerCase();
+      return !q || teacherName.includes(q) || teacherEmail.includes(q) || reason.includes(q);
+    }
     const studentName = leave.student?.name?.toLowerCase() || "";
     const rollNo = leave.student?.rollNo?.toLowerCase() || "";
     const reason = leave.reason?.toLowerCase() || "";
-    const q = searchQuery.toLowerCase();
 
-    return studentName.includes(q) || rollNo.includes(q) || reason.includes(q);
+    return !q || studentName.includes(q) || rollNo.includes(q) || reason.includes(q);
   });
 
   // Calculate Metrics
@@ -209,10 +263,36 @@ export default function LeaveManagement() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Applications" value={totalCount} icon={FileText} tone="neutral" />
-        <StatCard label="Pending Review" value={pendingCount} icon={Clock} tone="warning" highlight={pendingCount > 0} />
-        <StatCard label="Approved & Reconciled" value={approvedCount} icon={CheckCircle2} tone="success" />
-        <StatCard label="Rejected" value={rejectedCount} icon={XCircle} tone="danger" />
+        <StatTile label="Total Applications" value={totalCount} icon={FileText} tone="neutral" />
+        <StatTile label="Pending Review" value={pendingCount} icon={Clock} tone="warning" highlight={pendingCount > 0} />
+        <StatTile label="Approved & Reconciled" value={approvedCount} icon={CheckCircle2} tone="success" />
+        <StatTile label="Rejected" value={rejectedCount} icon={XCircle} tone="danger" />
+      </div>
+
+      {/* Scope Navigation Tabs */}
+      <div className="flex items-center gap-2 border-b border-line pb-3">
+        <button
+          type="button"
+          onClick={() => setScopeTab("students")}
+          className={`px-4 py-2 text-xs rounded-xl font-bold transition-all flex items-center gap-2 ${scopeTab === "students"
+            ? "bg-primary text-white shadow-sm"
+            : "bg-surface text-ink-soft hover:text-ink border border-line"
+            }`}
+        >
+          <Users className="h-4 w-4" />
+          <span>Student Leaves</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setScopeTab("faculty")}
+          className={`px-4 py-2 text-xs rounded-xl font-bold transition-all flex items-center gap-2 ${scopeTab === "faculty"
+            ? "bg-primary text-white shadow-sm"
+            : "bg-surface text-ink-soft hover:text-ink border border-line"
+            }`}
+        >
+          <Calendar className="h-4 w-4" />
+          <span>Faculty & Staff Leaves (Admin & Delegated Governance)</span>
+        </button>
       </div>
 
       {/* Filter and Search Bar */}
@@ -222,25 +302,27 @@ export default function LeaveManagement() {
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
             <input
               type="text"
-              placeholder="Search by student name, roll number, or reason..."
+              placeholder={scopeTab === "faculty" ? "Search faculty name, email, or reason..." : "Search by student name, roll number, or reason..."}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-line bg-surface text-ink focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
 
-          <Select
-            value={selectedSection}
-            onChange={(e) => setSelectedSection(e.target.value)}
-            className="text-xs"
-          >
-            <option value="all">All Academic Sections</option>
-            {availableSections.map((sec) => (
-              <option key={sec} value={sec}>
-                Section {sec}
-              </option>
-            ))}
-          </Select>
+          {scopeTab === "students" && (
+            <Select
+              value={selectedSection}
+              onChange={(e) => setSelectedSection(e.target.value)}
+              className="text-xs"
+            >
+              <option value="all">All Academic Sections</option>
+              {availableSections.map((sec) => (
+                <option key={sec} value={sec}>
+                  Section {sec}
+                </option>
+              ))}
+            </Select>
+          )}
 
           <Select
             value={selectedStatus}
@@ -250,9 +332,9 @@ export default function LeaveManagement() {
             <option value="all">All Statuses</option>
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
-            <option value="attendance-updated">Attendance Updated</option>
+            {scopeTab === "students" && <option value="attendance-updated">Attendance Updated</option>}
             <option value="rejected">Rejected</option>
-            <option value="cancelled">Cancelled</option>
+            {scopeTab === "students" && <option value="cancelled">Cancelled</option>}
           </Select>
 
           <Select
@@ -261,23 +343,27 @@ export default function LeaveManagement() {
             className="text-xs"
           >
             <option value="all">All Categories</option>
+            <option value="casual">Casual Leave</option>
             <option value="medical">Medical</option>
             <option value="od">On Duty (OD)</option>
+            <option value="academic">Academic</option>
             <option value="personal">Personal</option>
             <option value="bereavement">Bereavement</option>
             <option value="other">Other</option>
           </Select>
 
-          <Select
-            value={selectedFlow}
-            onChange={(e) => setSelectedFlow(e.target.value)}
-            className="text-xs"
-          >
-            <option value="all">All Routing Flows</option>
-            <option value="single-subject">Single Subject</option>
-            <option value="multi-subject">Multi-Subject</option>
-            <option value="all-classes">All Classes</option>
-          </Select>
+          {scopeTab === "students" && (
+            <Select
+              value={selectedFlow}
+              onChange={(e) => setSelectedFlow(e.target.value)}
+              className="text-xs"
+            >
+              <option value="all">All Routing Flows</option>
+              <option value="single-subject">Single Subject</option>
+              <option value="multi-subject">Multi-Subject</option>
+              <option value="all-classes">All Classes</option>
+            </Select>
+          )}
         </div>
       </Card>
 
@@ -300,130 +386,408 @@ export default function LeaveManagement() {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-line bg-surface-alt/60 text-ink-soft font-bold uppercase tracking-wider">
-                  <th className="py-3 px-4">Student</th>
-                  <th className="py-3 px-4">Section & Flow</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Leave Window (DD/MM/YYYY)</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Assigned Reviewer</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  {scopeTab === "faculty" ? (
+                    <>
+                      <th className="py-3 px-4">Faculty Member</th>
+                      <th className="py-3 px-4">Department & ID</th>
+                      <th className="py-3 px-4">Category</th>
+                      <th className="py-3 px-4">Leave Window (DD/MM/YYYY)</th>
+                      <th className="py-3 px-4">Reason & Justification</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </>
+                  ) : (
+                    <>
+                      <th className="py-3 px-4">Student</th>
+                      <th className="py-3 px-4">Section & Flow</th>
+                      <th className="py-3 px-4">Category</th>
+                      <th className="py-3 px-4">Leave Window (DD/MM/YYYY)</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4">Assigned Reviewer</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {filteredLeaves.map((leave) => (
-                  <tr key={leave._id} className="hover:bg-surface-alt/30 transition-colors">
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-ink">{leave.student?.name}</div>
-                      <div className="text-[11px] text-ink-faint font-mono">
-                        {leave.student?.rollNo || "No Roll No"}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="font-bold text-ink">Section {leave.section}</span>
-                      <div className="mt-0.5">
-                        <Badge tone={leave.flowType === "single-subject" ? "neutral" : "purple"} size="sm">
-                          {leave.flowType === "single-subject"
-                            ? "Single Subject"
-                            : leave.flowType === "multi-subject"
-                            ? "Multi-Subject"
-                            : "All Classes"}
-                        </Badge>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <Badge
-                        tone={
-                          leave.leaveType === "medical"
-                            ? "danger"
-                            : leave.leaveType === "od" || leave.leaveType === "on-duty"
-                            ? "purple"
-                            : "primary"
-                        }
-                      >
-                        {leave.leaveType?.toUpperCase()}
-                      </Badge>
-                      {leave.examPeriodConflict && (
-                        <div className="mt-1 flex items-center gap-1 text-[10px] text-red-600 font-bold">
-                          <ShieldAlert className="h-3 w-3" />
-                          <span>Exam Conflict</span>
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-medium text-ink">
-                        {formatDateDMY(leave.fromDate)}
-                        {leave.fromDate !== leave.toDate && ` — ${formatDateDMY(leave.toDate)}`}
-                      </div>
-                      <div className="text-[11px] text-ink-faint line-clamp-1">{leave.reason}</div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <Badge
-                        tone={
-                          leave.status === "approved" || leave.status === "attendance-updated"
-                            ? "success"
-                            : leave.status === "rejected"
-                            ? "danger"
-                            : leave.status === "cancelled"
-                            ? "neutral"
-                            : "warning"
-                        }
-                      >
-                        {leave.status}
-                      </Badge>
-                    </td>
-                    <td className="py-3 px-4 text-ink-soft">
-                      {leave.mentorId?.name
-                        ? `Mentor: ${leave.mentorId.name}`
-                        : leave.assignedTeacherId?.name
-                        ? `Faculty: ${leave.assignedTeacherId.name}`
-                        : "Unassigned"}
-                    </td>
-                    <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
-                      {["approved", "attendance-updated"].includes(leave.status) && (
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          onClick={() => handleForceReconcile(leave._id)}
-                          disabled={reconcilingId === leave._id}
-                          className="text-[11px]"
-                        >
-                          {reconcilingId === leave._id ? "Reconciling..." : "Re-Reconcile"}
-                        </Button>
-                      )}
-
-                      {leave.status === "pending" && (
+                  <React.Fragment key={leave._id}>
+                    <tr className="hover:bg-surface-alt/30 transition-colors">
+                      {scopeTab === "faculty" ? (
                         <>
-                          <Button
-                            variant="primary"
-                            size="xs"
-                            onClick={() => openActionModal(leave, "approve")}
-                            className="text-[11px]"
-                          >
-                            Approve
-                          </Button>
-                          <Button
-                            variant="danger"
-                            size="xs"
-                            onClick={() => openActionModal(leave, "reject")}
-                            className="text-[11px]"
-                          >
-                            Reject
-                          </Button>
+                          <td className="py-3 px-4">
+                            <div className="font-bold text-ink">
+                              {leave.teacher?.name || leave.teacherId?.name || "Faculty Member"}
+                            </div>
+                            <div className="text-[11px] text-ink-faint">
+                              {leave.teacher?.email || leave.teacherId?.email}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-ink">
+                              {leave.teacher?.department || leave.teacherId?.department || "Academic Faculty"}
+                            </div>
+                            <div className="text-[11px] text-ink-faint font-mono">
+                              ID: {leave.teacher?.employeeId || leave.teacherId?.employeeId || "N/A"}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <Badge
+                              tone={
+                                leave.leaveType === "medical"
+                                  ? "danger"
+                                  : leave.leaveType === "od" || leave.leaveType === "on-duty" || leave.leaveType === "academic"
+                                    ? "purple"
+                                    : "primary"
+                              }
+                            >
+                              {leave.leaveType?.toUpperCase()}
+                            </Badge>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-medium text-ink">
+                              {formatDateDMY(leave.fromDate)}
+                              {leave.fromDate !== leave.toDate && ` — ${formatDateDMY(leave.toDate)}`}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 max-w-xs">
+                            <div className="font-bold text-ink">{leave.reason}</div>
+                            <div className="text-[11px] text-ink-faint line-clamp-2 mt-0.5">{leave.reasonDescription}</div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <Badge
+                              tone={
+                                leave.status === "approved" || leave.status === "attendance-updated"
+                                  ? "success"
+                                  : leave.status === "rejected"
+                                    ? "danger"
+                                    : "warning"
+                              }
+                            >
+                              {leave.status?.toUpperCase()}
+                            </Badge>
+                          </td>
+                          <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              onClick={() => setExpandedLeaveId(expandedLeaveId === leave._id ? null : leave._id)}
+                              className="text-[11px] inline-flex items-center gap-1"
+                            >
+                              {expandedLeaveId === leave._id ? (
+                                <ChevronDown className="w-3.5 h-3.5 text-primary" />
+                              ) : (
+                                <ChevronRight className="w-3.5 h-3.5 text-ink-soft" />
+                              )}
+                              <span>{expandedLeaveId === leave._id ? "Collapse" : "Details"}</span>
+                            </Button>
+
+                            {leave.status === "pending" ? (
+                              canApproveFaculty ? (
+                                <>
+                                  <Button
+                                    variant="primary"
+                                    size="xs"
+                                    onClick={() => openActionModal(leave, "approve")}
+                                    className="text-[11px]"
+                                  >
+                                    Approve
+                                  </Button>
+                                  <Button
+                                    variant="danger"
+                                    size="xs"
+                                    onClick={() => openActionModal(leave, "reject")}
+                                    className="text-[11px]"
+                                  >
+                                    Reject
+                                  </Button>
+                                </>
+                              ) : (
+                                <span className="text-[11px] text-ink-faint font-medium">Read-Only Delegate</span>
+                              )
+                            ) : leave.status === "approved" ? (
+                              canApproveFaculty ? (
+                                <Button
+                                  variant="outline"
+                                  size="xs"
+                                  onClick={() => openActionModal(leave, "cancel")}
+                                  className="text-[11px] text-rose-600 hover:bg-rose-50 border-rose-200"
+                                >
+                                  Cancel & Revert
+                                </Button>
+                              ) : (
+                                <span className="text-[11px] text-ink-faint font-medium">Decision Finalized</span>
+                              )
+                            ) : (
+                              <span className="text-[11px] text-ink-faint font-medium">Decision Finalized</span>
+                            )}
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="py-3 px-4">
+                            <div className="font-bold text-ink">{leave.student?.name}</div>
+                            <div className="text-[11px] text-ink-faint font-mono">
+                              {leave.student?.rollNo || "No Roll No"}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className="font-bold text-ink">Section {leave.section}</span>
+                            <div className="mt-0.5">
+                              <Badge tone={leave.flowType === "single-subject" ? "neutral" : "purple"} size="sm">
+                                {leave.flowType === "single-subject"
+                                  ? "Single Subject"
+                                  : leave.flowType === "multi-subject"
+                                    ? "Multi-Subject"
+                                    : "All Classes"}
+                              </Badge>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <Badge
+                              tone={
+                                leave.leaveType === "medical"
+                                  ? "danger"
+                                  : leave.leaveType === "od" || leave.leaveType === "on-duty"
+                                    ? "purple"
+                                    : "primary"
+                              }
+                            >
+                              {leave.leaveType?.toUpperCase()}
+                            </Badge>
+                            {leave.examPeriodConflict && (
+                              <div className="mt-1 flex items-center gap-1 text-[10px] text-red-600 font-bold">
+                                <ShieldAlert className="h-3 w-3" />
+                                <span>Exam Conflict</span>
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-medium text-ink">
+                              {formatDateDMY(leave.fromDate)}
+                              {leave.fromDate !== leave.toDate && ` — ${formatDateDMY(leave.toDate)}`}
+                            </div>
+                            <div className="text-[11px] text-ink-faint line-clamp-1">{leave.reason}</div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <Badge
+                              tone={
+                                leave.status === "approved" || leave.status === "attendance-updated"
+                                  ? "success"
+                                  : leave.status === "rejected"
+                                    ? "danger"
+                                    : leave.status === "cancelled"
+                                      ? "neutral"
+                                      : "warning"
+                              }
+                            >
+                              {leave.status}
+                            </Badge>
+                          </td>
+                          <td className="py-3 px-4 text-ink-soft">
+                            {leave.mentorId?.name
+                              ? `Mentor: ${leave.mentorId.name}`
+                              : leave.assignedTeacherId?.name
+                                ? `Faculty: ${leave.assignedTeacherId.name}`
+                                : "Unassigned"}
+                          </td>
+                          <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              onClick={() => setExpandedLeaveId(expandedLeaveId === leave._id ? null : leave._id)}
+                              className="text-[11px] inline-flex items-center gap-1"
+                            >
+                              {expandedLeaveId === leave._id ? (
+                                <ChevronDown className="w-3.5 h-3.5 text-primary" />
+                              ) : (
+                                <ChevronRight className="w-3.5 h-3.5 text-ink-soft" />
+                              )}
+                              <span>{expandedLeaveId === leave._id ? "Collapse" : "Details"}</span>
+                            </Button>
+
+                            {["approved", "attendance-updated"].includes(leave.status) && (
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => handleForceReconcile(leave._id)}
+                                disabled={reconcilingId === leave._id}
+                                className="text-[11px]"
+                              >
+                                {reconcilingId === leave._id ? "Reconciling..." : "Re-Reconcile"}
+                              </Button>
+                            )}
+
+                            {leave.status === "pending" && (
+                              <>
+                                <Button
+                                  variant="primary"
+                                  size="xs"
+                                  onClick={() => openActionModal(leave, "approve")}
+                                  className="text-[11px]"
+                                >
+                                  Approve
+                                </Button>
+                                <Button
+                                  variant="danger"
+                                  size="xs"
+                                  onClick={() => openActionModal(leave, "reject")}
+                                  className="text-[11px]"
+                                >
+                                  Reject
+                                </Button>
+                              </>
+                            )}
+
+                            {["pending", "approved", "attendance-updated"].includes(leave.status) && (
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                onClick={() => openActionModal(leave, "cancel")}
+                                className="text-[11px] text-red-600 hover:text-red-700"
+                              >
+                                Cancel & Revert
+                              </Button>
+                            )}
+                          </td>
                         </>
                       )}
+                    </tr>
 
-                      {["pending", "approved", "attendance-updated"].includes(leave.status) && (
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => openActionModal(leave, "cancel")}
-                          className="text-[11px] text-red-600 hover:text-red-700"
-                        >
-                          Cancel & Revert
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
+                    {expandedLeaveId === leave._id && (
+                      <tr className="bg-slate-50/80 border-b border-line">
+                        <td colSpan={7} className="p-4">
+                          <div className="bg-white rounded-xl border border-line p-4 space-y-4 shadow-xs">
+                            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
+                              <div>
+                                <div className="text-xs font-bold text-ink">
+                                  Leave Request Details — {leave.leaveType?.toUpperCase()}
+                                </div>
+                                <div className="text-[11px] text-ink-faint">
+                                  Reference #{leave._id.slice(-8).toUpperCase()} • Submitted on {formatDateTime(leave.createdAt)}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Badge
+                                  tone={
+                                    leave.status === "approved" || leave.status === "attendance-updated"
+                                      ? "success"
+                                      : leave.status === "rejected"
+                                        ? "danger"
+                                        : "warning"
+                                  }
+                                >
+                                  {leave.status?.toUpperCase()}
+                                </Badge>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                              <div className="space-y-1">
+                                <span className="text-[10px] uppercase font-bold text-ink-soft tracking-wider block font-mono">
+                                  Applicant Details
+                                </span>
+                                <div className="font-semibold text-ink">
+                                  {scopeTab === "faculty"
+                                    ? (leave.teacher?.name || leave.teacherId?.name || "Faculty Member")
+                                    : (leave.student?.name || "Student")}
+                                </div>
+                                <div className="text-[11px] text-ink-soft font-mono">
+                                  {scopeTab === "faculty"
+                                    ? `Dept: ${leave.teacher?.department || leave.teacherId?.department || "Academic"} | ID: ${leave.teacher?.employeeId || leave.teacherId?.employeeId || "N/A"}`
+                                    : `Roll No: ${leave.student?.rollNo || "N/A"} | Section ${leave.section}`}
+                                </div>
+                                <div className="text-[11px] text-ink-faint">
+                                  {scopeTab === "faculty"
+                                    ? (leave.teacher?.email || leave.teacherId?.email)
+                                    : (leave.student?.email || "")}
+                                </div>
+                                <div className="text-[11px] text-ink-soft mt-1">
+                                  <strong>Duration:</strong> {formatDateDMY(leave.fromDate)}
+                                  {leave.fromDate !== leave.toDate && ` to ${formatDateDMY(leave.toDate)}`}
+                                </div>
+                              </div>
+
+                              <div className="space-y-1 md:col-span-2">
+                                <span className="text-[10px] uppercase font-bold text-ink-soft tracking-wider block font-mono">
+                                  Full Justification & Reason
+                                </span>
+                                <div className="font-bold text-ink">{leave.reason}</div>
+                                <p className="text-[11px] text-ink-soft leading-relaxed whitespace-pre-line bg-slate-50 p-2.5 rounded-lg border border-line/60">
+                                  {leave.reasonDescription || leave.reason}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Approval Chain Audit Trail */}
+                            {leave.approvalChain && leave.approvalChain.length > 0 && (
+                              <div className="space-y-2 border-t border-line pt-3">
+                                <span className="text-[10px] uppercase font-bold text-ink-soft tracking-wider block font-mono">
+                                  Approval Chain & Decision Log
+                                </span>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                  {leave.approvalChain
+                                    .filter((step) => {
+                                      // If leave is finalized (approved/rejected/cancelled), never display unacted ghost placeholder pending steps
+                                      if (['approved', 'rejected', 'cancelled'].includes(leave.status)) {
+                                        return step.status === 'approved' || step.status === 'rejected' || Boolean(step.actedAt || step.decisionAt);
+                                      }
+                                      return true;
+                                    })
+                                    .map((step, idx) => {
+                                      const isApproved = step.status === "approved";
+                                      const isRejected = step.status === "rejected";
+                                      const isPending = step.status === "pending";
+
+                                      const formattedTime = (step.decisionAt || step.actedAt)
+                                        ? formatDateTime(step.decisionAt || step.actedAt)
+                                        : (leave.updatedAt || leave.createdAt)
+                                          ? formatDateTime(leave.updatedAt || leave.createdAt)
+                                          : null;
+
+                                      const timeLabel = isApproved
+                                        ? (formattedTime ? `Approved • ${formattedTime}` : "Approved")
+                                        : isRejected
+                                          ? (formattedTime ? `Rejected • ${formattedTime}` : "Rejected")
+                                          : (formattedTime ? `Pending • ${formattedTime}` : "Pending Review");
+
+                                      return (
+                                        <div key={idx} className="flex items-start gap-2.5 text-xs bg-surface-alt/40 p-2.5 rounded-lg border border-line/50">
+                                          <div className="mt-0.5">
+                                            {isApproved ? (
+                                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                                            ) : isRejected ? (
+                                              <XCircle className="w-4 h-4 text-rose-600" />
+                                            ) : (
+                                              <Clock className="w-4 h-4 text-amber-500" />
+                                            )}
+                                          </div>
+                                          <div className="flex-1 min-w-0">
+                                            <div className="flex items-center justify-between gap-1">
+                                              <span className="font-bold text-ink capitalize">
+                                                {step.role || "Reviewer"} — {step.approverName || (isApproved || isRejected ? "Administrator" : "Pending Reviewer")}
+                                              </span>
+                                              <span className={`text-[10px] font-mono ${isApproved ? 'text-emerald-600 font-semibold' : isRejected ? 'text-rose-600 font-semibold' : 'text-amber-600'}`}>
+                                                {timeLabel}
+                                              </span>
+                                            </div>
+                                            {step.remarks && (
+                                              <p className="text-[11px] text-ink-soft mt-1 italic bg-white/60 p-1.5 rounded border border-line/40">
+                                                "{step.remarks}"
+                                              </p>
+                                            )}
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
@@ -439,8 +803,8 @@ export default function LeaveManagement() {
           actionType === "approve"
             ? "Administrative Leave Approval"
             : actionType === "cancel"
-            ? "Cancel Leave & Revert Attendance"
-            : "Reject Leave Request"
+              ? "Cancel Leave & Revert Attendance"
+              : "Reject Leave Request"
         }
       >
         {actionResult ? (
@@ -481,7 +845,11 @@ export default function LeaveManagement() {
             )}
 
             <div className="p-3 bg-surface-alt rounded-lg border border-line text-xs space-y-1">
-              <p className="font-semibold text-ink">Student: {targetLeave?.student?.name}</p>
+              <p className="font-semibold text-ink">
+                {targetLeave?.applicantRole === "teacher"
+                  ? `Faculty: ${targetLeave.teacher?.name || targetLeave.teacherId?.name || "Faculty Member"}`
+                  : `Student: ${targetLeave?.student?.name}`}
+              </p>
               <p className="text-ink-soft">
                 Window: {targetLeave && formatDateDMY(targetLeave.fromDate)}
                 {targetLeave?.fromDate !== targetLeave?.toDate &&
@@ -509,8 +877,8 @@ export default function LeaveManagement() {
                   actionType === "reject"
                     ? "Provide reason for rejection..."
                     : actionType === "cancel"
-                    ? "Provide reason for cancellation..."
-                    : "Add administrative override notes..."
+                      ? "Provide reason for cancellation..."
+                      : "Add administrative override notes..."
                 }
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
@@ -537,10 +905,10 @@ export default function LeaveManagement() {
                 {actionLoading
                   ? "Processing..."
                   : actionType === "approve"
-                  ? "Confirm Approval"
-                  : actionType === "cancel"
-                  ? "Confirm Cancellation & Revert"
-                  : "Reject Request"}
+                    ? "Confirm Approval"
+                    : actionType === "cancel"
+                      ? "Confirm Cancellation & Revert"
+                      : "Reject Request"}
               </Button>
             </div>
           </form>

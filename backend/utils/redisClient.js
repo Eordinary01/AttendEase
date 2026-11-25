@@ -1,21 +1,28 @@
 const Redis = require('ioredis');
 const logger = require('./logger');
 
-const REDIS_URL = process.env.REDIS_URL;
-const REDIS_TLS_CA = process.env.REDIS_TLS_CA;
-
 let sharedClient = null;
 let isConnecting = false;
 
-function getRedisOptions() {
-  if (!REDIS_URL) return null;
+function getRedisUrl() {
+  const url = process.env.REDIS_URL;
+  if (!url || typeof url !== 'string' || url.trim() === '' || url === 'undefined') {
+    return null;
+  }
+  return url.trim();
+}
 
-  const isTls = REDIS_URL.startsWith('rediss://') || REDIS_URL.includes('upstash.io');
+function getRedisOptions() {
+  const redisUrl = getRedisUrl();
+  if (!redisUrl) return null;
+
+  const isTls = redisUrl.startsWith('rediss://') || redisUrl.includes('upstash.io');
+  const redisTlsCa = process.env.REDIS_TLS_CA;
   let tlsConfig = undefined;
   if (isTls) {
     tlsConfig = {
-      rejectUnauthorized: !REDIS_TLS_CA ? false : true,
-      ...(REDIS_TLS_CA ? { ca: require('fs').readFileSync(REDIS_TLS_CA) } : {})
+      rejectUnauthorized: !redisTlsCa ? false : true,
+      ...(redisTlsCa ? { ca: require('fs').readFileSync(redisTlsCa) } : {})
     };
   }
 
@@ -33,7 +40,8 @@ function getRedisOptions() {
 }
 
 function getSharedRedisClient() {
-  if (!REDIS_URL) {
+  const redisUrl = getRedisUrl();
+  if (!redisUrl) {
     return null;
   }
 
@@ -42,8 +50,14 @@ function getSharedRedisClient() {
   }
 
   try {
+    // Upstash strictly requires TLS (rediss://)
+    let connectionUrl = redisUrl;
+    if (connectionUrl.includes('upstash.io') && connectionUrl.startsWith('redis://')) {
+      connectionUrl = connectionUrl.replace(/^redis:\/\//, 'rediss://');
+    }
+
     const options = getRedisOptions();
-    sharedClient = new Redis(REDIS_URL, options);
+    sharedClient = new Redis(connectionUrl, options);
 
     sharedClient.on('error', (err) => {
       logger.warn('Shared Redis connection error', { error: err.message });
@@ -70,35 +84,54 @@ function getSharedRedisClient() {
 }
 
 function createDedicatedRedisClient(overrides = {}) {
-  if (!REDIS_URL) return null;
-  const baseOptions = getRedisOptions();
-  const client = new Redis(REDIS_URL, {
-    ...baseOptions,
-    ...overrides
-  });
-  client.on('error', (err) => {
-    logger.warn('Dedicated Redis client connection error', { error: err.message });
-  });
-  return client;
+  const redisUrl = getRedisUrl();
+  if (!redisUrl) return null;
+  try {
+    let connectionUrl = redisUrl;
+    if (connectionUrl.includes('upstash.io') && connectionUrl.startsWith('redis://')) {
+      connectionUrl = connectionUrl.replace(/^redis:\/\//, 'rediss://');
+    }
+    const baseOptions = getRedisOptions();
+    const client = new Redis(connectionUrl, {
+      ...baseOptions,
+      ...overrides
+    });
+    client.on('error', (err) => {
+      logger.warn('Dedicated Redis client connection error', { error: err.message });
+    });
+    return client;
+  } catch (err) {
+    logger.warn('Failed to create dedicated Redis client', { error: err.message });
+    return null;
+  }
 }
 
 function createBullRedisClient(type) {
+  const redisUrl = getRedisUrl();
+  if (!redisUrl) {
+    throw new Error('REDIS_URL is not configured for Bull queue client creation');
+  }
+
   // Bull requires dedicated connection instances for subscriber and bclient (blocking commands)
   // but can reuse the shared client for regular queue commands
   if (type === 'client') {
     const shared = getSharedRedisClient();
     if (shared) return shared;
   }
-  return createDedicatedRedisClient({
+  const client = createDedicatedRedisClient({
     maxRetriesPerRequest: null,
     enableReadyCheck: false
   });
+  if (!client) {
+    throw new Error('Failed to create dedicated Redis client for Bull queue');
+  }
+  return client;
 }
 
 module.exports = {
+  getRedisUrl,
   getSharedRedisClient,
   getRedisOptions,
   createDedicatedRedisClient,
   createBullRedisClient
 };
-

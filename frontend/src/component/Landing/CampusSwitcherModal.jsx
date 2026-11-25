@@ -1,84 +1,88 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  School,
-  Search,
-  ExternalLink,
-  Copy,
-  Check,
-  X,
   Building2,
-  ArrowRight,
+  Search,
+  X,
+  ExternalLink,
   Clock,
+  ArrowRight,
+  ShieldCheck,
   Sparkles,
-  Loader2,
-  AlertCircle
+  Check,
+  Link2,
+  School,
+  Trash2,
+  GraduationCap,
+  ChevronRight
 } from 'lucide-react';
 import api from '../../utils/api';
 import {
-  getRecentTenants,
+  getActiveTenant,
   setActiveTenant,
-  removeRecentTenant,
-  getTenantLoginUrl,
-  getFullTenantUrl
+  getRecentTenants,
+  clearActiveTenant,
+  getTenantLoginUrl
 } from '../../utils/activeTenant';
 
-export default function CampusSwitcherModal({ isOpen, onClose, onSelectTenant }) {
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+export const CampusSwitcherModal = ({ isOpen, onClose, onSelectTenant, navigate: navigateProp }) => {
+  const routerNavigate = useNavigate();
+  const navigate = typeof navigateProp === 'function' ? navigateProp : routerNavigate;
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [copiedSubdomain, setCopiedSubdomain] = useState(null);
   const [manualSubdomain, setManualSubdomain] = useState('');
-  const [recentTenants, setRecentTenants] = useState([]);
-  const [error, setError] = useState(null);
-  const inputRef = useRef(null);
+  const [activeCampus, setActiveCampus] = useState(null);
+  const [recentCampuses, setRecentCampuses] = useState([]);
+  const searchInputRef = useRef(null);
 
-  // Load recents on open & fetch default featured list
+  // Sync state on open
   useEffect(() => {
     if (isOpen) {
-      setRecentTenants(getRecentTenants());
-      setQuery('');
+      setActiveCampus(getActiveTenant());
+      setRecentCampuses(getRecentTenants());
+      setSearchQuery('');
+      setSearchResults([]);
       setManualSubdomain('');
-      setError(null);
+
+      // Fetch initial default suggestions
       fetchTenants('');
-      setTimeout(() => inputRef.current?.focus(), 100);
+
+      // Focus search input after modal renders
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 150);
     }
   }, [isOpen]);
 
-  // Handle debounce search
+  // Debounced search
   useEffect(() => {
     if (!isOpen) return;
     const timer = setTimeout(() => {
-      fetchTenants(query);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [query, isOpen]);
+      fetchTenants(searchQuery);
+    }, 220);
 
-  const fetchTenants = async (searchTerm) => {
-    setIsLoading(true);
-    setError(null);
+    return () => clearTimeout(timer);
+  }, [searchQuery, isOpen]);
+
+  const fetchTenants = async (query) => {
+    setLoading(true);
     try {
-      const res = await api.get('/landing/search-tenants', {
-        params: { q: searchTerm || '', _t: Date.now() },
-      });
-      if (res.data?.success && Array.isArray(res.data.data)) {
-        setResults(res.data.data);
+      const q = (query || '').trim();
+      const res = await api.get(`/landing/search-tenants${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+      if (res.data?.success && Array.isArray(res.data?.data)) {
+        setSearchResults(res.data.data);
       } else {
-        setResults([]);
+        setSearchResults([]);
       }
     } catch (err) {
       console.warn('Failed to search tenants:', err);
-      // Fallback: don't break UI, just provide empty
-      setResults([]);
+      setSearchResults([]);
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
-  };
-
-  const handleRemoveRecent = (e, subdomain) => {
-    e.stopPropagation();
-    removeRecentTenant(subdomain);
-    setRecentTenants(getRecentTenants());
   };
 
   const handleSelect = (tenant) => {
@@ -87,26 +91,40 @@ export default function CampusSwitcherModal({ isOpen, onClose, onSelectTenant })
       onSelectTenant(tenant);
     }
     onClose();
+    const targetUrl = tenant.loginUrl || getTenantLoginUrl(tenant.subdomain);
+    if (typeof navigate === 'function') {
+      navigate(targetUrl);
+    } else {
+      window.location.href = targetUrl;
+    }
   };
 
-  const handleCopy = (e, subdomain) => {
+  const handleClearCurrent = (e) => {
     e.stopPropagation();
-    const url = getFullTenantUrl(subdomain);
-    navigator.clipboard.writeText(url).then(() => {
+    clearActiveTenant();
+    setActiveCampus(null);
+    setRecentCampuses(getRecentTenants());
+  };
+
+  const handleCopyLink = (e, subdomain) => {
+    e.stopPropagation();
+    const url = `${window.location.origin}/login/${subdomain}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url);
       setCopiedSubdomain(subdomain);
       setTimeout(() => setCopiedSubdomain(null), 2000);
-    });
+    }
   };
 
-  const handleManualGo = (e) => {
+  const handleManualSubmit = (e) => {
     e.preventDefault();
     const clean = manualSubdomain.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
     if (!clean) return;
-    const tenant = {
+    handleSelect({
       subdomain: clean,
-      name: `${clean.toUpperCase()} Campus`,
-    };
-    handleSelect(tenant);
+      name: clean.toUpperCase(),
+      loginUrl: `/login/${clean}`
+    });
   };
 
   if (!isOpen) return null;
@@ -120,214 +138,308 @@ export default function CampusSwitcherModal({ isOpen, onClose, onSelectTenant })
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 bg-ink/50 backdrop-blur-sm transition-opacity"
-          aria-hidden="true"
+          className="fixed inset-0 bg-slate-900/65 backdrop-blur-sm transition-opacity"
         />
 
-        {/* Modal Window */}
+        {/* Modal Dialog */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+          initial={{ opacity: 0, scale: 0.96, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          transition={{ duration: 0.2 }}
-          className="relative w-full max-w-xl bg-surface rounded-2xl shadow-2xl border border-line overflow-hidden z-10 flex flex-col max-h-[90vh]"
+          exit={{ opacity: 0, scale: 0.96, y: 16 }}
+          transition={{ duration: 0.22, ease: 'easeOut' }}
+          className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-10 my-8 flex flex-col max-h-[88vh]"
         >
-          {/* Top Decorative Roofline Crest */}
-          <div className="h-1.5 w-full bg-gradient-to-r from-primary via-indigo-600 to-amber-500" />
-
           {/* Header */}
-          <div className="p-5 sm:p-6 border-b border-line bg-surface-subtle flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-xs">
-                <School className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-serif text-lg font-bold text-ink">Find Campus Portal</h3>
-                <p className="text-xs text-ink-muted">
-                  Search registered universities, colleges, or enter your dedicated subdomain
-                </p>
-              </div>
-            </div>
+          <div className="relative px-6 sm:px-8 pt-7 pb-5 border-b border-slate-100 bg-gradient-to-b from-slate-50/90 to-white">
             <button
               onClick={onClose}
-              className="p-2 text-ink-muted hover:text-ink hover:bg-surface rounded-lg transition-colors border border-transparent hover:border-line"
-              aria-label="Close campus finder"
+              className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors"
+              aria-label="Close modal"
             >
               <X className="w-5 h-5" />
             </button>
-          </div>
 
-          {/* Search Box */}
-          <div className="p-4 sm:p-5 border-b border-line bg-surface">
-            <div className="relative">
-              <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="flex items-center gap-2.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold w-fit mb-2.5 border border-indigo-100">
+              <School className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Institutional Campus Finder</span>
+            </div>
+
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+              Access Your Institution Portal
+            </h2>
+            <p className="mt-1 text-slate-500 text-xs sm:text-sm">
+              Search by university/school name or subdomain to jump straight to your dedicated portal.
+            </p>
+
+            {/* Search Input Bar */}
+            <div className="mt-4 relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                ref={inputRef}
+                ref={searchInputRef}
                 type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by institution name or campus subdomain (e.g. stanford, oxford)..."
-                className="w-full pl-10 pr-10 py-2.5 bg-surface-subtle border border-line rounded-xl text-sm text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-sans"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search campus by name (e.g. Apex, DTU) or subdomain..."
+                className="w-full pl-10 pr-9 py-2.5 bg-slate-100/90 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 rounded-xl text-sm text-slate-900 placeholder-slate-400 font-medium transition-all outline-none"
               />
-              {query && (
+              {searchQuery && (
                 <button
-                  onClick={() => setQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-ink-muted hover:text-ink transition"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               )}
             </div>
-
-            {/* Recent Visited Badges */}
-            {recentTenants.length > 0 && !query && (
-              <div className="mt-3 flex items-center gap-2 flex-wrap">
-                <span className="text-[11px] font-medium text-ink-muted flex items-center gap-1">
-                  <Clock className="w-3 h-3" /> Recent:
-                </span>
-                {recentTenants.map((recent) => (
-                  <div
-                    key={recent.subdomain}
-                    className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-surface-subtle hover:bg-primary/10 border border-line hover:border-primary/30 text-xs font-mono text-ink transition-colors group"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleSelect(recent)}
-                      className="inline-flex items-center gap-1.5 text-left focus:outline-none"
-                    >
-                      <span>{recent.name || recent.subdomain}</span>
-                      <span className="text-[10px] text-ink-muted">({recent.subdomain})</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => handleRemoveRecent(e, recent.subdomain)}
-                      className="p-0.5 text-ink-muted hover:text-rose-600 rounded hover:bg-surface transition ml-0.5"
-                      title={`Remove ${recent.name || recent.subdomain} from recents`}
-                      aria-label={`Remove ${recent.name || recent.subdomain} from recents`}
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
 
-          {/* Institution List */}
-          <div className="p-4 sm:p-5 overflow-y-auto space-y-2 flex-1 min-h-[220px]">
-            {isLoading ? (
-              <div className="py-12 flex flex-col items-center justify-center text-ink-muted gap-2">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                <span className="text-xs">Searching registered institutions...</span>
-              </div>
-            ) : results.length > 0 ? (
-              <div className="space-y-2">
-                <div className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider px-1">
-                  {query ? 'Matching Institutions' : 'Featured & Active Campuses'}
-                </div>
-                {results.map((tenant) => (
-                  <div
-                    key={tenant.id || tenant.subdomain}
-                    onClick={() => handleSelect(tenant)}
-                    className="group flex items-center justify-between p-3 rounded-xl border border-line bg-surface hover:bg-surface-subtle hover:border-primary/40 transition-all cursor-pointer shadow-xs"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      {tenant.logo ? (
-                        <img
-                          src={tenant.logo}
-                          alt={tenant.name}
-                          className="w-10 h-10 rounded-lg object-contain border border-line bg-white p-1 flex-shrink-0"
-                        />
+          {/* Modal Body */}
+          <div className="p-6 sm:p-8 space-y-6 overflow-y-auto flex-1">
+            {/* Active / Remembered Campus Banner (if exists and no search active) */}
+            {activeCampus && !searchQuery && (
+              <div className="p-4 sm:p-5 rounded-xl bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 text-white shadow-lg shadow-indigo-950/20 border border-indigo-800/60 relative overflow-hidden group">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center flex-shrink-0 text-lg shadow-inner">
+                      {activeCampus.logo ? (
+                        <img src={activeCampus.logo} alt="" className="w-7 h-7 object-contain rounded-md" />
                       ) : (
+                        <Building2 className="w-5 h-5 text-indigo-200" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1 font-mono">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                          Currently Remembered Campus
+                        </span>
+                      </div>
+                      <h4 className="text-base font-bold text-white tracking-tight">
+                        {activeCampus.name}
+                      </h4>
+                      <p className="text-xs text-indigo-200/90 font-mono">
+                        {window.location.origin}/login/{activeCampus.subdomain}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 self-end sm:self-center">
+                    <button
+                      onClick={(e) => handleCopyLink(e, activeCampus.subdomain)}
+                      className="px-2.5 py-1.5 bg-white/10 hover:bg-white/20 border border-white/15 text-white rounded-lg text-xs font-medium flex items-center gap-1.5 transition"
+                      title="Copy Login Link"
+                    >
+                      {copiedSubdomain === activeCampus.subdomain ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          <span className="text-emerald-300">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Link2 className="w-3.5 h-3.5" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      onClick={handleClearCurrent}
+                      className="p-1.5 text-slate-400 hover:text-rose-300 hover:bg-white/10 rounded-lg transition"
+                      title="Forget this campus"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleSelect(activeCampus)}
+                      className="px-3.5 py-1.5 bg-indigo-500 hover:bg-indigo-400 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/30 transition active:scale-95"
+                    >
+                      <span>Open Portal</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Recent Campuses Chips (if available and no active search) */}
+            {!searchQuery && recentCampuses.length > 0 && (
+              <div>
+                <div className="flex items-center gap-2 mb-3">
+                  <Clock className="w-3.5 h-3.5 text-slate-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 font-mono">
+                    Recent Campuses
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {recentCampuses.map((rc) => (
+                    <div
+                      key={rc.subdomain}
+                      onClick={() => handleSelect(rc)}
+                      className="flex items-center justify-between p-3 rounded-xl border border-slate-200/90 bg-slate-50 hover:bg-white hover:border-indigo-300 hover:shadow-sm transition-all cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-2.5 overflow-hidden">
+                        <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs flex-shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                          {rc.logo ? (
+                            <img src={rc.logo} alt="" className="w-5 h-5 object-contain" />
+                          ) : (
+                            rc.name.charAt(0)
+                          )}
+                        </div>
+                        <div className="truncate">
+                          <p className="text-xs font-bold text-slate-800 truncate group-hover:text-indigo-600 transition-colors">
+                            {rc.name}
+                          </p>
+                          <p className="text-[11px] text-slate-500 font-mono">
+                            /login/{rc.subdomain}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Institution Search Results / Suggestions */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 font-mono">
+                  {searchQuery ? `Search Results (${searchResults.length})` : 'Available Institutions'}
+                </span>
+                {loading && (
+                  <span className="text-xs text-indigo-600 font-medium animate-pulse">
+                    Searching...
+                  </span>
+                )}
+              </div>
+
+              {searchResults.length > 0 ? (
+                <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                  {searchResults.map((item) => (
+                    <div
+                      key={item.id || item.subdomain}
+                      onClick={() => handleSelect(item)}
+                      className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 bg-white hover:bg-indigo-50/40 transition-all cursor-pointer group shadow-sm hover:shadow"
+                    >
+                      <div className="flex items-center gap-3 overflow-hidden">
                         <div
-                          className="w-10 h-10 rounded-lg flex items-center justify-center font-bold text-sm text-white flex-shrink-0 shadow-xs"
+                          className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm text-white flex-shrink-0 shadow-sm"
                           style={{
-                            backgroundColor: tenant.primaryColor || '#1e3a8a',
+                            backgroundColor: item.primaryColor || '#6366f1'
                           }}
                         >
-                          {(tenant.name || tenant.subdomain).charAt(0).toUpperCase()}
+                          {item.logo ? (
+                            <img src={item.logo} alt="" className="w-6 h-6 object-contain rounded" />
+                          ) : (
+                            item.name.charAt(0)
+                          )}
                         </div>
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-semibold text-sm text-ink group-hover:text-primary transition-colors truncate">
-                            {tenant.name}
-                          </h4>
-                          <span className="px-1.5 py-0.5 rounded bg-surface-subtle border border-line font-mono text-[10px] text-ink-muted flex-shrink-0">
-                            {tenant.subdomain}
-                          </span>
+                        <div className="truncate">
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors truncate">
+                              {item.name}
+                            </h4>
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                              {item.subdomain}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 font-mono mt-0.5">
+                            {window.location.origin}/login/{item.subdomain}
+                          </p>
                         </div>
-                        <p className="text-xs font-mono text-ink-muted truncate mt-0.5">
-                          /login/{tenant.subdomain}
-                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <button
+                          onClick={(e) => handleCopyLink(e, item.subdomain)}
+                          className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition"
+                          title="Copy Link"
+                        >
+                          {copiedSubdomain === item.subdomain ? (
+                            <Check className="w-4 h-4 text-emerald-500" />
+                          ) : (
+                            <Link2 className="w-4 h-4" />
+                          )}
+                        </button>
+                        <div className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 group-hover:bg-indigo-600 text-slate-700 group-hover:text-white rounded-lg text-xs font-semibold transition-all">
+                          <span>Enter</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </div>
                       </div>
                     </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                  <School className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+                  <p className="text-sm font-bold text-slate-700">No matching campus found</p>
+                  <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                    Check your spelling or enter your institution's custom subdomain below.
+                  </p>
+                </div>
+              )}
+            </div>
 
-                    <div className="flex items-center gap-1.5 flex-shrink-0 ml-3">
-                      <button
-                        type="button"
-                        onClick={(e) => handleCopy(e, tenant.subdomain)}
-                        className="p-2 rounded-lg text-ink-muted hover:text-ink hover:bg-surface border border-transparent hover:border-line transition"
-                        title="Copy direct portal link"
-                      >
-                        {copiedSubdomain === tenant.subdomain ? (
-                          <Check className="w-4 h-4 text-emerald-600" />
-                        ) : (
-                          <Copy className="w-4 h-4" />
-                        )}
-                      </button>
-
-                      <div className="px-3 py-1.5 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white font-medium text-xs flex items-center gap-1 transition-colors">
-                        <span>Portal</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="py-10 text-center px-4">
-                <Building2 className="w-8 h-8 text-ink-muted mx-auto mb-2 opacity-50" />
-                <p className="text-sm font-medium text-ink">No institutions found matching "{query}"</p>
-                <p className="text-xs text-ink-muted mt-1 max-w-sm mx-auto">
-                  If your institution was recently provisioned, enter your assigned subdomain directly below.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Footer: Direct Subdomain Input */}
-          <div className="p-4 sm:p-5 border-t border-line bg-surface-subtle">
-            <form onSubmit={handleManualGo} className="space-y-2">
-              <label className="block text-xs font-medium text-ink">
-                Direct Subdomain Walkthrough
+            {/* Direct Subdomain Entry Form */}
+            <form onSubmit={handleManualSubmit} className="pt-2 border-t border-slate-100">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 font-mono">
+                Direct Portal Jump
               </label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
+              <div className="flex items-center gap-2">
+                <div className="flex-1 flex items-center bg-slate-100 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 font-mono focus-within:border-indigo-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all">
+                  <span className="text-slate-400 mr-1 select-none">/login/</span>
                   <input
                     type="text"
                     value={manualSubdomain}
                     onChange={(e) => setManualSubdomain(e.target.value)}
-                    placeholder="e.g. mit, oxford, dps"
-                    className="w-full px-3 py-2 bg-surface border border-line rounded-xl text-sm font-mono text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                    placeholder="your-subdomain"
+                    className="w-full bg-transparent outline-none font-bold text-slate-900 placeholder:font-normal placeholder-slate-400"
                   />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ink-muted pointer-events-none">
-                    .attendease.com
-                  </span>
                 </div>
                 <button
                   type="submit"
                   disabled={!manualSubdomain.trim()}
-                  className="px-4 py-2 bg-primary hover:bg-primary-hover disabled:opacity-50 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all"
+                  className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5"
                 >
-                  <span>Go to Login</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Go</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </form>
+          </div>
+
+          {/* Footer Bar */}
+          <div className="px-6 sm:px-8 py-3.5 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <span>Dedicated tenant database partition with zero data leakage.</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => {
+                  onClose();
+                  navigate('/login');
+                }}
+                className="text-slate-600 hover:text-indigo-600 font-medium underline"
+              >
+                SuperAdmin Login
+              </button>
+              <span>•</span>
+              <button
+                onClick={() => {
+                  onClose();
+                  navigate('/register/tenant');
+                }}
+                className="text-indigo-600 hover:text-indigo-700 font-bold"
+              >
+                Register New Campus
+              </button>
+            </div>
           </div>
         </motion.div>
       </div>
     </AnimatePresence>
   );
-}
+};
+
+export default CampusSwitcherModal;

@@ -33,6 +33,17 @@ const displayNames = {
   alerts: "Alerts & Notifications",
   calendar: "Academic Calendar",
   reports: "Reports & Analytics",
+  campus_access: "Campus Turnstile & Gate Terminal",
+  campusAccess: "Campus Turnstile & Gate Terminal",
+  campus_events: "Campus Events Management",
+  campusEvents: "Campus Events Management",
+  lms: "Course Hub (LMS)",
+  portal_cms: "Public Portal & CMS Builder",
+  portalCMS: "Public Portal & CMS Builder",
+  erp_migration: "ERP Migration Wizard",
+  erpMigration: "ERP Migration Wizard",
+  sla_monitoring: "SLA & Reliability Ledger",
+  slaMonitoring: "SLA & Reliability Ledger",
 };
 
 const { getEffectiveModules } = require("../utils/planDefaults");

@@ -1,4 +1,5 @@
 // src/components/Admin/AssignSubjects.jsx
+import { useConfirm } from '../../contexts/ConfirmContext';
 import React, { useState, useEffect, useMemo } from "react";
 import {
   Grid,
@@ -32,7 +33,7 @@ import { motion } from "framer-motion";
 import Card from "../common/ui/Card";
 import Modal from "../common/ui/Modal";
 import Button from "../common/ui/Button";
-import StatCard from "../common/ui/StatCard";
+import StatTile from "../common/ui/StatTile";
 import { formatDateDMY, formatDateTime, getLocalTodayStr } from "../../utils/dateUtils";
 import { isBranchMatch, isBranchInList } from "../../utils/branchHelper";
 import EmptyState from "../common/ui/EmptyState";
@@ -47,6 +48,7 @@ import { useToast } from "../../contexts/ToastContext";
 const AssignSubjects = () => {
   const { colors } = useTheme();
   const { success: toastSuccess, error: toastError } = useToast();
+  const confirm = useConfirm();
   const [teachers, setTeachers] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [assignments, setAssignments] = useState([]);
@@ -600,7 +602,7 @@ const AssignSubjects = () => {
   };
 
   const handleDelete = async (assignmentId) => {
-    if (!window.confirm("Are you sure you want to delete this assignment?")) return;
+    if (!(await confirm({ title: "Delete Subject Assignment", description: "Are you sure you want to delete this assignment?", confirmLabel: "Delete" }))) return;
 
     try {
       const res = await api.delete(`/admin/assignments/${assignmentId}`);
@@ -807,12 +809,12 @@ const AssignSubjects = () => {
 
       {/* Stats Bento Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        <StatCard label="Faculty" value={stats.totalTeachers} icon={Users} tone="primary" />
-        <StatCard label="Subjects" value={stats.totalSubjects} icon={BookOpen} tone="secondary" />
-        <StatCard label="Assignments" value={stats.totalAssignments} icon={Grid} tone="info" />
-        <StatCard label="Group Pairs" value={stats.totalGroups} icon={Layers} tone="warning" />
-        <StatCard label="Sections" value={stats.totalSections} icon={Award} tone="primary" />
-        <StatCard label="Active Faculty" value={stats.teachersWithAssignments} icon={UserCheck} tone="success" />
+        <StatTile label="Faculty" value={stats.totalTeachers} icon={Users} tone="primary" />
+        <StatTile label="Subjects" value={stats.totalSubjects} icon={BookOpen} tone="secondary" />
+        <StatTile label="Assignments" value={stats.totalAssignments} icon={Grid} tone="info" />
+        <StatTile label="Group Pairs" value={stats.totalGroups} icon={Layers} tone="warning" />
+        <StatTile label="Sections" value={stats.totalSections} icon={Award} tone="primary" />
+        <StatTile label="Active Faculty" value={stats.teachersWithAssignments} icon={UserCheck} tone="success" />
       </div>
 
       {/* Filters and Sorting */}

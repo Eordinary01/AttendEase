@@ -5,7 +5,7 @@ import DashboardHeader from "./common/ui/DashboardHeader";
 import Card from "./common/ui/Card";
 import EmptyState from "./common/ui/EmptyState";
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const parseGrouped = (resData) => {
   if (!resData) return {};
@@ -14,7 +14,7 @@ const parseGrouped = (resData) => {
   }
   // Teacher endpoint returns { success, data: { Monday: [...], ... } }
   if (resData.data && typeof resData.data === "object" && !Array.isArray(resData.data)) {
-    const hasDayKeys = Object.keys(resData.data).some(d => ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].includes(d));
+    const hasDayKeys = Object.keys(resData.data).some(d => ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].includes(d));
     if (hasDayKeys) return resData.data;
   }
   const rawList = Array.isArray(resData.data)
@@ -208,7 +208,7 @@ const TimetableView = ({ role: roleProp, userId }) => {
         </Card>
       ) : (
         <Card padding="none" bordered className="overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto scrollbar-thin">
             <table className="w-full text-left border-collapse min-w-[700px]">
               <thead>
                 <tr className="bg-background/80 border-b border-line/60 text-[11px] font-bold text-ink uppercase tracking-wider">

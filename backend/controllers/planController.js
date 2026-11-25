@@ -7,6 +7,8 @@ const invalidatePlanCaches = async () => {
     await cache.delPattern('plan:*');
     await cache.delPattern('upgrade-plan:*');
     await cache.delPattern('billing:plans:*');
+    await cache.delPattern('tenant_usage:*');
+    await cache.delPattern('tenant:*');
   } catch (err) {
     logger.warn('Failed to invalidate plan caches', { error: err.message });
   }
@@ -25,6 +27,9 @@ const createPlan = async (req, res) => {
       return res.status(409).json({ success: false, message: "Plan with this code already exists" });
     }
 
+    const cleanModules = typeof modules === "object" && modules !== null ? { ...modules } : {};
+    if (cleanModules.attendance === undefined) cleanModules.attendance = true;
+
     const plan = await Plan.create({
       name, code: code.toLowerCase(), description,
       pricing: { monthly: pricing?.monthly || 0, yearly: pricing?.yearly || 0, currency: pricing?.currency || "INR" },
@@ -34,22 +39,7 @@ const createPlan = async (req, res) => {
         maxAPIcallsPerDay: limits?.maxAPIcallsPerDay || 10000,
       },
       features: features || [],
-      modules: {
-        attendance: true,
-        examManagement: modules?.examManagement || false,
-        financeManagement: modules?.financeManagement || false,
-        libraryManagement: modules?.libraryManagement || false,
-        hrManagement: modules?.hrManagement || false,
-        parentPortal: modules?.parentPortal || false,
-        analytics: modules?.analytics || false,
-        apiAccess: modules?.apiAccess || false,
-        customBranding: modules?.customBranding || false,
-        dataExport: modules?.dataExport || false,
-        bulkOperations: modules?.bulkOperations || false,
-        whiteLabel: modules?.whiteLabel || false,
-        prioritySupport: modules?.prioritySupport || false,
-        dedicatedSupport: modules?.dedicatedSupport || false,
-      },
+      modules: cleanModules,
       sortOrder: sortOrder || 0,
       isPopular: isPopular || false,
       isActive: isActive !== undefined ? isActive : true,
@@ -69,7 +59,7 @@ const updatePlan = async (req, res) => {
     const plan = await Plan.findById(req.params.id);
     if (!plan) return res.status(404).json({ success: false, message: "Plan not found" });
 
-    const { name, description, pricing, limits, features, modules, sortOrder, isPopular, isActive } = req.body;
+    const { name, description, pricing, limits, features, modules, removeModules, sortOrder, isPopular, isActive } = req.body;
 
     if (name !== undefined) plan.name = name;
     if (description !== undefined) plan.description = description;
@@ -86,13 +76,30 @@ const updatePlan = async (req, res) => {
       if (limits.maxAPIcallsPerDay !== undefined) plan.limits.maxAPIcallsPerDay = limits.maxAPIcallsPerDay;
     }
     if (features !== undefined) plan.features = features;
-    if (modules) {
-      Object.keys(modules).forEach(key => {
-        if (modules[key] !== undefined && plan.modules[key] !== undefined) {
-          plan.modules[key] = modules[key];
+
+    if (modules && typeof modules === "object") {
+      const current = plan.modules || {};
+      const updated = { ...current };
+      for (const [key, val] of Object.entries(modules)) {
+        if (val === null || val === undefined) {
+          delete updated[key];
+        } else {
+          updated[key] = Boolean(val);
         }
-      });
+      }
+      plan.modules = updated;
+      plan.markModified("modules");
     }
+
+    if (Array.isArray(removeModules)) {
+      const updated = { ...(plan.modules || {}) };
+      removeModules.forEach((mKey) => {
+        delete updated[mKey];
+      });
+      plan.modules = updated;
+      plan.markModified("modules");
+    }
+
     if (sortOrder !== undefined) plan.sortOrder = sortOrder;
     if (isPopular !== undefined) plan.isPopular = isPopular;
     if (isActive !== undefined) plan.isActive = isActive;

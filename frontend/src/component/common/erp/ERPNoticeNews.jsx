@@ -69,7 +69,7 @@ export default function ERPNoticeNews({
         </div>
       }
     >
-      <div className="divide-y divide-line overflow-y-auto max-h-56">
+      <div className="divide-y divide-line/60 overflow-y-auto max-h-56 scrollbar-thin">
         {loading ? (
           <UniversalSpinner size="sm" label="Loading announcements..." className="py-6" />
         ) : items.length === 0 ? (
@@ -86,7 +86,7 @@ export default function ERPNoticeNews({
                 onClick={() => onSelectNotice && onSelectNotice(n)}
                 className="flex items-start gap-3 p-3 hover:bg-surface-subtle transition text-xs cursor-pointer group"
               >
-                <div className="w-11 h-11 rounded-lg bg-primary-soft border border-primary/20 flex flex-col items-center justify-center text-primary shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex flex-col items-center justify-center text-primary shrink-0 shadow-2xs">
                   <span className="text-[10px] font-bold uppercase leading-none">
                     {monthStr}
                   </span>
@@ -114,6 +114,18 @@ export default function ERPNoticeNews({
             );
           })
         )}
+      </div>
+
+      {/* View All Text Action Button */}
+      <div className="p-2.5 bg-surface-subtle/40 border-t border-line/60 text-center">
+        <button
+          type="button"
+          onClick={() => onSelectNotice && onSelectNotice(items[0])}
+          className="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+        >
+          <span>View All Notices & Circulars</span>
+          <ChevronRight className="w-3.5 h-3.5" />
+        </button>
       </div>
     </ERPCard>
   );

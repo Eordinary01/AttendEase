@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const router = express.Router();
 const { authenticateToken, adminAuth, authorizeRoles } = require("../middleware/auth");
 const { requirePermission } = require("../middleware/permission");
@@ -24,6 +24,9 @@ const {
   getFeeSummary,
   getMyFees,
   generateCourseFees,
+  downloadReceiptPdf,
+  verifyReceipt,
+  splitInstalments,
 } = require("../controllers/feeController");
 
 router.use(authenticateToken);
@@ -36,6 +39,13 @@ router.get("/summary", getFeeSummary);
 router.get("/defaulters", getDefaulters);
 router.get("/transactions", getTransactions);
 
+// Receipt and Verification Routes (before /:id)
+router.get("/receipts/:receiptNumber/pdf", downloadReceiptPdf);
+router.get("/receipts/fee/:id/pdf", downloadReceiptPdf);
+router.get("/transactions/:id/receipt", downloadReceiptPdf);
+router.get("/:id/receipt", downloadReceiptPdf);
+router.get("/verify-receipt/:receiptNumber", verifyReceipt);
+
 router.get("/:id", getFeeById);
 
 router.get("/", getFees, getFeesCtrl);
@@ -47,5 +57,6 @@ router.delete("/:id", authorizeRoles(["admin", "teacher"]), requirePermission("f
 
 router.patch("/:id/waive", authorizeRoles(["admin", "teacher"]), requirePermission("fee:waive"), waiveFee, validate, waiveFeeCtrl);
 router.post("/:id/pay", authorizeRoles(["admin", "teacher"]), requirePermission("fee:collect"), collectPayment, validate, collectPaymentCtrl);
+router.post("/:id/split-instalments", authorizeRoles(["admin", "teacher"]), requirePermission("fee:collect"), splitInstalments);
 
 module.exports = router;

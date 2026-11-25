@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Megaphone, Clock, Trash2, CheckSquare, Square, Plus } from "lucide-react";
+import { useConfirm } from '../../contexts/ConfirmContext';
+import { useNavigate } from "react-router-dom";
+import { Megaphone, Clock, Trash2, CheckSquare, Square, Plus, UserCheck, CheckCircle2, ArrowRight } from "lucide-react";
 import api from "../../utils/api";
 import eventSourceManager from "../../utils/eventSourceManager";
 import { formatDateDMY } from "../../utils/dateUtils";
@@ -13,6 +15,8 @@ import Modal from "../common/ui/Modal";
 import { Input, Select, Textarea } from "../common/ui/Input";
 
 const TeacherAlerts = () => {
+  const navigate = useNavigate();
+  const confirm = useConfirm();
   const { success: toastSuccess, error: toastError } = useToast();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,10 +32,51 @@ const TeacherAlerts = () => {
     priority: "normal",
   });
 
+  const filterAndSortAlerts = (list) => {
+    const now = new Date();
+    return (Array.isArray(list) ? list : [])
+      .filter((a) => !a.expiryDate || new Date(a.expiryDate) >= now)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  };
+
+  const [markingAlertId, setMarkingAlertId] = useState(null);
+
+  const handleMarkPresent = async (alert) => {
+    const alertId = alert.id || alert._id;
+    if (!alertId) return;
+
+    try {
+      setMarkingAlertId(alertId);
+      const res = await api.post(`/alerts/${alertId}/mark-present`);
+      if (res.data?.success) {
+        toastSuccess(res.data.message || "Attendance marked as Present!");
+        setAnnouncements((prev) =>
+          prev.map((a) => {
+            if ((a.id || a._id) === alertId) {
+              return {
+                ...a,
+                metadata: {
+                  ...a.metadata,
+                  attendanceMarked: true,
+                  attendanceMarkedAt: new Date().toISOString(),
+                },
+              };
+            }
+            return a;
+          })
+        );
+      }
+    } catch (err) {
+      toastError(err.response?.data?.message || "Failed to mark attendance");
+    } finally {
+      setMarkingAlertId(null);
+    }
+  };
+
   const fetchAlertsOnly = useCallback(async () => {
     try {
-      const res = await api.get("/alerts?includeExpired=true");
-      setAnnouncements(Array.isArray(res.data?.data) ? res.data.data : []);
+      const res = await api.get("/alerts");
+      setAnnouncements(filterAndSortAlerts(res.data?.data));
     } catch {
       // ignore
     }
@@ -42,11 +87,11 @@ const TeacherAlerts = () => {
       try {
         setLoading(true);
         const [alertsRes, profileRes] = await Promise.all([
-          api.get("/alerts?includeExpired=true"),
+          api.get("/alerts"),
           api.get("/users/profile"),
         ]);
         const data = Array.isArray(alertsRes.data?.data) ? alertsRes.data.data : [];
-        setAnnouncements(data);
+        setAnnouncements(filterAndSortAlerts(data));
 
         const user = profileRes.data?.user || profileRes.data?.data || profileRes.data;
         const subjects = user?.assignedSubjects || [];
@@ -120,7 +165,7 @@ const TeacherAlerts = () => {
       setShowForm(false);
       setFormData({ title: "", message: "", type: "announcement", priority: "normal" });
       setSelectedSections([]);
-      const res = await api.get("/alerts?includeExpired=true");
+      const res = await api.get("/alerts");
       setAnnouncements(Array.isArray(res.data?.data) ? res.data.data : []);
     } catch (err) {
       toastError(err.response?.data?.message || "Failed to create announcement");
@@ -128,11 +173,11 @@ const TeacherAlerts = () => {
   };
 
   const handleDelete = async (alertId) => {
-    if (!window.confirm("Delete this announcement?")) return;
+    if (!(await confirm({ title: "Delete Announcement", description: "Delete this announcement?", confirmLabel: "Delete" }))) return;
     try {
       await api.delete(`/alerts/${alertId}`);
       toastSuccess("Announcement deleted");
-      const res = await api.get("/alerts?includeExpired=true");
+      const res = await api.get("/alerts");
       setAnnouncements(Array.isArray(res.data?.data) ? res.data.data : []);
     } catch (err) {
       toastError("Failed to delete announcement");
@@ -222,6 +267,54 @@ const TeacherAlerts = () => {
                     )}
                     <span>{formatDateDMY(a.createdAt)}</span>
                   </div>
+
+                  {/* Immediate Action: Mark Present for Event Duty */}
+                  {a.metadata?.isEventDutyAlert && (
+                    <div className="mt-3 pt-3 border-t border-line/60 flex items-center justify-between gap-3 flex-wrap">
+                      {a.metadata?.attendanceMarked ? (
+                        <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <span>Attendance Marked: Present</span>
+                          {a.metadata?.attendanceMarkedAt && (
+                            <span className="text-[10px] text-ink-muted font-normal font-mono">
+                              at {new Date(a.metadata.attendanceMarkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-3">
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            leftIcon={UserCheck}
+                            loading={markingAlertId === (a.id || a._id)}
+                            onClick={() => handleMarkPresent(a)}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs cursor-pointer"
+                          >
+                            Mark Present
+                          </Button>
+                          <span className="text-[11px] text-ink-muted">
+                            Instantly credits lecture attendance (Present) for {a.metadata?.students?.length || 1} attendee(s) in this session.
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Direct Action Link for Workflow Tasks */}
+                  {(a.actionUrl || a.metadata?.actionUrl) && (
+                    <div className="mt-3 pt-3 border-t border-line/60 flex items-center justify-between">
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => navigate(a.actionUrl || a.metadata?.actionUrl)}
+                        rightIcon={ArrowRight}
+                        className="text-xs font-bold shadow-xs cursor-pointer"
+                      >
+                        {a.actionLabel || a.metadata?.actionLabel || 'Take Action'}
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <button
                   onClick={() => handleDelete(a._id)}

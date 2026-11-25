@@ -17,6 +17,10 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 
+if (typeof jest !== 'undefined') {
+  jest.setTimeout(60000);
+}
+
 // Mock external Redis before requiring app components
 class MockRedis extends EventEmitter {
   constructor() {
@@ -55,22 +59,17 @@ cloudinary.uploader.upload_stream = (options, cb) => {
 };
 cloudinary.uploader.destroy = () => Promise.resolve({ result: 'ok' });
 
-// Mock Email Transport in emailService
-const emailService = require('../../utils/emailService');
+// External Brevo/SMTP sending is disabled via BREVO_PRODUCTION=false (default)
+// keeping AttendEase's internal suppression gate and email logic active under test.
 const emailMockCalls = [];
-if (emailService.sendMail) {
-  const originalSendMail = emailService.sendMail;
-  emailService.sendMail = async (options) => {
-    emailMockCalls.push(options);
-    return { success: true, messageId: `mock-email-${Date.now()}` };
-  };
-}
 
 const Tenant = require('../../models/Tenant');
 const User = require('../../models/User');
 const Course = require('../../models/Course');
 const Subject = require('../../models/Subject');
 const Timetable = require('../../models/Timetable');
+const Plan = require('../../models/Plan');
+const { DEFAULT_PLAN_MODULES, DEFAULT_PLAN_LIMITS } = require('../../utils/planDefaults');
 
 let mongoServer = null;
 
@@ -228,10 +227,31 @@ async function seedAcademicFixture(tenant, teacherUser) {
 
 async function startHarness() {
   if (!mongoServer) {
-    mongoServer = await MongoMemoryServer.create();
+    mongoServer = await MongoMemoryServer.create({
+      instance: { launchTimeout: 60000 }
+    });
     const uri = mongoServer.getUri();
     assertEphemeralDb(uri);
     await mongoose.connect(uri);
+  }
+
+  // Seed default Plans for featureGuard validation
+  const planCodes = ['free', 'basic', 'professional', 'enterprise'];
+  for (const code of planCodes) {
+    await Plan.findOneAndUpdate(
+      { code },
+      {
+        $setOnInsert: {
+          name: code.charAt(0).toUpperCase() + code.slice(1),
+          code,
+          pricing: { monthly: code === 'free' ? 0 : 4999, yearly: code === 'free' ? 0 : 49999 },
+          modules: DEFAULT_PLAN_MODULES[code],
+          limits: DEFAULT_PLAN_LIMITS[code],
+          isActive: true
+        }
+      },
+      { upsert: true, new: true }
+    );
   }
 
   // Create baseline fixtures
@@ -301,7 +321,7 @@ async function stopHarness() {
   }
 }
 
-async function cleanCollections(excludeModels = ['Tenant', 'User', 'Course', 'Subject', 'Timetable']) {
+async function cleanCollections(excludeModels = ['Tenant', 'User', 'Course', 'Subject', 'Timetable', 'Plan']) {
   const collections = mongoose.connection.collections;
   for (const key of Object.keys(collections)) {
     const modelName = collections[key].modelName;

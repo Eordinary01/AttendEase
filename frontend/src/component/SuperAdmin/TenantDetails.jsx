@@ -104,7 +104,7 @@ const TenantDetails = () => {
         setTenant(response.data.data);
       }
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to update subscription");
+      window.notifyToast?.(err.response?.data?.message || "Failed to update subscription", "error");
     } finally {
       setActionLoading(null);
     }
@@ -119,7 +119,7 @@ const TenantDetails = () => {
         subscription: { ...prev.subscription, status: "suspended" },
       }));
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to suspend tenant");
+      window.notifyToast?.(err.response?.data?.message || "Failed to suspend tenant", "error");
     } finally {
       setActionLoading(null);
       setConfirmModal(null);
@@ -135,7 +135,7 @@ const TenantDetails = () => {
         subscription: { ...prev.subscription, status: "active" },
       }));
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to activate tenant");
+      window.notifyToast?.(err.response?.data?.message || "Failed to activate tenant", "error");
     } finally {
       setActionLoading(null);
       setConfirmModal(null);
@@ -148,7 +148,7 @@ const TenantDetails = () => {
       await api.delete(`/admin/super/tenants/${tenantId}`);
       navigate("/super-admin/tenants");
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to delete tenant");
+      window.notifyToast?.(err.response?.data?.message || "Failed to delete tenant", "error");
     } finally {
       setActionLoading(null);
       setConfirmModal(null);
@@ -169,7 +169,7 @@ const TenantDetails = () => {
         fetchTransactions();
       }
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to apply billing adjustment");
+      window.notifyToast?.(err.response?.data?.message || "Failed to apply billing adjustment", "error");
     } finally {
       setActionLoading(null);
     }
@@ -184,10 +184,10 @@ const TenantDetails = () => {
   if (loading) {
     return (
       <div className="space-y-6 font-sans antialiased">
-        <div className="h-20 bg-white rounded-2xl border border-slate-200/80 p-6 animate-pulse" />
+        <div className="h-20 bg-surface rounded-2xl border border-line/80 p-6 animate-pulse" />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 bg-white rounded-2xl border border-slate-200/80 animate-pulse" />
+            <div key={i} className="h-24 bg-surface rounded-2xl border border-line/80 animate-pulse" />
           ))}
         </div>
       </div>
@@ -197,16 +197,16 @@ const TenantDetails = () => {
   if (error) {
     return (
       <div className="flex items-center justify-center p-6 min-h-[60vh] font-sans">
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-8 max-w-md w-full text-center shadow-sm">
-          <div className="w-14 h-14 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-rose-200">
+        <div className="bg-surface rounded-2xl border border-line/90 p-8 max-w-md w-full text-center shadow-sm">
+          <div className="w-14 h-14 bg-status-error-bg text-status-error-text rounded-2xl flex items-center justify-center mx-auto mb-4 border border-status-error-border">
             <AlertCircle className="w-7 h-7" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900 mb-1">Error Loading Campus Details</h2>
-          <p className="text-xs text-slate-500 mb-6">{error}</p>
+          <h2 className="text-lg font-bold text-ink mb-1">Error Loading Campus Details</h2>
+          <p className="text-xs text-ink-soft mb-6">{error}</p>
           <div className="flex justify-center gap-2.5">
             <button
               onClick={() => navigate("/super-admin/tenants")}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition"
+              className="px-4 py-2 bg-surface-container hover:bg-surface-container-high text-ink-muted text-xs font-semibold rounded-xl transition"
             >
               Back to Directory
             </button>
@@ -228,20 +228,20 @@ const TenantDetails = () => {
   const plan = tenant.subscription?.plan || "free";
 
   return (
-    <div className="space-y-6 font-sans antialiased text-slate-900">
+    <div className="space-y-6 font-sans antialiased text-ink">
       {/* 1. Header Strip */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
         <div className="flex items-center gap-4">
           <button
             onClick={() => navigate("/super-admin/tenants")}
-            className="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition shadow-xs"
+            className="p-2.5 rounded-xl border border-line bg-surface hover:bg-surface-subtle text-ink-soft transition shadow-xs"
             title="Back to Directory"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
                 {tenant.name}
               </h1>
               <span
@@ -250,7 +250,7 @@ const TenantDetails = () => {
                     ? "bg-primary-soft text-primary-dark border border-primary-surface"
                     : plan === "professional"
                     ? "bg-purple-50 text-purple-700 border border-purple-200"
-                    : "bg-slate-100 text-slate-700 border border-slate-200"
+                    : "bg-surface-container text-ink-muted border border-line"
                 }`}
               >
                 {plan}
@@ -258,10 +258,10 @@ const TenantDetails = () => {
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full border ${
                   status === "active"
-                    ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                    ? "text-status-success-text bg-status-success-bg border-status-success-border"
                     : status === "trial"
-                    ? "text-amber-700 bg-amber-50 border-amber-200"
-                    : "text-rose-700 bg-rose-50 border-rose-200"
+                    ? "text-status-warning-text bg-status-warning-bg border-status-warning-border"
+                    : "text-status-error-text bg-status-error-bg border-status-error-border"
                 }`}
               >
                 <span
@@ -276,7 +276,7 @@ const TenantDetails = () => {
                 <span className="capitalize">{status}</span>
               </span>
             </div>
-            <p className="text-xs text-slate-500 font-mono mt-1">
+            <p className="text-xs text-ink-soft font-mono mt-1">
               {tenant.subdomain ? `${tenant.subdomain}.attendease.com` : "Domain unassigned"} • Provisioned {formatDateDMY(tenant.createdAt)}
             </p>
           </div>
@@ -285,7 +285,7 @@ const TenantDetails = () => {
         <div className="flex items-center gap-2.5">
           <button
             onClick={fetchTenantDetails}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold shadow-xs transition-all active:scale-[0.98]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-surface hover:bg-surface-subtle text-ink-muted border border-line rounded-xl text-xs font-semibold shadow-xs transition-all active:scale-[0.98]"
           >
             <RefreshCw className="w-3.5 h-3.5 text-primary" />
             <span>Refresh</span>
@@ -294,15 +294,15 @@ const TenantDetails = () => {
       </div>
 
       {/* 2. Navigation Tabs */}
-      <div className="inline-flex items-center gap-1.5 p-1 bg-slate-100 border border-slate-200 rounded-xl">
+      <div className="inline-flex items-center gap-1.5 p-1 bg-surface-container border border-line rounded-xl">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg transition-all ${
               activeTab === tab.id
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
+                ? "bg-surface text-ink shadow-sm"
+                : "text-ink-soft hover:text-ink hover:bg-surface-container-high/60"
             }`}
           >
             {tab.icon}
@@ -316,76 +316,76 @@ const TenantDetails = () => {
         <div className="space-y-6">
           {/* Top 4 Capacity Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-              <div className="flex items-center justify-between text-slate-500 mb-2">
+            <div className="bg-surface p-5 rounded-2xl border border-line/90 shadow-sm">
+              <div className="flex items-center justify-between text-ink-soft mb-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider">Students</span>
                 <GraduationCap className="w-4 h-4 text-primary" />
               </div>
-              <p className="text-2xl font-black text-slate-900 tabular-nums">
+              <p className="text-2xl font-black text-ink tabular-nums">
                 {(tenant.stats?.totalStudents || 0).toLocaleString()}
               </p>
-              <span className="text-[11px] text-slate-400 font-medium mt-1 block">Enrolled Roster</span>
+              <span className="text-[11px] text-ink-faint font-medium mt-1 block">Enrolled Roster</span>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-              <div className="flex items-center justify-between text-slate-500 mb-2">
+            <div className="bg-surface p-5 rounded-2xl border border-line/90 shadow-sm">
+              <div className="flex items-center justify-between text-ink-soft mb-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider">Faculty</span>
-                <Users className="w-4 h-4 text-emerald-600" />
+                <Users className="w-4 h-4 text-status-success-text" />
               </div>
-              <p className="text-2xl font-black text-slate-900 tabular-nums">
+              <p className="text-2xl font-black text-ink tabular-nums">
                 {(tenant.stats?.totalTeachers || 0).toLocaleString()}
               </p>
-              <span className="text-[11px] text-slate-400 font-medium mt-1 block">Active Teachers</span>
+              <span className="text-[11px] text-ink-faint font-medium mt-1 block">Active Teachers</span>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-              <div className="flex items-center justify-between text-slate-500 mb-2">
+            <div className="bg-surface p-5 rounded-2xl border border-line/90 shadow-sm">
+              <div className="flex items-center justify-between text-ink-soft mb-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider">Campus Admins</span>
                 <UserCog className="w-4 h-4 text-purple-600" />
               </div>
-              <p className="text-2xl font-black text-slate-900 tabular-nums">
+              <p className="text-2xl font-black text-ink tabular-nums">
                 {(tenant.stats?.totalAdmins || 0).toLocaleString()}
               </p>
-              <span className="text-[11px] text-slate-400 font-medium mt-1 block">Role Administrators</span>
+              <span className="text-[11px] text-ink-faint font-medium mt-1 block">Role Administrators</span>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-              <div className="flex items-center justify-between text-slate-500 mb-2">
+            <div className="bg-surface p-5 rounded-2xl border border-line/90 shadow-sm">
+              <div className="flex items-center justify-between text-ink-soft mb-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider">Subjects</span>
-                <BookOpen className="w-4 h-4 text-amber-600" />
+                <BookOpen className="w-4 h-4 text-status-warning-text" />
               </div>
-              <p className="text-2xl font-black text-slate-900 tabular-nums">
+              <p className="text-2xl font-black text-ink tabular-nums">
                 {(tenant.stats?.totalSubjects || 0).toLocaleString()}
               </p>
-              <span className="text-[11px] text-slate-400 font-medium mt-1 block">Active Courses</span>
+              <span className="text-[11px] text-ink-faint font-medium mt-1 block">Active Courses</span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Contact Information */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-4">
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 pb-3">
+            <div className="bg-surface p-6 rounded-2xl border border-line/90 shadow-sm space-y-4">
+              <h3 className="text-xs font-bold text-ink-soft uppercase tracking-wider border-b border-line/60 pb-3">
                 Institutional Contact Records
               </h3>
               <div className="space-y-3 text-xs">
-                <InfoRow icon={<Mail className="w-4 h-4 text-slate-400" />} label="Email Address" value={tenant.contact?.email || "—"} />
-                <InfoRow icon={<Phone className="w-4 h-4 text-slate-400" />} label="Phone Contact" value={tenant.contact?.phone || "—"} />
-                <InfoRow icon={<MapPin className="w-4 h-4 text-slate-400" />} label="Street Address" value={tenant.contact?.address || "—"} />
-                <InfoRow icon={<Globe className="w-4 h-4 text-slate-400" />} label="City / State" value={`${tenant.contact?.city || "—"}, ${tenant.contact?.state || "—"}`} />
-                <InfoRow icon={<Globe className="w-4 h-4 text-slate-400" />} label="Jurisdiction" value={tenant.contact?.country || "—"} />
+                <InfoRow icon={<Mail className="w-4 h-4 text-ink-faint" />} label="Email Address" value={tenant.contact?.email || "—"} />
+                <InfoRow icon={<Phone className="w-4 h-4 text-ink-faint" />} label="Phone Contact" value={tenant.contact?.phone || "—"} />
+                <InfoRow icon={<MapPin className="w-4 h-4 text-ink-faint" />} label="Street Address" value={tenant.contact?.address || "—"} />
+                <InfoRow icon={<Globe className="w-4 h-4 text-ink-faint" />} label="City / State" value={`${tenant.contact?.city || "—"}, ${tenant.contact?.state || "—"}`} />
+                <InfoRow icon={<Globe className="w-4 h-4 text-ink-faint" />} label="Jurisdiction" value={tenant.contact?.country || "—"} />
               </div>
             </div>
 
             {/* Subscription Summary */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-4">
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 pb-3">
+            <div className="bg-surface p-6 rounded-2xl border border-line/90 shadow-sm space-y-4">
+              <h3 className="text-xs font-bold text-ink-soft uppercase tracking-wider border-b border-line/60 pb-3">
                 Licensing & Agreement
               </h3>
               <div className="space-y-3 text-xs">
                 <InfoRow label="Subscription Plan" value={<span className="font-bold text-primary-dark uppercase font-mono">{plan}</span>} />
                 <InfoRow label="Agreement Status" value={<span className="font-bold capitalize">{status}</span>} />
                 <InfoRow label="Billing Cadence" value={<span className="capitalize">{tenant.subscription?.billingCycle || "monthly"}</span>} />
-                <InfoRow icon={<Calendar className="w-4 h-4 text-slate-400" />} label="Provisioned On" value={formatDateDMY(tenant.subscription?.startDate)} />
+                <InfoRow icon={<Calendar className="w-4 h-4 text-ink-faint" />} label="Provisioned On" value={formatDateDMY(tenant.subscription?.startDate)} />
                 {status === "trial" && (
                   <InfoRow icon={<Calendar className="w-4 h-4 text-amber-500" />} label="Trial Expiration" value={formatDateDMY(tenant.subscription?.trialEndsAt)} />
                 )}
@@ -393,8 +393,8 @@ const TenantDetails = () => {
             </div>
 
             {/* Campus Identity & Branding */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-4">
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 pb-3">
+            <div className="bg-surface p-6 rounded-2xl border border-line/90 shadow-sm space-y-4">
+              <h3 className="text-xs font-bold text-ink-soft uppercase tracking-wider border-b border-line/60 pb-3">
                 Campus Identity & Domain
               </h3>
               <div className="flex items-center gap-5">
@@ -406,20 +406,20 @@ const TenantDetails = () => {
                 </div>
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center gap-2">
-                    <div className="w-3.5 h-3.5 rounded-md border border-slate-300" style={{ backgroundColor: tenant.branding?.primaryColor || "#4338ca" }} />
-                    <span className="text-slate-600 font-mono">Primary: <span className="font-bold text-slate-900">{tenant.branding?.primaryColor || "#4338ca"}</span></span>
+                    <div className="w-3.5 h-3.5 rounded-md border border-line" style={{ backgroundColor: tenant.branding?.primaryColor || "#4338ca" }} />
+                    <span className="text-ink-soft font-mono">Primary: <span className="font-bold text-ink">{tenant.branding?.primaryColor || "#4338ca"}</span></span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-3.5 h-3.5 rounded-md border border-slate-300" style={{ backgroundColor: tenant.branding?.secondaryColor || "#059669" }} />
-                    <span className="text-slate-600 font-mono">Secondary: <span className="font-bold text-slate-900">{tenant.branding?.secondaryColor || "#059669"}</span></span>
+                    <div className="w-3.5 h-3.5 rounded-md border border-line" style={{ backgroundColor: tenant.branding?.secondaryColor || "#059669" }} />
+                    <span className="text-ink-soft font-mono">Secondary: <span className="font-bold text-ink">{tenant.branding?.secondaryColor || "#059669"}</span></span>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Resource Limits Utilization */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-4">
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 pb-3">
+            <div className="bg-surface p-6 rounded-2xl border border-line/90 shadow-sm space-y-4">
+              <h3 className="text-xs font-bold text-ink-soft uppercase tracking-wider border-b border-line/60 pb-3">
                 Resource Utilization Quotas
               </h3>
               <div className="space-y-3">
@@ -432,8 +432,8 @@ const TenantDetails = () => {
           </div>
 
           {/* Administrative Actions */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-3">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Administrative Actions</h3>
+          <div className="bg-surface p-6 rounded-2xl border border-line/90 shadow-sm space-y-3">
+            <h3 className="text-xs font-bold text-ink-soft uppercase tracking-wider">Administrative Actions</h3>
             <div className="flex flex-wrap gap-3">
               <button
                 onClick={() => setActiveTab("subscription")}
@@ -445,14 +445,14 @@ const TenantDetails = () => {
               {status !== "suspended" ? (
                 <button
                   onClick={() => setConfirmModal({ type: "suspend" })}
-                  className="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl text-xs font-semibold transition"
+                  className="px-4 py-2 bg-status-warning-bg hover:bg-status-warning-bg text-status-warning-text border border-status-warning-border rounded-xl text-xs font-semibold transition"
                 >
                   Suspend Campus Schema
                 </button>
               ) : (
                 <button
                   onClick={() => setConfirmModal({ type: "activate" })}
-                  className="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-semibold transition"
+                  className="px-4 py-2 bg-status-success-bg hover:bg-status-success-bg text-status-success-text border border-status-success-border rounded-xl text-xs font-semibold transition"
                 >
                   Activate Campus Schema
                 </button>
@@ -460,7 +460,7 @@ const TenantDetails = () => {
 
               <button
                 onClick={() => setConfirmModal({ type: "delete" })}
-                className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition"
+                className="px-4 py-2 bg-status-error-bg hover:bg-status-error-bg text-status-error-text border border-status-error-border rounded-xl text-xs font-semibold transition"
               >
                 Delete Instance Permanently
               </button>
@@ -471,19 +471,19 @@ const TenantDetails = () => {
 
       {/* ===== SUBSCRIPTION TAB ===== */}
       {activeTab === "subscription" && (
-        <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm max-w-xl space-y-4">
-          <div className="pb-3 border-b border-slate-100">
-            <h3 className="text-base font-bold text-slate-900">Configure Subscription Agreement</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Adjust license tier, billing frequency, and account operational state</p>
+        <div className="bg-surface p-6 rounded-2xl border border-line/90 shadow-sm max-w-xl space-y-4">
+          <div className="pb-3 border-b border-line/60">
+            <h3 className="text-base font-bold text-ink">Configure Subscription Agreement</h3>
+            <p className="text-xs text-ink-soft mt-0.5">Adjust license tier, billing frequency, and account operational state</p>
           </div>
 
           <div className="space-y-4 text-xs">
             <div>
-              <label className="block font-bold text-slate-700 mb-1.5">Plan Tier</label>
+              <label className="block font-bold text-ink-muted mb-1.5">Plan Tier</label>
               <select
                 value={subscriptionForm.plan}
                 onChange={(e) => setSubscriptionForm({ ...subscriptionForm, plan: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                className="w-full px-3 py-2 bg-surface-subtle border border-line rounded-xl font-semibold text-ink outline-none focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary"
               >
                 <option value="">— Select Plan —</option>
                 <option value="free">Free Tier</option>
@@ -494,11 +494,11 @@ const TenantDetails = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1.5">Operational Status</label>
+              <label className="block font-bold text-ink-muted mb-1.5">Operational Status</label>
               <select
                 value={subscriptionForm.status}
                 onChange={(e) => setSubscriptionForm({ ...subscriptionForm, status: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                className="w-full px-3 py-2 bg-surface-subtle border border-line rounded-xl font-semibold text-ink outline-none focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary"
               >
                 <option value="">— Select Status —</option>
                 <option value="active">Active (Production Access)</option>
@@ -509,11 +509,11 @@ const TenantDetails = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1.5">Billing Cadence</label>
+              <label className="block font-bold text-ink-muted mb-1.5">Billing Cadence</label>
               <select
                 value={subscriptionForm.billingCycle}
                 onChange={(e) => setSubscriptionForm({ ...subscriptionForm, billingCycle: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                className="w-full px-3 py-2 bg-surface-subtle border border-line rounded-xl font-semibold text-ink outline-none focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary"
               >
                 <option value="">— Select Cadence —</option>
                 <option value="monthly">Monthly Invoicing</option>
@@ -539,27 +539,27 @@ const TenantDetails = () => {
       {activeTab === "billing" && (
         <div className="space-y-6">
           {/* Manual Adjustment Form */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm max-w-xl space-y-4">
-            <div className="pb-3 border-b border-slate-100">
-              <h3 className="text-base font-bold text-slate-900">Manual Ledger Adjustment</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Apply financial credit or invoice debit adjustment</p>
+          <div className="bg-surface p-6 rounded-2xl border border-line/90 shadow-sm max-w-xl space-y-4">
+            <div className="pb-3 border-b border-line/60">
+              <h3 className="text-base font-bold text-ink">Manual Ledger Adjustment</h3>
+              <p className="text-xs text-ink-soft mt-0.5">Apply financial credit or invoice debit adjustment</p>
             </div>
 
             <form onSubmit={handleAdjustBilling} className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1.5">Adjustment Type</label>
+                  <label className="block font-bold text-ink-muted mb-1.5">Adjustment Type</label>
                   <select
                     value={adjustmentForm.type}
                     onChange={(e) => setAdjustmentForm({ ...adjustmentForm, type: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    className="w-full px-3 py-2 bg-surface-subtle border border-line rounded-xl font-semibold text-ink outline-none focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   >
                     <option value="credit">Credit Balance (+)</option>
                     <option value="debit">Debit Charge (-)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1.5">Amount (INR)</label>
+                  <label className="block font-bold text-ink-muted mb-1.5">Amount (INR)</label>
                   <input
                     type="number"
                     min="1"
@@ -568,20 +568,20 @@ const TenantDetails = () => {
                     onChange={(e) => setAdjustmentForm({ ...adjustmentForm, amount: e.target.value })}
                     placeholder="0.00"
                     required
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    className="w-full px-3 py-2 bg-surface-subtle border border-line rounded-xl font-mono text-ink outline-none focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1.5">Ledger Reason / Remarks</label>
+                <label className="block font-bold text-ink-muted mb-1.5">Ledger Reason / Remarks</label>
                 <input
                   type="text"
                   value={adjustmentForm.reason}
                   onChange={(e) => setAdjustmentForm({ ...adjustmentForm, reason: e.target.value })}
                   placeholder="e.g. Contractual concession, statutory waiver, offline cheque settlement..."
                   required
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full px-3 py-2 bg-surface-subtle border border-line rounded-xl text-ink outline-none focus:bg-surface focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
               </div>
 
@@ -597,15 +597,15 @@ const TenantDetails = () => {
           </div>
 
           {/* Transactions Table */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-            <div className="p-5 border-b border-slate-100">
-              <h3 className="text-base font-bold text-slate-900">Transaction History</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Billing statements, invoices, and manual adjustments</p>
+          <div className="bg-surface rounded-2xl border border-line/90 shadow-sm overflow-hidden">
+            <div className="p-5 border-b border-line/60">
+              <h3 className="text-base font-bold text-ink">Transaction History</h3>
+              <p className="text-xs text-ink-soft mt-0.5">Billing statements, invoices, and manual adjustments</p>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+                <thead className="bg-surface-subtle/80 text-ink-soft font-bold uppercase tracking-wider text-[11px] border-b border-line">
                   <tr>
                     <th className="py-3 px-5">Invoice Reference</th>
                     <th className="py-3 px-4">Amount</th>
@@ -614,40 +614,40 @@ const TenantDetails = () => {
                     <th className="py-3 px-5 text-right">Transaction Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line/60">
                   {transactions.length > 0 ? (
                     transactions.map((tx) => (
-                      <tr key={tx._id} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3.5 px-5 font-mono font-semibold text-slate-900">
+                      <tr key={tx._id} className="hover:bg-surface-subtle/60 transition-colors">
+                        <td className="py-3.5 px-5 font-mono font-semibold text-ink">
                           {tx.invoiceNumber || "—"}
                         </td>
-                        <td className="py-3.5 px-4 font-mono font-bold text-slate-900 tabular-nums">
+                        <td className="py-3.5 px-4 font-mono font-bold text-ink tabular-nums">
                           ₹{(tx.amount || 0).toLocaleString()}
                         </td>
                         <td className="py-3.5 px-4">
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                               tx.status === "paid"
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                ? "bg-status-success-bg text-status-success-text border border-status-success-border"
                                 : tx.status === "pending"
-                                ? "bg-amber-50 text-amber-700 border border-amber-200"
-                                : "bg-rose-50 text-rose-700 border border-rose-200"
+                                ? "bg-status-warning-bg text-status-warning-text border border-status-warning-border"
+                                : "bg-status-error-bg text-status-error-text border border-status-error-border"
                             }`}
                           >
                             {tx.status}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-600 capitalize">
+                        <td className="py-3.5 px-4 text-ink-soft capitalize">
                           {tx.plan || "—"}
                         </td>
-                        <td className="py-3.5 px-5 text-right text-slate-500 font-mono">
+                        <td className="py-3.5 px-5 text-right text-ink-soft font-mono">
                           {formatDateDMY(tx.paidAt || tx.createdAt)}
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="py-8 text-center text-slate-500">
+                      <td colSpan={5} className="py-8 text-center text-ink-soft">
                         No financial transactions recorded for this institution.
                       </td>
                     </tr>
@@ -675,7 +675,7 @@ const TenantDetails = () => {
           <div className="flex justify-end gap-2.5">
             <button
               onClick={() => setConfirmModal(null)}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition"
+              className="px-4 py-2 bg-surface-container hover:bg-surface-container-high text-ink-muted text-xs font-semibold rounded-xl transition"
             >
               Cancel
             </button>
@@ -706,7 +706,7 @@ const TenantDetails = () => {
           </div>
         }
       >
-        <p className="text-xs text-slate-600 leading-relaxed">
+        <p className="text-xs text-ink-soft leading-relaxed">
           {confirmModal?.type === "delete"
             ? `Are you sure you want to permanently delete "${tenant.name}"? This will drop the database partition and permanently remove ALL associated student records, academic timetables, and audit history. This action cannot be undone.`
             : confirmModal?.type === "suspend"
@@ -721,11 +721,11 @@ const TenantDetails = () => {
 // Sub-components
 const InfoRow = ({ icon, label, value }) => (
   <div className="flex items-center justify-between py-1.5 border-b border-slate-50 last:border-0">
-    <span className="flex items-center gap-2 text-slate-500 font-medium">
+    <span className="flex items-center gap-2 text-ink-soft font-medium">
       {icon}
       <span>{label}</span>
     </span>
-    <span className="font-semibold text-slate-900">{value}</span>
+    <span className="font-semibold text-ink">{value}</span>
   </div>
 );
 
@@ -735,12 +735,12 @@ const LimitBar = ({ label, current, max }) => {
   return (
     <div>
       <div className="flex justify-between text-xs mb-1.5">
-        <span className="text-slate-600 font-medium">{label}</span>
-        <span className={`font-mono font-bold ${isOver ? "text-rose-600" : "text-slate-900"}`}>
-          {current} <span className="text-slate-400 font-normal">/ {max}</span>
+        <span className="text-ink-soft font-medium">{label}</span>
+        <span className={`font-mono font-bold ${isOver ? "text-status-error-text" : "text-ink"}`}>
+          {current} <span className="text-ink-faint font-normal">/ {max}</span>
         </span>
       </div>
-      <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+      <div className="w-full bg-surface-container rounded-full h-2 overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-500 ${isOver ? "bg-rose-500" : "bg-primary"}`}
           style={{ width: `${pct}%` }}

@@ -20,17 +20,17 @@ const ICONS = {
 };
 
 const STYLES = {
-  success: "bg-emerald-50/95 border-emerald-200 text-emerald-950 shadow-emerald-500/10",
-  error: "bg-rose-50/95 border-rose-200 text-rose-950 shadow-rose-500/10",
-  warning: "bg-amber-50/95 border-amber-200 text-amber-950 shadow-amber-500/10",
-  info: "bg-sky-50/95 border-sky-200 text-sky-950 shadow-sky-500/10",
+  success: "bg-status-success-bg/95 border-status-success-border text-status-success-text shadow-xs",
+  error: "bg-status-error-bg/95 border-status-error-border text-status-error-text shadow-xs",
+  warning: "bg-status-warning-bg/95 border-status-warning-border text-status-warning-text shadow-xs",
+  info: "bg-status-info-bg/95 border-status-info-border text-status-info-text shadow-xs",
 };
 
 const ICON_STYLES = {
-  success: "text-emerald-600 bg-emerald-100/80 p-1.5 rounded-xl",
-  error: "text-rose-600 bg-rose-100/80 p-1.5 rounded-xl",
-  warning: "text-amber-600 bg-amber-100/80 p-1.5 rounded-xl",
-  info: "text-sky-600 bg-sky-100/80 p-1.5 rounded-xl",
+  success: "text-status-success-text bg-status-success-bg p-1.5 rounded-xl border border-status-success-border/50",
+  error: "text-status-error-text bg-status-error-bg p-1.5 rounded-xl border border-status-error-border/50",
+  warning: "text-status-warning-text bg-status-warning-bg p-1.5 rounded-xl border border-status-warning-border/50",
+  info: "text-status-info-text bg-status-info-bg p-1.5 rounded-xl border border-status-info-border/50",
 };
 
 let toastId = 0;
@@ -93,16 +93,16 @@ export const ToastProvider = ({ children }) => {
   return (
     <ToastContext.Provider value={{ toast, success, error, warning, info }}>
       {children}
-      <div className="fixed top-5 left-5 z-[100] flex flex-col gap-3 pointer-events-none">
+      <div className="fixed top-5 right-5 z-[100] flex flex-col gap-3 pointer-events-none">
         <AnimatePresence>
           {toasts.map(({ id, message, type }) => {
             const Icon = ICONS[type];
             return (
               <motion.div
                 key={id}
-                initial={{ opacity: 0, x: -100, scale: 0.9 }}
+                initial={{ opacity: 0, x: 80, scale: 0.95 }}
                 animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -100, scale: 0.9 }}
+                exit={{ opacity: 0, x: 80, scale: 0.95 }}
                 transition={{ type: "spring", stiffness: 380, damping: 26 }}
                 className={`pointer-events-auto flex items-start gap-3 px-4 py-3.5 rounded-2xl border shadow-xl backdrop-blur-md max-w-md ${STYLES[type]}`}
               >

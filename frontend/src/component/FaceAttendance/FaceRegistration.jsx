@@ -32,6 +32,7 @@ import { logError } from "../../utils/logger";
 import { saveDescriptorsToIDB } from "../../utils/idbStorage";
 import useFaceModels from "../../hooks/useFaceModels";
 import useCamera from "../../hooks/useCamera";
+import CameraPermissionPrompt from "../common/CameraPermissionPrompt";
 import { estimatePoseAngles, computeLaplacianVariance } from "../../utils/biometricEvalLogger";
 import "./faceAttendance.css";
 
@@ -122,7 +123,18 @@ export default function FaceRegistration() {
   const capturePhotoRef = useRef(null); // always points to latest handleCapturePhoto
 
   const { ready: modelsReady, progress: modelProgress, error: modelError } = useFaceModels();
-  const { videoRef, active: cameraActive, start: startCamera, stop: stopCamera } = useCamera({ facingMode: "user" });
+  const {
+    videoRef,
+    active: cameraActive,
+    error: cameraError,
+    detailedError,
+    permissionStatus,
+    devices,
+    selectedDeviceId,
+    setSelectedDeviceId,
+    start: startCamera,
+    stop: stopCamera,
+  } = useCamera({ facingMode: "user" });
 
   // 1. Fetch Teacher Subject & Section Assignments
   useEffect(() => {
@@ -1383,17 +1395,50 @@ export default function FaceRegistration() {
                   )}
 
                   {!cameraActive && (
-                    <div className="text-center p-6 space-y-3">
-                      <Camera className="w-12 h-12 mx-auto text-white/30" />
-                      <p className="text-xs text-white/70 font-medium">Camera is offline</p>
-                      <button
-                        onClick={() => startCamera()}
-                        disabled={!modelsReady}
-                        className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-semibold hover:bg-primary/90 transition shadow-sm cursor-pointer"
-                      >
-                        Turn on Camera
-                      </button>
-                    </div>
+                    permissionStatus === "denied" || cameraError ? (
+                      <CameraPermissionPrompt
+                        status={permissionStatus === "denied" || detailedError?.type === "NotAllowedError" ? "denied" : "prompt"}
+                        errorInfo={detailedError || { message: cameraError }}
+                        featureName="Face Biometric Registration"
+                        featureDescription="Allow camera access to capture face biometric portrait samples."
+                        onRequestPermission={() => startCamera()}
+                        onRetry={() => startCamera()}
+                        devices={devices}
+                        selectedDeviceId={selectedDeviceId}
+                        onSelectDevice={setSelectedDeviceId}
+                        className="w-full h-full min-h-[260px]"
+                      />
+                    ) : (
+                      <div className="text-center p-6 space-y-3">
+                        <Camera className="w-12 h-12 mx-auto text-white/30" />
+                        <p className="text-xs text-white/70 font-medium">Camera is offline</p>
+                        {devices.length > 1 && (
+                          <div className="w-full max-w-xs mx-auto text-left pb-1">
+                            <label className="block text-[10px] font-semibold text-white/60 mb-1">
+                              Select Camera
+                            </label>
+                            <select
+                              value={selectedDeviceId}
+                              onChange={(e) => setSelectedDeviceId(e.target.value)}
+                              className="w-full px-2.5 py-1.5 bg-neutral-900 border border-white/15 rounded-xl text-xs text-white outline-none"
+                            >
+                              {devices.map((d) => (
+                                <option key={d.deviceId} value={d.deviceId}>
+                                  {d.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+                        <button
+                          onClick={() => startCamera()}
+                          disabled={!modelsReady}
+                          className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-semibold hover:bg-primary/90 transition shadow-sm cursor-pointer"
+                        >
+                          Turn on Camera
+                        </button>
+                      </div>
+                    )
                   )}
                 </div>
               ) : (

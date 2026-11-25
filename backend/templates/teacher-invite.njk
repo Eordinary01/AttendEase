@@ -1,0 +1,33 @@
+﻿{% extends "layout.njk" %}
+
+{% block content %}
+  <h2 style="color: #1e293b; font-size: 20px; margin-top: 0;">Welcome to {{ tenantName | default("AttendEase") }}!</h2>
+  <p style="font-size: 15px; color: #475569; line-height: 1.6;">
+    Dear <strong>{{ name }}</strong>,
+  </p>
+  <p style="font-size: 15px; color: #475569; line-height: 1.6;">
+    Your faculty / instructor account has been created for <strong>{{ tenantName | default("our institution") }}</strong>. You can now access your teacher portal to manage courses, mark attendance, and view student progress.
+  </p>
+
+  <div class="card-box" style="border-left: 4px solid #4f46e5;">
+    <h3 style="margin-top: 0; color: #1e293b; font-size: 16px;">Your Login Credentials</h3>
+    <p style="margin: 8px 0; font-size: 14px;"><strong>Email:</strong> {{ email }}</p>
+    <p style="margin: 8px 0; font-size: 14px;"><strong>Temporary Password:</strong> <code style="background: #e2e8f0; padding: 2px 8px; border-radius: 4px; font-weight: 600;">{{ tempPassword }}</code></p>
+    <p style="margin: 12px 0 0 0; font-size: 14px;"><strong>Portal Login:</strong> <a href="{{ loginUrl }}" style="color: #4f46e5; text-decoration: underline;">{{ loginUrl }}</a></p>
+  </div>
+
+  <div style="text-align: center; margin: 20px 0;">
+    <a href="{{ loginUrl }}" class="btn-primary">
+      Log In to Faculty Portal
+    </a>
+  </div>
+
+  <div class="notice-box">
+    <strong>Security Guidelines:</strong>
+    <ul style="margin: 8px 0 0 0; padding-left: 20px; font-size: 13px;">
+      <li>Please change your password immediately upon your first login.</li>
+      <li>Never share your credentials with anyone.</li>
+      <li>If you need assistance, contact your institutional administrator.</li>
+    </ul>
+  </div>
+{% endblock %}

@@ -25,7 +25,7 @@ const Panel = ({
     <section
       id={id}
       className={`
-        bg-surface rounded-lg border border-line overflow-hidden shadow-level1
+        bg-surface rounded-2xl border border-line/70 overflow-hidden shadow-card
         ${className}
       `}
     >

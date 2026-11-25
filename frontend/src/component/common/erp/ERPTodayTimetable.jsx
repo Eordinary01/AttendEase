@@ -1,5 +1,5 @@
 import React from "react";
-import { Clock, MapPin, User } from "lucide-react";
+import { Clock, MapPin, User, Calendar } from "lucide-react";
 import ERPCard from "./ERPCard";
 import UniversalSpinner from "../ui/UniversalSpinner";
 import { formatWeekday } from "../../../utils/dateUtils";
@@ -20,24 +20,25 @@ export default function ERPTodayTimetable({
       isRefreshing={loading}
       bodyClassName="p-0"
     >
-      {/* Table Header Bar */}
-      <div className="grid grid-cols-12 px-4 py-2 bg-surface-subtle border-b border-line text-[11px] font-bold text-ink-muted uppercase tracking-wider">
-        <div className="col-span-4 flex items-center gap-1">
+      {/* Table Header Bar: Clean single hairline bottom border */}
+      <div className="grid grid-cols-12 px-4 py-2.5 bg-surface-subtle/80 border-b border-line text-[11px] font-bold text-ink-muted uppercase tracking-wider">
+        <div className="col-span-4 flex items-center gap-1.5 text-left">
           <Clock className="w-3 h-3 text-primary" />
           <span>Slot</span>
         </div>
-        <div className="col-span-8 flex items-center gap-1">
+        <div className="col-span-8 flex items-center gap-1 text-left">
           <span>Course / Faculty</span>
         </div>
       </div>
 
       {/* Table Content */}
-      <div className="divide-y divide-line overflow-y-auto max-h-56">
+      <div className="divide-y divide-line/60 overflow-y-auto max-h-56 scrollbar-thin">
         {loading ? (
           <UniversalSpinner size="sm" label="Loading today's schedule..." className="py-6" />
         ) : schedule.length === 0 ? (
-          <div className="p-8 text-center text-xs text-ink-muted">
-            No scheduled classes for today ({day}).
+          <div className="p-8 text-center bg-surface-subtle/50 flex flex-col items-center justify-center space-y-2">
+            <Calendar className="w-8 h-8 text-ink-muted/60" />
+            <p className="text-xs font-semibold text-ink-muted">No classes scheduled for today ({day}).</p>
           </div>
         ) : (
           schedule.map((item, idx) => {
@@ -50,9 +51,9 @@ export default function ERPTodayTimetable({
             return (
               <div
                 key={item._id || idx}
-                className="grid grid-cols-12 px-4 py-2.5 items-center hover:bg-primary-soft/15 transition-colors text-xs"
+                className="grid grid-cols-12 px-4 py-2.5 items-center hover:bg-surface-subtle/60 transition-colors text-xs"
               >
-                <div className="col-span-4 pr-2">
+                <div className="col-span-4 pr-2 text-left">
                   <span className="font-semibold text-ink text-[11px] font-mono tnum block truncate">
                     {timeSlot}
                   </span>
@@ -62,7 +63,7 @@ export default function ERPTodayTimetable({
                   </span>
                 </div>
 
-                <div className="col-span-8 min-w-0">
+                <div className="col-span-8 min-w-0 text-left">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="font-bold text-primary font-mono text-xs truncate">
                       [{subjectCode}]

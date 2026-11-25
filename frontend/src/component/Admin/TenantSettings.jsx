@@ -1,4 +1,5 @@
 // src/components/Admin/TenantSettings.jsx
+import { useConfirm } from '../../contexts/ConfirmContext';
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -47,7 +48,13 @@ import {
   Activity,
   Crown,
   ArrowUpRight,
+  Wrench,
+  AlertTriangle,
+  Power,
+  Radio,
+  CheckCircle2,
 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import api from "../../utils/api";
 import { logError } from "../../utils/logger";
 import { toLocalDateStr } from "../../utils/dateUtils";
@@ -60,23 +67,53 @@ import Input, { Select, Textarea } from "../common/ui/Input";
 import PricingModal from "../common/PricingModal";
 import { useUpgradeModal } from "../../utils/billing";
 import { useTheme } from '../../contexts/ThemeContexts';
-import { clearCachedTenantBranding } from "../../utils/tenantService";
 
 const TenantSettings = () => {
-  const { colors, applyThemeColors } = useTheme();
+  const { colors } = useTheme();
   
   const themeColors = {
-    primary: colors?.primary || '#005c55',
-    secondary: colors?.secondary || '#1d4ed8',
-    lighter: colors?.primary ? `${colors.primary}10` : '#f0fdfa',
+    primary: colors?.primary || '#6366f1',
+    secondary: colors?.secondary || '#8b5cf6',
+    lighter: colors?.primary ? `${colors.primary}10` : '#f5f3ff',
   };
   const { modalProps, openUpgrade, setPlanCode } = useUpgradeModal();
+  const confirm = useConfirm();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
-  const [activeTab, setActiveTab] = useState("general");
   const [tenantInfo, setTenantInfo] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab") || "general";
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab");
+    if (tabParam && tabParam !== activeTab) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
+
+  const handleTabSelect = (tabId) => {
+    setActiveTab(tabId);
+    setSearchParams({ tab: tabId });
+  };
+
+  const [campusMaintenance, setCampusMaintenance] = useState({
+    isEnabled: false,
+    title: "Campus Scheduled Maintenance",
+    message: "Our campus is performing scheduled server maintenance. Classes and attendance will resume shortly.",
+    startAt: "",
+    endAt: "",
+    scheduleType: "now", // "now" | "countdown" | "scheduled"
+    immediateDurationMinutes: 5,
+    countdownMinutes: 15,
+    notify: true,
+  });
+  const [savingMaintenance, setSavingMaintenance] = useState(false);
+  const [maintenanceSuccess, setMaintenanceSuccess] = useState(null);
+  const [maintenanceError, setMaintenanceError] = useState(null);
+  const [newGateName, setNewGateName] = useState("");
   const [usage, setUsage] = useState(null);
   // plan modules from the usage endpoint — used to gate feature toggles
   const [planModules, setPlanModules] = useState({});
@@ -91,8 +128,8 @@ const TenantSettings = () => {
     // Branding
     branding: {
       institutionName: "",
-      primaryColor: "#005c55",
-      secondaryColor: "#1d4ed8",
+      primaryColor: "#6366f1",
+      secondaryColor: "#8b5cf6",
       logo: "",
       favicon: "",
     },
@@ -114,6 +151,11 @@ const TenantSettings = () => {
       academicYearEnd: "",
       enableParentPortal: false,
       enableOnlinePayments: false,
+      campusAccess: {
+        enabled: true,
+        antiPassback: true,
+        passValiditySeconds: 30,
+      },
       lateFeePerDay: 1000,
     },
     // College Metadata
@@ -123,6 +165,16 @@ const TenantSettings = () => {
       naacGrade: "",
       nirfEligible: false,
       aicteApproved: false,
+    },
+    // Fee Lifecycle & Fine Policy
+    feeSettings: {
+      enableInstalments: true,
+      defaultInstalments: 2,
+      gracePeriodDays: 7,
+      finePerDay: 50,
+      maxFineCap: 2000,
+      currency: "INR",
+      receiptPrefix: "RCP",
     },
   });
 
@@ -172,13 +224,19 @@ const TenantSettings = () => {
             country: "India",
             pincode: "",
           },
-          settings: tenant.settings || {
+          settings: {
             language: "en",
             timezone: "Asia/Kolkata",
             academicYearStart: "",
             academicYearEnd: "",
             enableParentPortal: false,
             enableOnlinePayments: false,
+            campusAccess: {
+              enabled: true,
+              antiPassback: true,
+              passValiditySeconds: 30,
+            },
+            ...(tenant.settings || {}),
           },
           collegeMetadata: tenant.collegeMetadata || {
             institutionType: "private",
@@ -186,6 +244,15 @@ const TenantSettings = () => {
             naacGrade: "",
             nirfEligible: false,
             aicteApproved: false,
+          },
+          feeSettings: tenant.feeSettings || {
+            enableInstalments: true,
+            defaultInstalments: 2,
+            gracePeriodDays: 7,
+            finePerDay: 50,
+            maxFineCap: 2000,
+            currency: "INR",
+            receiptPrefix: "RCP",
           },
         });
       }
@@ -198,12 +265,32 @@ const TenantSettings = () => {
         setPlanModules(usageData?.plan?.modules || {});
       }
 
-      const [twofaRes, sessionsRes] = await Promise.all([
+      const [twofaRes, sessionsRes, maintRes] = await Promise.all([
         api.get('/auth/2fa/status').catch(() => ({ data: { data: { twoFactorEnabled: false } } })),
         api.get('/auth/sessions').catch(() => ({ data: { data: [] } })),
+        api.get('/tenant/maintenance').catch(() => ({ data: { data: {} } })),
       ]);
       setTwoFAEnabled(twofaRes.data?.data?.twoFactorEnabled || false);
       setSessions(sessionsRes.data?.data || []);
+      if (maintRes.data?.data) {
+        const m = maintRes.data.data;
+        const now = new Date();
+        const start = m.startAt ? new Date(m.startAt) : null;
+        let scheduleType = "now";
+        if (start && start > now) {
+          scheduleType = "countdown";
+        }
+        setCampusMaintenance(prev => ({
+          ...prev,
+          isEnabled: !!m.isEnabled,
+          title: m.title || "Campus Scheduled Maintenance",
+          message: m.message || "Our campus is performing scheduled server maintenance. Classes and attendance will resume shortly.",
+          startAt: m.startAt ? new Date(m.startAt).toISOString().slice(0, 16) : "",
+          endAt: m.endAt ? new Date(m.endAt).toISOString().slice(0, 16) : "",
+          scheduleType,
+          notify: true,
+        }));
+      }
     } catch (err) {
       logError("Fetch Settings Data", err);
       setError(err.response?.data?.message || "Failed to load settings");
@@ -219,9 +306,18 @@ const TenantSettings = () => {
   useEffect(() => {
     if (!reloginRequired) return;
     const timer = setTimeout(() => {
+      const subdomain = localStorage.getItem("tenantSubdomain");
       localStorage.removeItem("token");
-      window.location.href = "/login";
-    }, 3000);
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("role");
+      localStorage.removeItem("userId");
+      localStorage.removeItem("userName");
+      localStorage.removeItem("userEmail");
+      localStorage.removeItem("attendease:tenant_branding");
+      window.dispatchEvent(new CustomEvent("attendease:auth-changed"));
+      const dest = (subdomain && subdomain !== "demo") ? `/login/${subdomain}` : "/login";
+      window.location.href = dest;
+    }, 2000);
     return () => clearTimeout(timer);
   }, [reloginRequired]);
 
@@ -287,21 +383,13 @@ const TenantSettings = () => {
         settings: formData.settings,
         contact: formData.contact,
         collegeMetadata: formData.collegeMetadata,
+        feeSettings: formData.feeSettings,
       };
 
       const response = await api.put('/tenant/settings', payload);
 
       if (response.data.success) {
         setSuccess("Settings updated successfully!");
-        clearCachedTenantBranding();
-        if (formData.branding?.primaryColor && applyThemeColors) {
-          applyThemeColors({
-            primary: formData.branding.primaryColor,
-            secondary: formData.branding.secondaryColor,
-          });
-        }
-        window.dispatchEvent(new CustomEvent("attendease:auth-changed"));
-
         if (response.data.data?.settings) {
           setFormData(prev => ({
             ...prev,
@@ -311,7 +399,11 @@ const TenantSettings = () => {
             collegeMetadata: response.data.data.collegeMetadata || prev.collegeMetadata,
           }));
         }
-        setTimeout(() => setSuccess(null), 5000);
+        if (activeTab === "branding") {
+          setTimeout(() => setReloginRequired(true), 1000);
+        } else {
+          setTimeout(() => setSuccess(null), 5000);
+        }
       }
     } catch (err) {
       logError("Save Settings", err);
@@ -366,7 +458,7 @@ const TenantSettings = () => {
   };
 
   const handleDisable2FA = async () => {
-    if (!window.confirm("Disable two-factor authentication?")) return;
+    if (!(await confirm({ title: "Disable 2FA", description: "Disable two-factor authentication?", confirmLabel: "Disable" }))) return;
     setTwoFALoading(true);
     try {
       await api.post('/auth/2fa/disable');
@@ -379,7 +471,7 @@ const TenantSettings = () => {
   };
 
   const handleLogoutAllSessions = async () => {
-    if (!window.confirm("Log out all other sessions? You will be logged out and need to sign in again.")) return;
+    if (!(await confirm({ title: "Log Out All Sessions", description: "Log out all other sessions? You will be logged out and need to sign in again.", confirmLabel: "Log Out All" }))) return;
     setSessionLoading(true);
     setSessionMsg(null);
     try {
@@ -394,13 +486,85 @@ const TenantSettings = () => {
     } finally { setSessionLoading(false); }
   };
 
+  const handleSaveCampusMaintenance = async (e, forceDisable = false, quickPreset = null) => {
+    if (e) e.preventDefault();
+    setSavingMaintenance(true);
+    setMaintenanceSuccess(null);
+    setMaintenanceError(null);
+
+    const enable = forceDisable ? false : (quickPreset ? true : campusMaintenance.isEnabled);
+
+    try {
+      let finalStartAt = new Date();
+      let finalEndAt = campusMaintenance.endAt ? new Date(campusMaintenance.endAt) : null;
+
+      if (quickPreset) {
+        if (quickPreset.isAdvance) {
+          finalStartAt = new Date(Date.now() + quickPreset.advanceMinutes * 60 * 1000);
+          finalEndAt = new Date(finalStartAt.getTime() + (quickPreset.durationMinutes || 60) * 60 * 1000);
+        } else {
+          finalStartAt = new Date();
+          finalEndAt = quickPreset.durationMinutes > 0
+            ? new Date(Date.now() + quickPreset.durationMinutes * 60 * 1000)
+            : null;
+        }
+      } else if (campusMaintenance.scheduleType === "now") {
+        finalStartAt = new Date();
+        finalEndAt = campusMaintenance.immediateDurationMinutes > 0
+          ? new Date(Date.now() + campusMaintenance.immediateDurationMinutes * 60 * 1000)
+          : null;
+      } else if (campusMaintenance.scheduleType === "countdown") {
+        finalStartAt = new Date(Date.now() + (campusMaintenance.countdownMinutes || 15) * 60 * 1000);
+        finalEndAt = campusMaintenance.endAt
+          ? new Date(campusMaintenance.endAt)
+          : new Date(finalStartAt.getTime() + 60 * 60 * 1000);
+      } else if (campusMaintenance.startAt) {
+        finalStartAt = new Date(campusMaintenance.startAt);
+      }
+
+      const instName = tenantInfo?.branding?.institutionName || tenantInfo?.name || "Campus";
+      const payload = {
+        isEnabled: enable,
+        title: campusMaintenance.title || `${instName} Scheduled Maintenance`,
+        message: campusMaintenance.message,
+        startAt: enable ? finalStartAt.toISOString() : null,
+        endAt: enable && finalEndAt ? finalEndAt.toISOString() : null,
+        notify: campusMaintenance.notify,
+      };
+
+      const res = await api.post('/tenant/maintenance', payload);
+      if (res.data?.success) {
+        setCampusMaintenance(prev => ({
+          ...prev,
+          isEnabled: enable,
+          startAt: enable && finalStartAt ? finalStartAt.toISOString().slice(0, 16) : "",
+          endAt: enable && finalEndAt ? finalEndAt.toISOString().slice(0, 16) : "",
+        }));
+        setMaintenanceSuccess(
+          enable
+            ? (finalStartAt > new Date()
+                ? "Campus advance notice scheduled! Countdown banner visible to students and faculty."
+                : "Campus maintenance mode activated! 503 guard engaged for students and faculty.")
+            : "Campus maintenance concluded! Normal operations restored."
+        );
+      }
+    } catch (err) {
+      logError("Save Campus Maintenance", err);
+      setMaintenanceError(err.response?.data?.message || "Failed to update maintenance settings");
+    } finally {
+      setSavingMaintenance(false);
+    }
+  };
+
   const tabs = [
     { id: "general", label: "General", icon: <SettingsIcon className="w-4 h-4" /> },
     { id: "branding", label: "Branding", icon: <Palette className="w-4 h-4" /> },
     { id: "contact", label: "Contact", icon: <Building2 className="w-4 h-4" /> },
     { id: "metadata", label: "Accreditation", icon: <Award className="w-4 h-4" /> },
+    { id: "fees", label: "Fee & Installments", icon: <CreditCard className="w-4 h-4" /> },
     { id: "usage", label: "Usage & Plans", icon: <Database className="w-4 h-4" /> },
     { id: "security", label: "Security", icon: <Shield className="w-4 h-4" /> },
+    { id: "maintenance", label: "Campus Maintenance", icon: <Wrench className="w-4 h-4" /> },
   ];
 
   const currentPlan = usage?.tenant?.subscription?.plan || "free";
@@ -508,7 +672,7 @@ const TenantSettings = () => {
         {tabs.map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => handleTabSelect(tab.id)}
             className={`relative px-5 py-3 font-semibold text-xs transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer ${
               activeTab === tab.id ? 'text-primary' : 'text-slate-500 hover:text-slate-900'
             }`}
@@ -635,19 +799,368 @@ const TenantSettings = () => {
                     settingsField="enableOnlinePayments"
                     planModuleKey="financeManagement"
                   />
-                  <div className="flex items-center justify-between py-3 px-1">
-                    <div>
-                      <p className="text-sm font-medium text-ink">Late Fee Per Day (INR)</p>
-                      <p className="text-xs text-ink-faint">Penalty charged per day after the fee due date</p>
+                  <div className="py-3 px-1">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-ink flex items-center gap-2">
+                          Campus Turnstile & Gate Pass System
+                          {formData.settings?.campusAccess?.enabled && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                              Active
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-xs text-ink-faint">
+                          Require dynamic rolling QR pass for campus ingress and allow authorized staff/terminals to scan entry and egress.
+                        </p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={formData.settings?.campusAccess?.enabled ?? true}
+                          onChange={(e) =>
+                            setFormData((s) => ({
+                              ...s,
+                              settings: {
+                                ...s.settings,
+                                campusAccess: {
+                                  ...(s.settings?.campusAccess || {}),
+                                  enabled: e.target.checked,
+                                },
+                              },
+                            }))
+                          }
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-line peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                      </label>
                     </div>
-                    <input
-                      type="number"
-                      min="0"
-                      step="100"
-                      value={formData.settings.lateFeePerDay ?? 1000}
-                      onChange={(e) => setFormData((s) => ({ ...s, settings: { ...s.settings, lateFeePerDay: Number(e.target.value) } }))}
-                      className="w-28 rounded-xl border border-line bg-surface px-3 py-1.5 text-sm text-ink text-right focus:outline-none focus:ring-2 focus:ring-primary/30"
-                    />
+
+                    {formData.settings?.campusAccess?.enabled && (
+                      <div className="mt-3 pl-4 border-l-2 border-primary/30 space-y-4 pt-1">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-semibold text-ink">Strict Anti-Passback</p>
+                            <p className="text-[11px] text-ink-faint">Prevent duplicate entry scans without an intervening egress exit</p>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={formData.settings?.campusAccess?.antiPassback ?? true}
+                            onChange={(e) =>
+                              setFormData((s) => ({
+                                ...s,
+                                settings: {
+                                  ...s.settings,
+                                  campusAccess: {
+                                    ...(s.settings?.campusAccess || {}),
+                                    antiPassback: e.target.checked,
+                                  },
+                                },
+                              }))
+                            }
+                            className="rounded border-line text-primary focus:ring-primary/20"
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-semibold text-ink">Track Faculty Ingress / Egress</p>
+                            <p className="text-[11px] text-ink-faint">Allow teachers and staff to generate gate passes and log turnstile entry/exit</p>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={formData.settings?.campusAccess?.trackFacultyGateAccess ?? false}
+                            onChange={(e) =>
+                              setFormData((s) => ({
+                                ...s,
+                                settings: {
+                                  ...s.settings,
+                                  campusAccess: {
+                                    ...(s.settings?.campusAccess || {}),
+                                    trackFacultyGateAccess: e.target.checked,
+                                  },
+                                },
+                              }))
+                            }
+                            className="rounded border-line text-primary focus:ring-primary/20"
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-semibold text-ink">Auto-Dispatch Truancy Alert to Mentors</p>
+                            <p className="text-[11px] text-ink-faint">Automatically notify assigned section mentors when students miss consecutive campus entry</p>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={formData.settings?.campusAccess?.autoMentorReminder ?? false}
+                            onChange={(e) =>
+                              setFormData((s) => ({
+                                ...s,
+                                settings: {
+                                  ...s.settings,
+                                  campusAccess: {
+                                    ...(s.settings?.campusAccess || {}),
+                                    autoMentorReminder: e.target.checked,
+                                  },
+                                },
+                              }))
+                            }
+                            className="rounded border-line text-primary focus:ring-primary/20"
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-semibold text-ink">Truancy Absence Threshold (Days)</p>
+                            <p className="text-[11px] text-ink-faint">Consecutive absent days without approved leave before triggering an escalation</p>
+                          </div>
+                          <input
+                            type="number"
+                            min="1"
+                            max="14"
+                            value={formData.settings?.campusAccess?.consecutiveAbsenceThreshold ?? 3}
+                            onChange={(e) =>
+                              setFormData((s) => ({
+                                ...s,
+                                settings: {
+                                  ...s.settings,
+                                  campusAccess: {
+                                    ...(s.settings?.campusAccess || {}),
+                                    consecutiveAbsenceThreshold: Math.max(1, parseInt(e.target.value, 10) || 3),
+                                  },
+                                },
+                              }))
+                            }
+                            className="w-20 rounded-xl border border-line bg-surface px-3 py-1 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                          />
+                        </div>
+
+                        <div>
+                          <p className="text-xs font-semibold text-ink">Rolling QR Pass Validity (Seconds)</p>
+                          <p className="text-[11px] text-ink-faint">Security window before a student's rotating HMAC QR code expires</p>
+                          <input
+                            type="number"
+                            min="10"
+                            max="300"
+                            value={formData.settings?.campusAccess?.passValiditySeconds ?? 30}
+                            onChange={(e) =>
+                              setFormData((s) => ({
+                                ...s,
+                                settings: {
+                                  ...s.settings,
+                                  campusAccess: {
+                                    ...(s.settings?.campusAccess || {}),
+                                    passValiditySeconds: Math.max(10, parseInt(e.target.value, 10) || 30),
+                                  },
+                                },
+                              }))
+                            }
+                            className="mt-1 w-32 rounded-xl border border-line bg-surface px-3 py-1 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <p className="text-xs font-semibold text-ink">Configured Campus Gate Lanes & Kiosks</p>
+                          <p className="text-[11px] text-ink-faint">Define entry/exit gates used by guards and turnstile scanners</p>
+                          
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {(formData.settings?.campusAccess?.allowedGates || [
+                              "Main Campus Ingress Gate",
+                              "North Academic Gate",
+                              "Library Turnstile Lane",
+                              "Hostel Perimeter Gate",
+                            ]).map((gate) => (
+                              <span
+                                key={gate}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-subtle border border-line text-ink"
+                              >
+                                {gate}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const currentGates = formData.settings?.campusAccess?.allowedGates || [
+                                      "Main Campus Ingress Gate",
+                                      "North Academic Gate",
+                                      "Library Turnstile Lane",
+                                      "Hostel Perimeter Gate",
+                                    ];
+                                    if (currentGates.length <= 1) return;
+                                    setFormData((s) => ({
+                                      ...s,
+                                      settings: {
+                                        ...s.settings,
+                                        campusAccess: {
+                                          ...(s.settings?.campusAccess || {}),
+                                          allowedGates: currentGates.filter((g) => g !== gate),
+                                        },
+                                      },
+                                    }));
+                                  }}
+                                  className="text-ink-faint hover:text-rose-600 transition"
+                                  title="Remove gate lane"
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="flex gap-2 pt-2 max-w-md">
+                            <input
+                              type="text"
+                              placeholder="New gate name (e.g. East Gate Turnstile 1)..."
+                              value={newGateName}
+                              onChange={(e) => setNewGateName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  const name = newGateName.trim();
+                                  if (!name) return;
+                                  const currentGates = formData.settings?.campusAccess?.allowedGates || [
+                                    "Main Campus Ingress Gate",
+                                    "North Academic Gate",
+                                    "Library Turnstile Lane",
+                                    "Hostel Perimeter Gate",
+                                  ];
+                                  if (!currentGates.includes(name)) {
+                                    setFormData((s) => ({
+                                      ...s,
+                                      settings: {
+                                        ...s.settings,
+                                        campusAccess: {
+                                          ...(s.settings?.campusAccess || {}),
+                                          allowedGates: [...currentGates, name],
+                                        },
+                                      },
+                                    }));
+                                  }
+                                  setNewGateName("");
+                                }
+                              }}
+                              className="flex-1 rounded-xl border border-line bg-surface px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const name = newGateName.trim();
+                                if (!name) return;
+                                const currentGates = formData.settings?.campusAccess?.allowedGates || [
+                                  "Main Campus Ingress Gate",
+                                  "North Academic Gate",
+                                  "Library Turnstile Lane",
+                                  "Hostel Perimeter Gate",
+                                ];
+                                if (!currentGates.includes(name)) {
+                                  setFormData((s) => ({
+                                    ...s,
+                                    settings: {
+                                      ...s.settings,
+                                      campusAccess: {
+                                        ...(s.settings?.campusAccess || {}),
+                                        allowedGates: [...currentGates, name],
+                                      },
+                                    },
+                                  }));
+                                }
+                                setNewGateName("");
+                              }}
+                              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-primary text-white hover:bg-primary-hover transition"
+                            >
+                              Add Gate
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-4 py-3 px-1 border-t border-line">
+                    <div>
+                      <p className="text-sm font-medium text-ink">Grace Period Days</p>
+                      <p className="text-xs text-ink-faint">Days post-due date with ₹0 penalty</p>
+                      <input
+                        type="number"
+                        min="0"
+                        max="60"
+                        value={formData.settings?.feeSettings?.gracePeriodDays ?? 7}
+                        onChange={(e) => setFormData((s) => ({
+                          ...s,
+                          settings: {
+                            ...s.settings,
+                            feeSettings: {
+                              ...(s.settings?.feeSettings || {}),
+                              gracePeriodDays: Number(e.target.value),
+                            },
+                          },
+                        }))}
+                        className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                      />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-ink">Late Fine Per Day (INR)</p>
+                      <p className="text-xs text-ink-faint">Daily penalty after grace period expires</p>
+                      <input
+                        type="number"
+                        min="0"
+                        step="10"
+                        value={formData.settings?.feeSettings?.finePerDay ?? (formData.settings?.lateFeePerDay ?? 50)}
+                        onChange={(e) => setFormData((s) => ({
+                          ...s,
+                          settings: {
+                            ...s.settings,
+                            lateFeePerDay: Number(e.target.value),
+                            feeSettings: {
+                              ...(s.settings?.feeSettings || {}),
+                              finePerDay: Number(e.target.value),
+                            },
+                          },
+                        }))}
+                        className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                      />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-ink">Maximum Late Fine Cap (INR)</p>
+                      <p className="text-xs text-ink-faint">Ceiling cap to prevent unbounded runaway fines</p>
+                      <input
+                        type="number"
+                        min="0"
+                        step="100"
+                        value={formData.settings?.feeSettings?.maxFineCap ?? 2000}
+                        onChange={(e) => setFormData((s) => ({
+                          ...s,
+                          settings: {
+                            ...s.settings,
+                            feeSettings: {
+                              ...(s.settings?.feeSettings || {}),
+                              maxFineCap: Number(e.target.value),
+                            },
+                          },
+                        }))}
+                        className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                      />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-ink">Default Instalment Schedule</p>
+                      <p className="text-xs text-ink-faint">Default milestone split for semester fees</p>
+                      <select
+                        value={formData.settings?.feeSettings?.defaultInstalments ?? 2}
+                        onChange={(e) => setFormData((s) => ({
+                          ...s,
+                          settings: {
+                            ...s.settings,
+                            feeSettings: {
+                              ...(s.settings?.feeSettings || {}),
+                              defaultInstalments: Number(e.target.value),
+                            },
+                          },
+                        }))}
+                        className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                      >
+                        <option value={1}>1 Part (Lump Sum Payment)</option>
+                        <option value={2}>2 Parts (Semester Start 50% & Mid-Term 50%)</option>
+                        <option value={3}>3 Parts (Start 40%, Mid-Term 30%, Pre-Exam 30%)</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
               </Card>
@@ -1435,6 +1948,671 @@ const TenantSettings = () => {
                   >
                     {sessionLoading ? "Logging out..." : "Logout All Other Sessions"}
                   </button>
+                </div>
+              </Card>
+            </motion.div>
+          )}
+
+          {/* Campus Maintenance Settings */}
+          {activeTab === "maintenance" && (
+            <motion.div
+              key="maintenance"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="space-y-6"
+            >
+              {/* Status Header Banner */}
+              {(() => {
+                const now = new Date();
+                const isMaintActive =
+                  campusMaintenance.isEnabled &&
+                  (!campusMaintenance.startAt || new Date(campusMaintenance.startAt) <= now) &&
+                  (!campusMaintenance.endAt || new Date(campusMaintenance.endAt) > now);
+                const isAdvanceNotice =
+                  campusMaintenance.isEnabled &&
+                  campusMaintenance.startAt &&
+                  new Date(campusMaintenance.startAt) > now;
+
+                if (isMaintActive) {
+                  return (
+                    <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-4">
+                      <div className="p-2.5 rounded-xl bg-amber-500 text-white shrink-0 mt-0.5 shadow-sm">
+                        <AlertTriangle className="w-6 h-6 animate-pulse" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="text-base font-bold text-amber-950 font-sans">
+                            CAMPUS 503 LOCKDOWN ACTIVE
+                          </h4>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900 uppercase font-mono">
+                            503 Guard Active
+                          </span>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 uppercase font-mono">
+                            Admin Bypass Enabled
+                          </span>
+                        </div>
+                        <p className="text-xs text-amber-900 mt-1 leading-relaxed">
+                          Student and faculty logins are guarded with a 503 Downtime Notice. Campus administrators retain full access to configuration portals.
+                        </p>
+                        {campusMaintenance.endAt && (
+                          <p className="text-[11px] font-mono text-amber-800 mt-1">
+                            Estimated completion: {new Date(campusMaintenance.endAt).toLocaleString()}
+                          </p>
+                        )}
+                        <div className="mt-3.5 flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={(e) => handleSaveCampusMaintenance(e, true)}
+                            disabled={savingMaintenance}
+                            className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-xs flex items-center gap-1.5"
+                          >
+                            <Power className="w-3.5 h-3.5" />
+                            <span>Deactivate Downtime & Unlock Campus</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (isAdvanceNotice) {
+                  return (
+                    <div className="p-5 rounded-2xl bg-yellow-500/10 border border-yellow-500/30 flex items-start gap-4">
+                      <div className="p-2.5 rounded-xl bg-yellow-500 text-white shrink-0 mt-0.5 shadow-sm">
+                        <Clock className="w-6 h-6 animate-pulse" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="text-base font-bold text-yellow-950 font-sans">
+                            ADVANCE NOTICE COUNTDOWN (NOT LOCKED YET)
+                          </h4>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-200 text-yellow-900 uppercase font-mono">
+                            Notice Active
+                          </span>
+                        </div>
+                        <p className="text-xs text-yellow-900 mt-1 leading-relaxed">
+                          A continuous countdown warning banner is currently visible to students and faculty. The 503 lockdown will automatically engage at {new Date(campusMaintenance.startAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
+                        </p>
+                        <div className="mt-3.5 flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={(e) => handleSaveCampusMaintenance(e, true)}
+                            disabled={savingMaintenance}
+                            className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-xs flex items-center gap-1.5"
+                          >
+                            <Power className="w-3.5 h-3.5" />
+                            <span>Cancel Scheduled Maintenance</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                    <div className="flex items-center gap-3.5">
+                      <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-700">
+                        <Check className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h4 className="text-base font-bold text-emerald-950 font-sans">
+                          Campus Services Operational
+                        </h4>
+                        <p className="text-xs text-emerald-700 mt-0.5">
+                          No downtime scheduled. Student attendance, fee payments, and timetable feeds are active.
+                        </p>
+                      </div>
+                    </div>
+                    <Badge tone="success" dot>Normal Operations</Badge>
+                  </div>
+                );
+              })()}
+
+              {maintenanceSuccess && (
+                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-semibold text-emerald-800 flex items-center gap-2">
+                  <Check className="w-4 h-4 text-emerald-600" />
+                  <span>{maintenanceSuccess}</span>
+                </div>
+              )}
+
+              {maintenanceError && (
+                <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600" />
+                  <span>{maintenanceError}</span>
+                </div>
+              )}
+
+              {/* Quick Action Presets */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-amber-500" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 font-mono">
+                      Quick Maintenance Actions
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-slate-500">Instant one-click activation</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => handleSaveCampusMaintenance(e, false, { durationMinutes: 5, isAdvance: false })}
+                    disabled={savingMaintenance}
+                    className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-slate-800 text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-amber-600" />
+                    <span>5 Min Immediate Test</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => handleSaveCampusMaintenance(e, false, { durationMinutes: 15, isAdvance: false })}
+                    disabled={savingMaintenance}
+                    className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-slate-800 text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-amber-600" />
+                    <span>15 Min Downtime</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => handleSaveCampusMaintenance(e, false, { durationMinutes: 30, isAdvance: false })}
+                    disabled={savingMaintenance}
+                    className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-slate-800 text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-amber-600" />
+                    <span>30 Min Downtime</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => handleSaveCampusMaintenance(e, false, { durationMinutes: 60, isAdvance: false })}
+                    disabled={savingMaintenance}
+                    className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-slate-800 text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-amber-600" />
+                    <span>1 Hour Downtime</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => handleSaveCampusMaintenance(e, false, { advanceMinutes: 15, durationMinutes: 45, isAdvance: true })}
+                    disabled={savingMaintenance}
+                    className="px-3 py-1.5 rounded-xl bg-white border border-yellow-300 hover:border-yellow-500 hover:bg-yellow-50 text-yellow-900 text-xs font-semibold transition shadow-xs flex items-center gap-1.5"
+                  >
+                    <Radio className="w-3.5 h-3.5 text-yellow-600" />
+                    <span>15 Min Advance Notice</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Maintenance Settings Card */}
+              <Card>
+                <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">
+                      Scheduled Maintenance Window Configuration
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Configure planned maintenance windows for semester rollover, hardware upgrades, or database maintenance.
+                    </p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={campusMaintenance.isEnabled}
+                      onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, isEnabled: e.target.checked }))}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                  </label>
+                </div>
+
+                <div className="space-y-4">
+                  {/* Schedule Mode Selector */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-2">
+                      Activation Timing Mode
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setCampusMaintenance(prev => ({ ...prev, scheduleType: "now" }))}
+                        className={`p-3 rounded-xl border text-left transition flex flex-col justify-between ${
+                          campusMaintenance.scheduleType === "now"
+                            ? "border-primary bg-primary/5 text-primary"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-bold">Immediate Downtime</span>
+                          <Power className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-[11px] text-slate-500">Lock portal starting right now</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setCampusMaintenance(prev => ({ ...prev, scheduleType: "countdown" }))}
+                        className={`p-3 rounded-xl border text-left transition flex flex-col justify-between ${
+                          campusMaintenance.scheduleType === "countdown"
+                            ? "border-amber-500 bg-amber-50/50 text-amber-900"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-bold">Advance Notice</span>
+                          <Radio className="w-3.5 h-3.5 text-amber-600" />
+                        </div>
+                        <span className="text-[11px] text-slate-500">Display banner countdown before lock</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setCampusMaintenance(prev => ({ ...prev, scheduleType: "scheduled" }))}
+                        className={`p-3 rounded-xl border text-left transition flex flex-col justify-between ${
+                          campusMaintenance.scheduleType === "scheduled"
+                            ? "border-primary bg-primary/5 text-primary"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-bold">Custom Window</span>
+                          <Clock className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-[11px] text-slate-500">Specific start and completion dates</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Mode-specific timing controls */}
+                  {campusMaintenance.scheduleType === "now" && (
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                        Downtime Duration
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {[
+                          { label: "5 Min", val: 5 },
+                          { label: "15 Min", val: 15 },
+                          { label: "30 Min", val: 30 },
+                          { label: "1 Hour", val: 60 },
+                          { label: "Until Stopped", val: 0 },
+                        ].map((d) => (
+                          <button
+                            key={d.val}
+                            type="button"
+                            onClick={() => setCampusMaintenance(prev => ({ ...prev, immediateDurationMinutes: d.val }))}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                              campusMaintenance.immediateDurationMinutes === d.val
+                                ? "bg-slate-900 text-white shadow-xs"
+                                : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                            }`}
+                          >
+                            {d.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {campusMaintenance.scheduleType === "countdown" && (
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                          Advance Notice Delay
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          {[
+                            { label: "5 Min Notice", val: 5 },
+                            { label: "15 Min Notice", val: 15 },
+                            { label: "30 Min Notice", val: 30 },
+                            { label: "1 Hour Notice", val: 60 },
+                          ].map((d) => (
+                            <button
+                              key={d.val}
+                              type="button"
+                              onClick={() => setCampusMaintenance(prev => ({ ...prev, countdownMinutes: d.val }))}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                                campusMaintenance.countdownMinutes === d.val
+                                  ? "bg-amber-600 text-white shadow-xs"
+                                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                              }`}
+                            >
+                              {d.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                          Estimated Completion Time (Optional)
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={campusMaintenance.endAt}
+                          onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, endAt: e.target.value }))}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:border-primary outline-none"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {campusMaintenance.scheduleType === "scheduled" && (
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                          Maintenance Start Time
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={campusMaintenance.startAt}
+                          onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, startAt: e.target.value }))}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:border-primary outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                          Estimated Completion Time
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={campusMaintenance.endAt}
+                          onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, endAt: e.target.value }))}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:border-primary outline-none"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                      Announcement Title
+                    </label>
+                    <input
+                      type="text"
+                      value={campusMaintenance.title}
+                      onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, title: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:border-primary outline-none"
+                      placeholder="e.g. Campus Scheduled Server Maintenance"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider font-mono mb-1.5">
+                      Downtime Announcement Notice
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={campusMaintenance.message}
+                      onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, message: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:border-primary outline-none resize-none leading-relaxed"
+                      placeholder="Explain to students why the portal is unavailable and when it will be back..."
+                    />
+                  </div>
+
+                  {/* Student View Live Preview */}
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                      Student / Faculty Notice Preview
+                    </span>
+                    <div className="p-3 bg-white rounded-lg border border-slate-200/80 shadow-xs flex items-start gap-3">
+                      <div className="p-2 rounded-md bg-amber-50 text-amber-600 mt-0.5">
+                        <Wrench className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h5 className="text-xs font-bold text-slate-900">
+                          {campusMaintenance.title || `${tenantInfo?.branding?.institutionName || tenantInfo?.name || "Institution"} System Maintenance`}
+                        </h5>
+                        <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                          {campusMaintenance.message || "Classes and attendance will resume shortly."}
+                        </p>
+                        {campusMaintenance.endAt && (
+                          <div className="mt-1.5 flex items-center gap-1 text-[11px] font-mono text-slate-500">
+                            <Clock className="w-3 h-3 text-slate-400" />
+                            <span>Estimated restoration: {new Date(campusMaintenance.endAt).toLocaleString()}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 flex items-center justify-between flex-wrap gap-3">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={campusMaintenance.notify}
+                        onChange={(e) => setCampusMaintenance((prev) => ({ ...prev, notify: e.target.checked }))}
+                        className="rounded border-slate-300 text-primary focus:ring-primary w-4 h-4"
+                      />
+                      <span>Broadcast real-time alert via SSE to active browser sessions</span>
+                    </label>
+
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={(e) => handleSaveCampusMaintenance(e, false)}
+                      loading={savingMaintenance}
+                      disabled={savingMaintenance}
+                    >
+                      Save Maintenance Settings
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            </motion.div>
+          )}
+
+          {/* Fee Lifecycle & Installment Policy Settings */}
+          {activeTab === "fees" && (
+            <motion.div
+              key="fees"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="space-y-6"
+            >
+              <Card>
+                <div className="p-6 border-b border-line">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20">
+                      <CreditCard className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-bold text-ink">Institutional Fee Lifecycle & Fine Policy</h2>
+                      <p className="text-xs text-ink-muted">
+                        Configure installment splitting eligibility, grace periods, daily late fines, and receipt prefixes for student fee schedules.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-6 space-y-6">
+                  {/* Installment Enablement Toggle */}
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-surface-subtle border border-line">
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-bold text-ink">Allow Student Installment Payments</p>
+                      <p className="text-xs text-ink-muted">
+                        When enabled, students can split semester tuition and mandatory dues into multiple installment milestones.
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.feeSettings?.enableInstalments !== false}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            feeSettings: {
+                              ...prev.feeSettings,
+                              enableInstalments: e.target.checked,
+                            },
+                          }))
+                        }
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    </label>
+                  </div>
+
+                  {/* Form Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-ink mb-1.5">
+                        Default Installment Schedule
+                      </label>
+                      <select
+                        value={formData.feeSettings?.defaultInstalments || 2}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            feeSettings: {
+                              ...prev.feeSettings,
+                              defaultInstalments: parseInt(e.target.value, 10) || 1,
+                            },
+                          }))
+                        }
+                        disabled={formData.feeSettings?.enableInstalments === false}
+                        className="w-full text-xs bg-background border border-line rounded-lg px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
+                      >
+                        <option value={1}>1 Full Payment (100% Upfront Lump-Sum)</option>
+                        <option value={2}>2 Installments (Semester Start 50% & Mid-Term 50%)</option>
+                        <option value={3}>3 Installments (Start 40%, Mid-Term 30%, Pre-Exam 30%)</option>
+                      </select>
+                      <p className="text-[10px] text-ink-muted mt-1">
+                        Pre-populates the installment structure when generating batch and course fees.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-ink mb-1.5">
+                        Statutory Grace Period (Days)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="60"
+                        value={formData.feeSettings?.gracePeriodDays ?? 7}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            feeSettings: {
+                              ...prev.feeSettings,
+                              gracePeriodDays: parseInt(e.target.value, 10) || 0,
+                            },
+                          }))
+                        }
+                        className="w-full text-xs bg-background border border-line rounded-lg px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-primary/20"
+                        placeholder="7"
+                      />
+                      <p className="text-[10px] text-ink-muted mt-1">
+                        Buffer days granted after the installment due date before late fines accrue.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-ink mb-1.5">
+                        Daily Late Fine (₹ per day)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="10"
+                        value={formData.feeSettings?.finePerDay ?? 50}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            feeSettings: {
+                              ...prev.feeSettings,
+                              finePerDay: parseFloat(e.target.value) || 0,
+                            },
+                          }))
+                        }
+                        className="w-full text-xs bg-background border border-line rounded-lg px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-primary/20"
+                        placeholder="50"
+                      />
+                      <p className="text-[10px] text-ink-muted mt-1">
+                        Statutory late fee charged for every calendar day beyond the grace period.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-ink mb-1.5">
+                        Maximum Fine Cap (₹)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="100"
+                        value={formData.feeSettings?.maxFineCap ?? 2000}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            feeSettings: {
+                              ...prev.feeSettings,
+                              maxFineCap: parseFloat(e.target.value) || 0,
+                            },
+                          }))
+                        }
+                        className="w-full text-xs bg-background border border-line rounded-lg px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-primary/20"
+                        placeholder="2000"
+                      />
+                      <p className="text-[10px] text-ink-muted mt-1">
+                        Ceiling cap preventing excessive penalty accumulation per semester dues.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-ink mb-1.5">
+                        Cryptographic Receipt Code Prefix
+                      </label>
+                      <input
+                        type="text"
+                        maxLength="8"
+                        value={formData.feeSettings?.receiptPrefix || "RCP"}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            feeSettings: {
+                              ...prev.feeSettings,
+                              receiptPrefix: e.target.value.toUpperCase().trim(),
+                            },
+                          }))
+                        }
+                        className="w-full text-xs font-mono bg-background border border-line rounded-lg px-3 py-2 text-ink uppercase outline-none focus:ring-2 focus:ring-primary/20"
+                        placeholder="RCP"
+                      />
+                      <p className="text-[10px] text-ink-muted mt-1">
+                        Prefix applied to tamper-evident receipts (e.g. {formData.feeSettings?.receiptPrefix || "RCP"}-2026-00042).
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-ink mb-1.5">
+                        Operating Currency
+                      </label>
+                      <input
+                        type="text"
+                        disabled
+                        value="INR (₹) - Indian Rupee"
+                        className="w-full text-xs bg-surface-subtle border border-line rounded-lg px-3 py-2 text-ink-muted cursor-not-allowed"
+                      />
+                      <p className="text-[10px] text-ink-muted mt-1">
+                        Fixed to institutional INR ledger with statutory RBI & UGC compliance.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-line flex justify-end">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={handleSubmit}
+                      loading={saving}
+                      disabled={saving}
+                    >
+                      Save Fee & Installment Policy
+                    </Button>
+                  </div>
                 </div>
               </Card>
             </motion.div>

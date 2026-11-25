@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Lock, Eye, EyeOff, CheckCircle2, AlertCircle, ArrowRight, ArrowLeft, KeyRound } from "lucide-react";
-import axios from "axios";
+import api from "../../utils/api";
 import { validatePassword, PasswordRequirements } from "../../utils/passwordValidation";
 import { logError } from "../../utils/logger";
 
@@ -24,8 +24,6 @@ export default function ResetPassword() {
   const [error, setError] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
   const navigate = useNavigate();
-
-  const API_URL = process.env.REACT_APP_API_URL || "http://localhost:8011";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -55,7 +53,7 @@ export default function ResetPassword() {
     setIsLoading(true);
 
     try {
-      const response = await axios.post(`${API_URL}/auth/reset-password`, {
+      const response = await api.post(`/auth/reset-password`, {
         token: token.trim(),
         newPassword,
       });

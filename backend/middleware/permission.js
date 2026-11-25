@@ -1,4 +1,5 @@
 const CustomRole = require("../models/CustomRole");
+const User = require("../models/User");
 const logger = require("../utils/logger");
 const cache = require("./cache");
 
@@ -62,8 +63,12 @@ const requirePermission = (...requiredPermissions) => {
 };
 
 const getRolePermissions = async (user) => {
-  if (!user.customRoles?.length) return new Set();
-  const roleIds = user.customRoles.map(cr => cr.roleId || cr);
+  let roleIds = (user.customRoles || []).map(cr => cr.roleId || cr).filter(Boolean);
+  if (!roleIds.length && user._id) {
+    const fresh = await User.findById(user._id).select("customRoles").lean();
+    roleIds = (fresh?.customRoles || []).map(cr => cr.roleId || cr).filter(Boolean);
+  }
+  if (!roleIds.length) return new Set();
   return getCachedRolePermissions(roleIds);
 };
 
@@ -103,4 +108,4 @@ const requireAnyPermission = (...requiredPermissions) => {
   };
 };
 
-module.exports = { requirePermission, requireAnyPermission };
+module.exports = { requirePermission, requireAnyPermission, getRolePermissions };

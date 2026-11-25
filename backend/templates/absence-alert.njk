@@ -1,0 +1,46 @@
+﻿{% extends "layout.njk" %}
+
+{% block content %}
+  <h2 style="color: #dc2626; font-size: 20px; margin-top: 0;">⚠️ Attendance Warning Notification</h2>
+  <p style="font-size: 15px; color: #475569; line-height: 1.6;">
+    Dear Parent / Guardian of <strong>{{ studentName }}</strong>{% if rollNo %} (Roll No: {{ rollNo }}){% endif %},
+  </p>
+  <p style="font-size: 15px; color: #475569; line-height: 1.6;">
+    This automated alert informs you that your ward has missed <strong>{{ streakLength }} consecutive scheduled classes</strong> as of <strong>{{ absenceDate }}</strong>{% if section %} in Section {{ section }}{% endif %}.
+  </p>
+
+  <div class="warning-box">
+    <strong>Academic Regulation Notice:</strong>
+    <p style="margin: 6px 0 0 0; font-size: 13px;">
+      As per institutional policy, students must maintain a minimum of <strong>{{ minAttendancePercentage | default("75%") }} attendance</strong> to remain eligible for end-semester examinations and assessments.
+    </p>
+  </div>
+
+  <div class="card-box">
+    <h4 style="margin: 0 0 10px 0; color: #1e293b; font-size: 14px;">Absence Summary</h4>
+    <table style="width: 100%; font-size: 13px; color: #475569;">
+      <tr>
+        <td style="padding: 4px 0; font-weight: 600; width: 140px;">Student Name:</td>
+        <td style="padding: 4px 0;">{{ studentName }}</td>
+      </tr>
+      {% if rollNo %}
+      <tr>
+        <td style="padding: 4px 0; font-weight: 600;">Roll Number:</td>
+        <td style="padding: 4px 0;">{{ rollNo }}</td>
+      </tr>
+      {% endif %}
+      <tr>
+        <td style="padding: 4px 0; font-weight: 600;">Consecutive Days:</td>
+        <td style="padding: 4px 0; color: #dc2626; font-weight: 700;">{{ streakLength }} class(es)</td>
+      </tr>
+      <tr>
+        <td style="padding: 4px 0; font-weight: 600;">Last Absence Date:</td>
+        <td style="padding: 4px 0;">{{ absenceDate }}</td>
+      </tr>
+    </table>
+  </div>
+
+  <p style="font-size: 13px; color: #64748b; line-height: 1.6;">
+    If this absence was due to illness or an unavoidable emergency, please submit relevant medical certificates or leave documentation through the AttendEase parent portal or directly to the academic office.
+  </p>
+{% endblock %}

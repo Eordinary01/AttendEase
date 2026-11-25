@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { motion } from "framer-motion";
 import { FileText, Plus, Edit, Trash2, Eye, ClipboardList, Clock, Filter, Settings, GraduationCap, AlertCircle, Shield, Building2, Grid } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -63,6 +64,7 @@ const ExamManager = () => {
   const canPublish = can("exam:publish");
   const isAdmin = role === "admin";
 
+  const confirm = useConfirm();
   const [exams, setExams] = useState([]);
   const [courses, setCourses] = useState([]);
   const [subjects, setSubjects] = useState([]);
@@ -120,7 +122,7 @@ const ExamManager = () => {
         api.get("/academic/courses").catch(() => ({ data: {} })),
         api.get("/exams/structure").catch(() => ({ data: {} })),
         api.get("/exams/periods").catch(() => ({ data: { data: [] } })),
-        api.get("/exams/seating/halls?isActive=true").catch(() => ({ data: { data: [] } })),
+        api.get("/exams/seating/halls?isActive=true", { skipUpgradeModal: true }).catch(() => ({ data: { data: [] } })),
         api.get("/users/students?limit=50").catch(() => ({ data: { data: [] } })),
       ]);
 
@@ -586,7 +588,7 @@ const ExamManager = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Delete this exam? All results will be removed.")) return;
+    if (!(await confirm({ title: "Delete Exam", description: "Delete this exam? All results will be removed.", confirmLabel: "Delete" }))) return;
     try {
       await api.delete(`/exams/${id}`);
       toastSuccess("Exam deleted");
@@ -606,7 +608,7 @@ const ExamManager = () => {
   };
 
   const handlePublish = async (exam) => {
-    if (!window.confirm("Publish results for this exam? Students and parents will be able to see them.")) return;
+    if (!(await confirm({ title: "Publish Results", description: "Publish results for this exam? Students and parents will be able to see them.", confirmLabel: "Publish", confirmVariant: "primary" }))) return;
     try {
       await api.post(`/exams/${exam._id}/publish`);
       toastSuccess("Results published");
@@ -618,7 +620,7 @@ const ExamManager = () => {
   };
 
   const handleUnpublish = async (exam) => {
-    if (!window.confirm("Unpublish results for this exam? Students and parents will no longer see them.")) return;
+    if (!(await confirm({ title: "Unpublish Results", description: "Unpublish results for this exam? Students and parents will no longer see them.", confirmLabel: "Unpublish" }))) return;
     try {
       await api.post(`/exams/${exam._id}/unpublish`);
       toastSuccess("Results unpublished");

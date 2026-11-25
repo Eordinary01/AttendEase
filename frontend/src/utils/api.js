@@ -2,15 +2,21 @@ import axios from "axios";
 import { isDemoActive, clearDemoSession, addSimulatedItem, mergeWithSimulated } from "./demoSandbox";
 
 export function getApiBaseUrl() {
-  let url = process.env.REACT_APP_API_URL || "http://localhost:8011/api";
-  if (typeof window !== "undefined" && window.location) {
-    if (window.location.hostname === "localhost" && url.includes("127.0.0.1")) {
-      url = url.replace("127.0.0.1", "localhost");
-    } else if (window.location.hostname === "127.0.0.1" && url.includes("localhost")) {
-      url = url.replace("localhost", "127.0.0.1");
+  if (process.env.REACT_APP_API_URL) {
+    let url = process.env.REACT_APP_API_URL;
+    if (typeof window !== "undefined" && window.location && window.location.hostname) {
+      const { hostname } = window.location;
+      if (hostname !== "localhost" && hostname !== "127.0.0.1") {
+        url = url.replace(/localhost|127\.0\.0\.1/, hostname);
+      }
     }
+    return url;
   }
-  return url;
+  if (typeof window !== "undefined" && window.location && window.location.hostname) {
+    const { protocol, hostname } = window.location;
+    return `${protocol}//${hostname}:8011/api`;
+  }
+  return "http://localhost:8011/api";
 }
 
 const API_URL = getApiBaseUrl();
@@ -40,8 +46,15 @@ const api = axios.create({
  *    `X-XSRF-TOKEN` is transmitted via custom header to safeguard cookie-authenticated requests.
  */
 api.interceptors.request.use((config) => {
+  // Dynamically align baseURL if running in browser (e.g. mobile access via LAN IP)
+  const dynamicBase = getApiBaseUrl();
+  if (!config.baseURL || config.baseURL.includes("localhost") || config.baseURL.includes("127.0.0.1")) {
+    config.baseURL = dynamicBase;
+  }
+
   // Prevent duplicate /api/api/ if baseURL already contains /api
-  if (config.url && config.url.startsWith('/api/') && (API_URL || '').endsWith('/api')) {
+  const currentBase = config.baseURL || API_URL || '';
+  if (config.url && config.url.startsWith('/api/') && currentBase.endsWith('/api')) {
     config.url = config.url.replace(/^\/api/, '');
   }
 
@@ -59,6 +72,14 @@ api.interceptors.request.use((config) => {
     config.headers.Authorization = `Bearer ${token}`;
   } else if (isDemoActive() && config.headers) {
     delete config.headers.Authorization;
+  }
+
+  // Maintenance mode support bypass token
+  const maintenanceToken =
+    sessionStorage.getItem("attendease:maintenance_bypass_token") ||
+    localStorage.getItem("attendease:maintenance_bypass_token");
+  if (maintenanceToken) {
+    config.headers["x-maintenance-token"] = maintenanceToken;
   }
 
   // Demo Sandbox Interception (UI responds, database stays pristine)
@@ -222,7 +243,22 @@ api.interceptors.response.use(
       data?.code === "INVALID_TENANT_SESSION" ||
       data?.message === "Token expired";
 
-    if (displayMessage && !data?.upgradeRequired && !isAuthError) {
+    if (status === 503 && (data?.maintenance === true || data?.code === 'MAINTENANCE_MODE')) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('attendease:maintenance-triggered', { detail: data })
+        );
+      }
+    }
+
+    if (
+      displayMessage &&
+      !data?.upgradeRequired &&
+      !isAuthError &&
+      !error.config?.skipToast &&
+      !error.config?.silent &&
+      !(status === 503 && (data?.maintenance || data?.code === 'MAINTENANCE_MODE'))
+    ) {
       if (typeof window !== "undefined" && window.notifyToast) {
         window.notifyToast(displayMessage, "error", 6000);
       }
@@ -250,58 +286,90 @@ api.interceptors.response.use(
         return Promise.reject(error);
       }
 
+      const hasStoredToken = typeof localStorage !== 'undefined' && Boolean(localStorage.getItem("token"));
+      const hadAuthHeader = Boolean(originalRequest?.headers?.Authorization);
+
       if (!originalRequest._retry && !originalRequest.url?.includes('/auth/refresh')) {
         originalRequest._retry = true;
 
-        try {
-          // Refresh token is maintained as an httpOnly cookie and sent automatically with withCredentials: true
-          const refreshRes = await axios.post(
-            `${API_URL}/auth/refresh`,
-            {},
-            { withCredentials: true }
-          );
+        // Only attempt refresh if the user had an active session token
+        if (hasStoredToken || hadAuthHeader) {
+          try {
+            // Refresh token is maintained as an httpOnly cookie and sent automatically with withCredentials: true
+            const refreshRes = await axios.post(
+              `${API_URL}/auth/refresh`,
+              {},
+              { withCredentials: true }
+            );
 
-          if (refreshRes.data?.success) {
-            if (refreshRes.data.token) {
-              localStorage.setItem("token", refreshRes.data.token);
-              originalRequest.headers = originalRequest.headers || {};
-              originalRequest.headers.Authorization = `Bearer ${refreshRes.data.token}`;
+            if (refreshRes.data?.success) {
+              if (refreshRes.data.token) {
+                localStorage.setItem("token", refreshRes.data.token);
+                originalRequest.headers = originalRequest.headers || {};
+                originalRequest.headers.Authorization = `Bearer ${refreshRes.data.token}`;
+              }
+              localStorage.removeItem("refreshToken");
+              return api(originalRequest);
             }
-            localStorage.removeItem("refreshToken");
-            return api(originalRequest);
+          } catch (refreshErr) {
+            // Refresh failed -> clear session
           }
-        } catch (refreshErr) {
-          // Refresh failed -> clear session
         }
 
         const role = localStorage.getItem("role");
         const subdomain = localStorage.getItem("tenantSubdomain");
+        const tenantName = localStorage.getItem("tenantName");
+
+        // Preserve active tenant memory for 1-click return on landing page
+        if (subdomain && subdomain !== "demo") {
+          try {
+            const lastActive = {
+              subdomain: subdomain.toLowerCase().trim(),
+              name: tenantName || subdomain.toUpperCase(),
+              loginUrl: `/login/${subdomain.toLowerCase().trim()}`,
+              lastActiveAt: Date.now()
+            };
+            localStorage.setItem("attendease:last_active_tenant", JSON.stringify(lastActive));
+          } catch (e) {}
+        }
+
         localStorage.removeItem("token");
         localStorage.removeItem("refreshToken");
         localStorage.removeItem("role");
         localStorage.removeItem("userId");
         localStorage.removeItem("userName");
         localStorage.removeItem("userEmail");
-        localStorage.removeItem("tenantSubdomain");
-        localStorage.removeItem("tenantName");
         localStorage.removeItem("studentName");
         authHandlers.forEach((fn) => fn());
         window.dispatchEvent(new CustomEvent("attendease:auth-changed"));
         
-        // Avoid infinite page reloads if already on a login page
-        if (!window.location.pathname.startsWith('/login')) {
+        // Prevent infinite page reloads if already on landing page, login page, or public route
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+        const isPublicPage =
+          currentPath === '/' ||
+          currentPath.startsWith('/login') ||
+          currentPath.startsWith('/portal') ||
+          currentPath.startsWith('/status');
+
+        if (!isPublicPage) {
           const destination =
             role === "super_admin"
               ? "/login"
               : (subdomain && subdomain !== "demo")
                 ? `/login/${subdomain}`
                 : "/";
-          window.location.href = destination;
+          if (currentPath !== destination) {
+            window.location.href = destination;
+          }
         }
       }
     }
 
-    if (data?.upgradeRequired === true || data?.subscriptionStatus === "expired") {
+    if (
+      (data?.upgradeRequired === true || data?.subscriptionStatus === "expired") &&
+      !originalRequest?.skipUpgradeModal &&
+      !originalRequest?.headers?.["X-Skip-Upgrade-Modal"]
+    ) {
       upgradeHandlers.forEach((fn) => fn(data));
     }
     return Promise.reject(error);

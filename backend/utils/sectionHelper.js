@@ -1,4 +1,5 @@
 const Enrollment = require("../models/Enrollment");
+const Section = require("../models/Section");
 const cache = require("../middleware/cache");
 const logger = require("./logger");
 
@@ -14,13 +15,27 @@ const getActiveTenantSections = async (tenantId) => {
   try {
     let sections = await cache.get(cacheKey);
     if (!sections) {
-      const rawSections = await Enrollment.distinct("section", {
+      // 1. First check if formal managed Section entities exist
+      const managedSections = await Section.distinct("name", {
         tenantId,
-        section: { $exists: true, $ne: "" },
+        isActive: { $ne: false },
       });
-      sections = (rawSections || [])
-        .map((s) => String(s || "").trim().toUpperCase())
-        .filter(Boolean);
+
+      if (managedSections && managedSections.length > 0) {
+        sections = managedSections
+          .map((s) => String(s || "").trim().toUpperCase())
+          .filter(Boolean);
+      } else {
+        // 2. Legacy fallback to enrollment distinct strings
+        const rawSections = await Enrollment.distinct("section", {
+          tenantId,
+          section: { $exists: true, $ne: "" },
+        });
+        sections = (rawSections || [])
+          .map((s) => String(s || "").trim().toUpperCase())
+          .filter(Boolean);
+      }
+
       sections = [...new Set(sections)].sort();
       
       if (sections) {
@@ -148,10 +163,29 @@ const getTeacherAssignedSections = async (teacherUser, tenantId) => {
   return Array.from(sections).filter(Boolean).sort();
 };
 
+/**
+ * Returns managed Section documents for a course and semester, with live seat availability
+ */
+const getManagedTenantSections = async (tenantId, filter = {}) => {
+  const query = { tenantId, isActive: { $ne: false } };
+  if (filter.courseId) query.courseId = filter.courseId;
+  if (filter.branch) query.branch = filter.branch;
+  if (filter.semester) {
+    const semNum = parseInt(String(filter.semester).replace(/\D/g, ""), 10);
+    query.semester = !isNaN(semNum) && semNum > 0 ? semNum : filter.semester;
+  }
+
+  return Section.find(query)
+    .populate('classAdvisorId', 'name email phone avatar')
+    .sort({ name: 1 })
+    .lean();
+};
+
 module.exports = {
   getActiveTenantSections,
   invalidateTenantSectionsCache,
   validateSectionsExist,
   getTeacherAssignedSections,
+  getManagedTenantSections,
 };
 

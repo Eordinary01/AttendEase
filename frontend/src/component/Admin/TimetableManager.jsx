@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { motion } from "framer-motion";
 import { Calendar, Plus, X, Edit, Trash2, Save, AlertCircle, Check, ChevronDown, ClipboardList, Coffee, GraduationCap } from "lucide-react";
 import api from "../../utils/api";
@@ -11,7 +12,7 @@ import BulkImportModal from "../common/ui/BulkImportModal";
 import { useToast } from "../../contexts/ToastContext";
 import { isBranchMatch, isBranchInList } from "../../utils/branchHelper";
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const TIME_SLOTS = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
 
 const BULK_EXAMPLE = `[
@@ -49,7 +50,7 @@ const BULK_TIMETABLE_COLUMNS = [
   { key: "courseCode", label: "Course Code", required: false, description: "Code of the course this class belongs to (same as the manual form). If blank, taken from the subject.", example: "BCOM" },
   { key: "branch", label: "Branch", required: false, description: "Branch within the course (optional)", example: "Accounting" },
   { key: "semester", label: "Semester", required: false, description: "Semester number. If blank, taken from the subject.", example: "3" },
-  { key: "day", label: "Day", required: true, description: "Monday to Friday", example: ["Tuesday", "Wednesday", "Thursday"] },
+  { key: "day", label: "Day", required: true, description: "Monday to Saturday", example: ["Tuesday", "Wednesday", "Thursday", "Saturday"] },
   { key: "startTime", label: "Start Time", required: true, description: "HH:MM 24-hour", example: "09:00" },
   { key: "endTime", label: "End Time", required: true, description: "HH:MM 24-hour, after startTime", example: "10:00" },
   { key: "subjectName", label: "Subject Name", required: true, description: "Use \"No Class\" for a free period", example: "Financial Accounting" },
@@ -63,6 +64,7 @@ const BULK_TIMETABLE_COLUMNS = [
 ];
 
 const TimetableManager = ({ role = "admin", userId, userName }) => {
+  const confirm = useConfirm();
   const { success: toastSuccess, error: toastError } = useToast();
   const isTeacher = role === "teacher";
   const [entries, setEntries] = useState([]);
@@ -431,7 +433,7 @@ const TimetableManager = ({ role = "admin", userId, userName }) => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Delete this timetable entry?")) return;
+    if (!(await confirm({ title: "Delete Timetable Slot", description: "Delete this timetable entry?", confirmLabel: "Delete" }))) return;
     try {
       await api.delete(`/timetable/${id}`);
       const msg = "Entry deleted";

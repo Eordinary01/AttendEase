@@ -8,6 +8,7 @@ const Tenant = require("../models/Tenant");
 const logger = require("../utils/logger");
 const { getCurrentAcademicYearSemesters, buildSemesterTimeline, getSemesterDeadline } = require("../utils/semesterUtils");
 const { getNextSequence } = require("../utils/counter");
+const { generateFeeReceiptPdf, generateReceiptHash } = require("../utils/receiptGenerator");
 
 const BRANCH_ALIASES = {
   "CSE": ["CSE", "CS", "COMPUTER SCIENCE", "COMPUTER SCIENCE & ENGINEERING", "COMPUTER SCIENCE AND ENGINEERING"],
@@ -115,16 +116,42 @@ const createFee = async (req, res) => {
         }
       }
 
+      const finalAmount = amount ? parseFloat(Number(amount).toFixed(2)) : f.amount;
+      const parsedDueDate = new Date(f.dueDate);
+
+      let instalments = [];
+      const instCount = parseInt(f.instalmentsCount, 10);
+      if (instCount === 2) {
+        const half = parseFloat((finalAmount / 2).toFixed(2));
+        const midTermDate = new Date(parsedDueDate.getTime() + 60 * 24 * 60 * 60 * 1000);
+        instalments = [
+          { instalmentNumber: 1, dueDate: parsedDueDate, amount: half, paidAmount: 0, status: "pending" },
+          { instalmentNumber: 2, dueDate: midTermDate, amount: parseFloat((finalAmount - half).toFixed(2)), paidAmount: 0, status: "pending" },
+        ];
+      } else if (instCount === 3) {
+        const p1 = parseFloat((finalAmount * 0.4).toFixed(2));
+        const p2 = parseFloat((finalAmount * 0.3).toFixed(2));
+        const p3 = parseFloat((finalAmount - p1 - p2).toFixed(2));
+        const midTermDate = new Date(parsedDueDate.getTime() + 45 * 24 * 60 * 60 * 1000);
+        const preExamDate = new Date(parsedDueDate.getTime() + 90 * 24 * 60 * 60 * 1000);
+        instalments = [
+          { instalmentNumber: 1, dueDate: parsedDueDate, amount: p1, paidAmount: 0, status: "pending" },
+          { instalmentNumber: 2, dueDate: midTermDate, amount: p2, paidAmount: 0, status: "pending" },
+          { instalmentNumber: 3, dueDate: preExamDate, amount: p3, paidAmount: 0, status: "pending" },
+        ];
+      }
+
       return {
         ...f,
         tenantId: req.user.tenantId,
         createdBy: req.user._id,
-        dueDate: new Date(f.dueDate),
+        dueDate: parsedDueDate,
         courseId: courseId || undefined,
         branch: branch || undefined,
         section: section || undefined,
         semester: semester || undefined,
-        amount: amount ? parseFloat(Number(amount).toFixed(2)) : f.amount,
+        amount: finalAmount,
+        ...(instalments.length > 0 ? { instalments } : {}),
       };
     });
 
@@ -281,7 +308,7 @@ const waiveFee = async (req, res) => {
 const collectPayment = async (req, res) => {
   try {
     const { id } = req.params;
-    const { amount, mode, notes } = req.body;
+    const { amount, mode, notes, instalmentNumber } = req.body;
 
     if (!amount || amount <= 0) {
       return res.status(400).json({ success: false, message: "Valid amount is required" });
@@ -298,7 +325,18 @@ const collectPayment = async (req, res) => {
       return res.status(400).json({ success: false, message: "Fee is already paid/waived" });
     }
 
+    const student = await User.findById(fee.studentId).select("name rollNo section").lean();
     const receiptNumber = await generateReceiptNumber(req.user.tenantId);
+    const txnDate = new Date();
+    const receiptHash = generateReceiptHash(
+      req.user.tenantId,
+      receiptNumber,
+      student?.rollNo || "N/A",
+      amount,
+      txnDate
+    );
+
+    const targetInstalmentNum = instalmentNumber ? parseInt(instalmentNumber, 10) : null;
 
     const transaction = await Transaction.create({
       tenantId: req.user.tenantId,
@@ -307,20 +345,60 @@ const collectPayment = async (req, res) => {
       amount,
       mode,
       receiptNumber,
+      receiptHash,
+      instalmentNumber: targetInstalmentNum,
+      transactionDate: txnDate,
       collectedBy: req.user._id,
       notes: notes || "",
       status: "completed",
     });
 
-    const newPaid = fee.paidAmount + amount;
+    // Update overall fee balances
+    const newPaid = (fee.paidAmount || 0) + amount;
     const overpaid = newPaid > fee.amount;
-
     fee.paidAmount = overpaid ? fee.amount : newPaid;
 
     if (fee.paidAmount >= fee.amount) {
       fee.status = "paid";
     } else if (fee.paidAmount > 0) {
       fee.status = "partial";
+    }
+
+    // Allocate payment across instalments if defined
+    if (Array.isArray(fee.instalments) && fee.instalments.length > 0) {
+      if (targetInstalmentNum) {
+        const targetInst = fee.instalments.find(i => i.instalmentNumber === targetInstalmentNum);
+        if (targetInst) {
+          const instNewPaid = (targetInst.paidAmount || 0) + amount;
+          targetInst.paidAmount = instNewPaid;
+          if (instNewPaid >= targetInst.amount) {
+            targetInst.status = "paid";
+            targetInst.paidAt = txnDate;
+          } else {
+            targetInst.status = "partial";
+          }
+          targetInst.transactionId = transaction._id;
+        }
+      } else {
+        // Auto-cascade payment across pending/partial instalments in chronological order
+        let remainingToAllocate = amount;
+        for (const inst of fee.instalments) {
+          if (remainingToAllocate <= 0) break;
+          const instPending = Math.max(0, inst.amount - (inst.paidAmount || 0));
+          if (instPending > 0) {
+            const allocate = Math.min(remainingToAllocate, instPending);
+            inst.paidAmount = (inst.paidAmount || 0) + allocate;
+            if (inst.paidAmount >= inst.amount) {
+              inst.status = "paid";
+              inst.paidAt = txnDate;
+            } else {
+              inst.status = "partial";
+            }
+            inst.transactionId = transaction._id;
+            remainingToAllocate -= allocate;
+          }
+        }
+      }
     }
 
     await fee.save();
@@ -330,11 +408,18 @@ const collectPayment = async (req, res) => {
       return res.status(200).json({
         success: true,
         data: { transaction, fee },
-        message: `Payment collected. Note: ${excess} excess amount recorded as overpayment.`,
+        message: `Payment collected. Note: ₹${excess} excess amount recorded as overpayment.`,
       });
     }
 
-    return res.status(201).json({ success: true, data: { transaction, fee } });
+    return res.status(201).json({
+      success: true,
+      data: {
+        transaction,
+        fee,
+        receiptUrl: `/api/fees/receipts/${receiptNumber}/pdf`,
+      },
+    });
   } catch (error) {
     logger.error("Error collecting payment", { error: error.message });
     return res.status(500).json({ success: false, message: "Failed to collect payment" });
@@ -418,38 +503,65 @@ const getDefaulters = async (req, res) => {
 const getFeeSummary = async (req, res) => {
   try {
     const tenantId = req.user.tenantId;
+    const now = new Date();
 
-    const [
-      totalFees,
-      totalCollected,
-      totalPending,
-      totalWaived,
-      overdueCount,
-      paidCount,
-      pendingCount,
-      partialCount,
-    ] = await Promise.all([
-      Fee.aggregate([{ $match: { tenantId: new mongoose.Types.ObjectId(tenantId), isActive: true } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
-      Fee.aggregate([{ $match: { tenantId: new mongoose.Types.ObjectId(tenantId), isActive: true } }, { $group: { _id: null, total: { $sum: "$paidAmount" } } }]),
-      Fee.aggregate([{ $match: { tenantId: new mongoose.Types.ObjectId(tenantId), isActive: true, status: { $nin: ["paid", "waived"] } } }, { $group: { _id: null, total: { $sum: { $subtract: ["$amount", "$paidAmount"] } } } }]),
-      Fee.aggregate([{ $match: { tenantId: new mongoose.Types.ObjectId(tenantId), isActive: true, status: "waived" } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
-      Fee.countDocuments({ tenantId, isActive: true, status: { $in: ["pending", "partial"] }, dueDate: { $lt: new Date() } }),
-      Fee.countDocuments({ tenantId, isActive: true, status: "paid" }),
-      Fee.countDocuments({ tenantId, isActive: true, status: "pending" }),
-      Fee.countDocuments({ tenantId, isActive: true, status: "partial" }),
+    const [summary] = await Fee.aggregate([
+      { $match: { tenantId: new mongoose.Types.ObjectId(tenantId), isActive: true } },
+      {
+        $group: {
+          _id: null,
+          totalFees: { $sum: "$amount" },
+          totalCollected: { $sum: "$paidAmount" },
+          totalPending: {
+            $sum: {
+              $cond: [
+                { $in: ["$status", ["paid", "waived"]] },
+                0,
+                { $subtract: ["$amount", "$paidAmount"] }
+              ]
+            }
+          },
+          totalWaived: {
+            $sum: { $cond: [{ $eq: ["$status", "waived"] }, "$amount", 0] }
+          },
+          paidCount: {
+            $sum: { $cond: [{ $eq: ["$status", "paid"] }, 1, 0] }
+          },
+          pendingCount: {
+            $sum: { $cond: [{ $eq: ["$status", "pending"] }, 1, 0] }
+          },
+          partialCount: {
+            $sum: { $cond: [{ $eq: ["$status", "partial"] }, 1, 0] }
+          },
+          overdueCount: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $in: ["$status", ["pending", "partial"]] },
+                    { $lt: ["$dueDate", now] }
+                  ]
+                },
+                1,
+                0
+              ]
+            }
+          }
+        }
+      }
     ]);
 
     return res.status(200).json({
       success: true,
       data: {
-        totalFees: totalFees[0]?.total || 0,
-        totalCollected: totalCollected[0]?.total || 0,
-        totalPending: totalPending[0]?.total || 0,
-        totalWaived: totalWaived[0]?.total || 0,
-        overdueCount,
-        paidCount,
-        pendingCount,
-        partialCount,
+        totalFees: summary?.totalFees || 0,
+        totalCollected: summary?.totalCollected || 0,
+        totalPending: summary?.totalPending || 0,
+        totalWaived: summary?.totalWaived || 0,
+        overdueCount: summary?.overdueCount || 0,
+        paidCount: summary?.paidCount || 0,
+        pendingCount: summary?.pendingCount || 0,
+        partialCount: summary?.partialCount || 0,
       },
     });
   } catch (error) {
@@ -492,18 +604,25 @@ const getMyFees = async (req, res) => {
       .sort({ semester: 1, dueDate: -1 })
       .lean();
 
-    // Auto-apply late fees
-    const tenant = await Tenant.findOne({ _id: tenantId }).select("lateFeePerDay settings.semesterStructure").lean();
-    const lateFeePerDay = tenant?.lateFeePerDay ?? 1000;
+    // Auto-apply dynamic late fees with grace period & max cap
+    const tenant = await Tenant.findOne({ _id: tenantId }).select("lateFeePerDay settings.semesterStructure settings.feeSettings").lean();
+    const defaultGraceDays = tenant?.settings?.feeSettings?.gracePeriodDays ?? 7;
+    const defaultFinePerDay = tenant?.settings?.feeSettings?.finePerDay ?? (tenant?.lateFeePerDay ?? 50);
+    const defaultMaxCap = tenant?.settings?.feeSettings?.maxFineCap ?? 2000;
     const now = new Date();
     const bulkUpdates = [];
 
     for (const fee of fees) {
       if (fee.status === "paid" || fee.status === "waived") continue;
       const dueDate = new Date(fee.dueDate);
-      if (now > dueDate) {
-        const daysOverdue = Math.floor((now - dueDate) / (1000 * 60 * 60 * 24));
-        const expectedLateFee = daysOverdue * lateFeePerDay;
+      const graceDays = fee.gracePeriodDays ?? defaultGraceDays;
+      const finePerDay = fee.finePerDay ?? defaultFinePerDay;
+      const maxCap = fee.maxFineCap ?? defaultMaxCap;
+      const graceEnd = new Date(dueDate.getTime() + graceDays * 86400000);
+
+      if (now > graceEnd) {
+        const daysPastGrace = Math.floor((now - graceEnd) / 86400000) + 1;
+        const expectedLateFee = Math.min(daysPastGrace * finePerDay, maxCap);
         if (fee.lateFee !== expectedLateFee) {
           bulkUpdates.push({ updateOne: { filter: { _id: fee._id }, update: { $set: { lateFee: expectedLateFee } } } });
           fee.lateFee = expectedLateFee;
@@ -512,16 +631,82 @@ const getMyFees = async (req, res) => {
           bulkUpdates.push({ updateOne: { filter: { _id: fee._id }, update: { $set: { status: "overdue" } } } });
           fee.status = "overdue";
         }
+      } else {
+        // Within due window or grace period: late fee is 0
+        if (fee.lateFee > 0) {
+          bulkUpdates.push({ updateOne: { filter: { _id: fee._id }, update: { $set: { lateFee: 0 } } } });
+          fee.lateFee = 0;
+        }
+      }
+
+      // Check instalment overdue statuses if defined
+      if (Array.isArray(fee.instalments) && fee.instalments.length > 0) {
+        let instalmentsModified = false;
+        for (const inst of fee.instalments) {
+          if (inst.status === "paid") continue;
+          const instDueDate = new Date(inst.dueDate);
+          const instGraceEnd = new Date(instDueDate.getTime() + graceDays * 86400000);
+          if (now > instGraceEnd) {
+            const instDays = Math.floor((now - instGraceEnd) / 86400000) + 1;
+            const instExpectedFine = Math.min(instDays * Math.round(finePerDay / fee.instalments.length), Math.round(maxCap / fee.instalments.length));
+            if (inst.lateFee !== instExpectedFine || inst.status !== "overdue") {
+              inst.lateFee = instExpectedFine;
+              if (inst.status !== "partial") inst.status = "overdue";
+              instalmentsModified = true;
+            }
+          }
+        }
+        if (instalmentsModified) {
+          bulkUpdates.push({ updateOne: { filter: { _id: fee._id }, update: { $set: { instalments: fee.instalments } } } });
+        }
       }
     }
     if (bulkUpdates.length > 0) Fee.bulkWrite(bulkUpdates).catch(() => {});
 
     const feeIds = fees.map(f => f._id);
-    const transactions = await Transaction.find({ feeId: { $in: feeIds }, tenantId })
+    let transactions = await Transaction.find({ feeId: { $in: feeIds }, tenantId })
       .populate("collectedBy", "name")
       .populate("feeId", "semester feeType description amount")
       .sort({ transactionDate: -1 })
       .lean();
+
+    // Auto-reconcile completed transactions for paid/partial fee records that lack a transaction document
+    for (const f of fees) {
+      if ((f.paidAmount || 0) > 0) {
+        const hasTx = transactions.some(
+          t => String(t.feeId?._id || t.feeId) === String(f._id)
+        );
+        if (!hasTx) {
+          const receiptNumber = await generateReceiptNumber(tenantId);
+          const studentRoll = req.user.rollNo || "N/A";
+          const receiptHash = generateReceiptHash(
+            tenantId,
+            receiptNumber,
+            studentRoll,
+            f.paidAmount,
+            f.updatedAt || new Date()
+          );
+          const newTx = await Transaction.create({
+            tenantId,
+            studentId: f.studentId,
+            feeId: f._id,
+            amount: f.paidAmount,
+            paymentMethod: "bank_transfer",
+            mode: "bank_transfer",
+            status: "completed",
+            receiptNumber,
+            receiptHash,
+            transactionDate: f.updatedAt || new Date(),
+            notes: "Institutional Fee Settlement Receipt",
+          });
+          const populatedTx = await Transaction.findById(newTx._id)
+            .populate("collectedBy", "name")
+            .populate("feeId", "semester feeType description amount")
+            .lean();
+          if (populatedTx) transactions.unshift(populatedTx);
+        }
+      }
+    }
 
     // Resolve student course & totalSemesters
     let studentCourse = fees[0]?.courseId || null;
@@ -556,13 +741,33 @@ const getMyFees = async (req, res) => {
       const windowLabel = isOdd ? "July – December" : "January – June";
       const deadlineLabel = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(new Date(f.dueDate));
 
+      const dDate = new Date(f.dueDate);
+      const gDays = f.gracePeriodDays ?? defaultGraceDays;
+      const gEnd = new Date(dDate.getTime() + gDays * 86400000);
+      const inGracePeriod = now > dDate && now <= gEnd && f.status !== "paid";
+      const graceDaysLeft = inGracePeriod ? Math.max(0, Math.ceil((gEnd.getTime() - now.getTime()) / 86400000)) : 0;
+      const maxFineCap = f.maxFineCap ?? defaultMaxCap;
+      const maxCapReached = (f.lateFee || 0) >= maxFineCap;
+
+      const matchingTx = transactions.find(t => String(t.feeId?._id || t.feeId) === String(f._id));
+      const receiptNumber = matchingTx?.receiptNumber || null;
+      const transactionId = matchingTx?._id || null;
+
       return {
         ...f,
+        receiptNumber,
+        transactionId,
         isCurrentSemester,
         isUpcomingSemester,
         isPastSemester,
         windowLabel,
         deadlineLabel,
+        inGracePeriod,
+        graceDaysLeft,
+        gracePeriodDays: gDays,
+        finePerDay: f.finePerDay ?? defaultFinePerDay,
+        maxFineCap,
+        maxCapReached,
       };
     });
 
@@ -616,12 +821,43 @@ const generateCourseFees = async (req, res) => {
       return res.status(400).json({ success: false, message: "Fee structure not enabled or configured for this course/branch" });
     }
 
-    // Wire to tenant's semester structure (Default July start: academicStartMonth = 6)
-    const tenant = await Tenant.findOne({ _id: req.user.tenantId }).select("settings.semesterStructure").lean();
+    // Fetch tenant fee settings and semester structure
+    const tenant = await Tenant.findOne({ _id: req.user.tenantId }).select("settings.semesterStructure settings.feeSettings lateFeePerDay").lean();
     const semestersPerYear = tenant?.settings?.semesterStructure?.semestersPerYear || 2;
     const academicStartMonth = tenant?.settings?.semesterStructure?.academicStartMonth ?? 6;
     const totalSemesters = branchDef?.totalSemesters || (course.durationYears * semestersPerYear);
     const amountPerSemester = Math.round((effectiveTotalFee / totalSemesters) * 100) / 100;
+
+    // Determine instalment count (1, 2, or 3)
+    const instalmentsCount = Number(req.body.instalmentsCount) ||
+      branchDef?.feeStructure?.defaultInstalments ||
+      course.feeStructure?.defaultInstalments ||
+      tenant?.settings?.feeSettings?.defaultInstalments || 1;
+
+    const gracePeriodDays = tenant?.settings?.feeSettings?.gracePeriodDays ?? 7;
+    const finePerDay = tenant?.settings?.feeSettings?.finePerDay ?? (tenant?.lateFeePerDay ?? 50);
+    const maxFineCap = tenant?.settings?.feeSettings?.maxFineCap ?? 2000;
+
+    // Build head breakdown
+    const configuredBreakdown = branchDef?.feeStructure?.breakdown || course.feeStructure?.breakdown;
+    let feeBreakdown = [];
+    if (configuredBreakdown && (configuredBreakdown.tuitionFee || configuredBreakdown.labFee)) {
+      const bTotal = (configuredBreakdown.tuitionFee || 0) + (configuredBreakdown.labFee || 0) + (configuredBreakdown.libraryFee || 0) + (configuredBreakdown.examFee || 0) + (configuredBreakdown.otherFee || 0);
+      const ratio = bTotal > 0 ? (amountPerSemester / bTotal) : 1;
+      feeBreakdown = [
+        { head: "Tuition Fee", amount: Math.round((configuredBreakdown.tuitionFee || 0) * ratio) },
+        { head: "Laboratory Fee", amount: Math.round((configuredBreakdown.labFee || 0) * ratio) },
+        { head: "Library & Digital Resources", amount: Math.round((configuredBreakdown.libraryFee || 0) * ratio) },
+        { head: "Examination Fee", amount: Math.round((configuredBreakdown.examFee || 0) * ratio) },
+      ].filter(h => h.amount > 0);
+    } else {
+      feeBreakdown = [
+        { head: "Tuition & Instruction", amount: Math.round(amountPerSemester * 0.7) },
+        { head: "Laboratory & Technology", amount: Math.round(amountPerSemester * 0.15) },
+        { head: "Library & Resources", amount: Math.round(amountPerSemester * 0.08) },
+        { head: "Examination & Assessment", amount: amountPerSemester - Math.round(amountPerSemester * 0.7) - Math.round(amountPerSemester * 0.15) - Math.round(amountPerSemester * 0.08) },
+      ];
+    }
 
     // Get current academic year semesters using shared utility
     const { currentYearNumber, semesters: currentYearSemesters } = getCurrentAcademicYearSemesters({
@@ -685,6 +921,63 @@ const generateCourseFees = async (req, res) => {
         anchorYear: currentCalendarYear,
       });
       const feeDueDate = dueDateOverride || (semInfo ? semInfo.endDate : standardDeadline);
+      const semStart = semInfo ? new Date(semInfo.startDate) : new Date(feeDueDate.getTime() - 86400000 * 180);
+      const termDuration = Math.max(86400000 * 30, feeDueDate.getTime() - semStart.getTime());
+
+      // Build instalment schedule if instalmentsCount > 1
+      let instalments = [];
+      if (instalmentsCount === 2) {
+        const p1 = Math.round(amountPerSemester * 0.5 * 100) / 100;
+        const p2 = Math.round((amountPerSemester - p1) * 100) / 100;
+        instalments = [
+          {
+            instalmentNumber: 1,
+            title: "Instalment 1: Term Start & Enrollment",
+            amount: p1,
+            dueDate: new Date(Math.max(now.getTime(), semStart.getTime())),
+            paidAmount: 0,
+            status: "pending",
+          },
+          {
+            instalmentNumber: 2,
+            title: "Instalment 2: Mid-Term Assessment",
+            amount: p2,
+            dueDate: new Date(semStart.getTime() + termDuration * 0.5),
+            paidAmount: 0,
+            status: "pending",
+          },
+        ];
+      } else if (instalmentsCount === 3) {
+        const p1 = Math.round(amountPerSemester * 0.4 * 100) / 100;
+        const p2 = Math.round(amountPerSemester * 0.3 * 100) / 100;
+        const p3 = Math.round((amountPerSemester - p1 - p2) * 100) / 100;
+        instalments = [
+          {
+            instalmentNumber: 1,
+            title: "Instalment 1: Term Start & Enrollment",
+            amount: p1,
+            dueDate: new Date(Math.max(now.getTime(), semStart.getTime())),
+            paidAmount: 0,
+            status: "pending",
+          },
+          {
+            instalmentNumber: 2,
+            title: "Instalment 2: Mid-Term",
+            amount: p2,
+            dueDate: new Date(semStart.getTime() + termDuration * 0.45),
+            paidAmount: 0,
+            status: "pending",
+          },
+          {
+            instalmentNumber: 3,
+            title: "Instalment 3: Pre-Examination",
+            amount: p3,
+            dueDate: new Date(semStart.getTime() + termDuration * 0.8),
+            paidAmount: 0,
+            status: "pending",
+          },
+        ];
+      }
 
       // Check per-student duplicates
       const existing = await Fee.find({
@@ -717,6 +1010,11 @@ const generateCourseFees = async (req, res) => {
           description: `${course.name} (${branchCode}) - Semester ${sem} Tuition Fee`,
           status: "pending",
           academicYear: semInfo?.academicYear || academicYear || "",
+          gracePeriodDays,
+          finePerDay,
+          maxFineCap,
+          breakdown: feeBreakdown,
+          instalments,
           createdBy: req.user._id,
         });
       }
@@ -729,10 +1027,11 @@ const generateCourseFees = async (req, res) => {
     const created = await Fee.insertMany(feeRecords);
     return res.status(201).json({
       success: true,
-      message: `Generated ${created.length} fee(s) for ${course.name} - Branch ${branchCode} — Academic Year ${currentYearNumber} (Semesters ${semNumbers.join(", ")})`,
+      message: `Generated ${created.length} fee(s) for ${course.name} - Branch ${branchCode} — Academic Year ${currentYearNumber} (Semesters ${semNumbers.join(", ")}) with ${instalmentsCount} instalment(s)`,
       count: created.length,
       skipped,
       amountPerSemester,
+      instalmentsCount,
     });
   } catch (error) {
     logger.error("Error generating course fees", { error: error.message });
@@ -740,8 +1039,263 @@ const generateCourseFees = async (req, res) => {
   }
 };
 
+const downloadReceiptPdf = async (req, res) => {
+  try {
+    const { receiptNumber, id } = req.params;
+    const filter = { tenantId: req.user.tenantId };
+    if (receiptNumber) filter.receiptNumber = receiptNumber;
+    else if (id) filter._id = id;
+
+    let transaction = await Transaction.findOne(filter)
+      .populate("collectedBy", "name email")
+      .lean();
+
+    let fee = null;
+    let student = null;
+
+    if (!transaction && id) {
+      // Check if id corresponds directly to a Fee._id
+      fee = await Fee.findOne({ _id: id, tenantId: req.user.tenantId })
+        .populate("courseId", "name code")
+        .lean();
+
+      if (fee) {
+        // Restrict student access to their own fees
+        if (req.user.role === "student" && String(fee.studentId) !== String(req.user._id)) {
+          return res.status(403).json({ success: false, message: "Not authorized to download this receipt" });
+        }
+
+        // Check if there is an existing transaction for this fee
+        transaction = await Transaction.findOne({ feeId: fee._id, tenantId: req.user.tenantId })
+          .populate("collectedBy", "name email")
+          .sort({ transactionDate: -1 })
+          .lean();
+
+        if (!transaction) {
+          student = await User.findOne({ _id: fee.studentId, tenantId: req.user.tenantId })
+            .select("name rollNo section branch semester email courseName")
+            .lean();
+
+          if ((fee.paidAmount || 0) > 0) {
+            const receiptNum = await generateReceiptNumber(req.user.tenantId);
+            const receiptHash = generateReceiptHash(
+              req.user.tenantId,
+              receiptNum,
+              student?.rollNo || "N/A",
+              fee.paidAmount,
+              fee.updatedAt || new Date()
+            );
+            const createdTx = await Transaction.create({
+              tenantId: req.user.tenantId,
+              studentId: fee.studentId,
+              feeId: fee._id,
+              amount: fee.paidAmount,
+              paymentMethod: "bank_transfer",
+              mode: "bank_transfer",
+              status: "completed",
+              receiptNumber: receiptNum,
+              receiptHash,
+              transactionDate: fee.updatedAt || new Date(),
+              notes: "Institutional Fee Settlement Receipt",
+            });
+            transaction = createdTx.toObject();
+          } else {
+            // Fee demand note / proforma receipt for pending fees
+            const receiptNum = `DEMAND-${new Date().getFullYear()}-${fee._id.toString().slice(-6).toUpperCase()}`;
+            transaction = {
+              receiptNumber: receiptNum,
+              amount: 0,
+              mode: "bank_transfer",
+              status: "pending",
+              transactionDate: new Date(),
+              notes: "Official Fee Demand Note & Proforma Invoice",
+            };
+          }
+        }
+      }
+    }
+
+    if (!transaction) return res.status(404).json({ success: false, message: "Receipt record not found" });
+
+    // Restrict student access to their own receipts
+    if (req.user.role === "student" && transaction.studentId && String(transaction.studentId) !== String(req.user._id)) {
+      return res.status(403).json({ success: false, message: "Not authorized to download this receipt" });
+    }
+
+    const [resolvedFee, resolvedStudent, tenant] = await Promise.all([
+      fee || Fee.findOne({ _id: transaction.feeId, tenantId: req.user.tenantId }).populate("courseId", "name code").lean(),
+      student || User.findOne({ _id: transaction.studentId, tenantId: req.user.tenantId }).select("name rollNo section branch semester email courseName").lean(),
+      Tenant.findById(req.user.tenantId).select("name subdomain contact branding collegeMetadata settings").lean(),
+    ]);
+
+    if (!resolvedFee || !resolvedStudent) {
+      return res.status(404).json({ success: false, message: "Fee or student record associated with receipt not found" });
+    }
+
+    const host = req.get("host") || "localhost:8011";
+    const protocol = req.protocol || "http";
+    const baseUrl = `${protocol}://${host}`;
+
+    const pdfBuffer = await generateFeeReceiptPdf({
+      tenant: tenant || {},
+      student: resolvedStudent,
+      course: resolvedFee.courseId || {},
+      fee: resolvedFee,
+      transaction,
+      baseUrl,
+    });
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `inline; filename="receipt-${transaction.receiptNumber}.pdf"`);
+    res.setHeader("Content-Length", pdfBuffer.length);
+    return res.end(pdfBuffer);
+  } catch (error) {
+    logger.error("Error generating receipt PDF", { error: error.message });
+    return res.status(500).json({ success: false, message: "Failed to generate receipt PDF" });
+  }
+};
+
+const verifyReceipt = async (req, res) => {
+  try {
+    const { receiptNumber } = req.params;
+    const { hash } = req.query;
+
+    const transaction = await Transaction.findOne({ receiptNumber })
+      .populate("studentId", "name rollNo section branch")
+      .populate("feeId", "description semester amount")
+      .lean();
+
+    if (!transaction) {
+      return res.status(404).json({ success: false, verified: false, message: "Invalid receipt sequence number" });
+    }
+
+    const tenant = await Tenant.findById(transaction.tenantId).select("name branding").lean();
+    const student = transaction.studentId || {};
+
+    const computedHash = generateReceiptHash(
+      transaction.tenantId,
+      receiptNumber,
+      student.rollNo || "N/A",
+      transaction.amount,
+      transaction.transactionDate
+    );
+
+    const isAuthentic = !hash || hash === computedHash.slice(0, 16) || hash === computedHash;
+
+    return res.status(200).json({
+      success: true,
+      verified: isAuthentic,
+      data: {
+        receiptNumber: transaction.receiptNumber,
+        studentName: student.name,
+        rollNo: student.rollNo,
+        amount: transaction.amount,
+        mode: transaction.mode,
+        transactionDate: transaction.transactionDate,
+        status: transaction.status,
+        institutionName: tenant?.branding?.institutionName || tenant?.name,
+        feeDescription: transaction.feeId?.description,
+      },
+    });
+  } catch (error) {
+    logger.error("Error verifying receipt", { error: error.message });
+    return res.status(500).json({ success: false, message: "Failed to verify receipt" });
+  }
+};
+
+const splitInstalments = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { instalmentsCount, customDates } = req.body;
+
+    const fee = await Fee.findOne({ _id: id, tenantId: req.user.tenantId });
+    if (!fee) return res.status(404).json({ success: false, message: "Fee record not found" });
+
+    if (fee.status === "paid") {
+      return res.status(400).json({ success: false, message: "Cannot re-split a fully settled fee" });
+    }
+
+    const count = parseInt(instalmentsCount, 10);
+    if (![2, 3].includes(count)) {
+      return res.status(400).json({ success: false, message: "Instalments count must be 2 or 3" });
+    }
+
+    const totalAmount = fee.amount;
+    const now = new Date();
+    const dueDate = new Date(fee.dueDate);
+    const duration = Math.max(86400000 * 30, dueDate.getTime() - now.getTime());
+
+    let instalments = [];
+    if (count === 2) {
+      const p1 = Math.round(totalAmount * 0.5 * 100) / 100;
+      const p2 = Math.round((totalAmount - p1) * 100) / 100;
+      instalments = [
+        {
+          instalmentNumber: 1,
+          title: "Instalment 1: Term Start",
+          amount: p1,
+          dueDate: customDates?.[0] ? new Date(customDates[0]) : new Date(now.getTime() + 86400000 * 7),
+          paidAmount: Math.min(fee.paidAmount || 0, p1),
+          status: (fee.paidAmount || 0) >= p1 ? "paid" : ((fee.paidAmount || 0) > 0 ? "partial" : "pending"),
+        },
+        {
+          instalmentNumber: 2,
+          title: "Instalment 2: Mid-Term",
+          amount: p2,
+          dueDate: customDates?.[1] ? new Date(customDates[1]) : dueDate,
+          paidAmount: Math.max(0, (fee.paidAmount || 0) - p1),
+          status: (fee.paidAmount || 0) >= totalAmount ? "paid" : ((fee.paidAmount || 0) > p1 ? "partial" : "pending"),
+        },
+      ];
+    } else if (count === 3) {
+      const p1 = Math.round(totalAmount * 0.4 * 100) / 100;
+      const p2 = Math.round(totalAmount * 0.3 * 100) / 100;
+      const p3 = Math.round((totalAmount - p1 - p2) * 100) / 100;
+      instalments = [
+        {
+          instalmentNumber: 1,
+          title: "Instalment 1: Enrollment",
+          amount: p1,
+          dueDate: customDates?.[0] ? new Date(customDates[0]) : new Date(now.getTime() + 86400000 * 7),
+          paidAmount: Math.min(fee.paidAmount || 0, p1),
+          status: (fee.paidAmount || 0) >= p1 ? "paid" : ((fee.paidAmount || 0) > 0 ? "partial" : "pending"),
+        },
+        {
+          instalmentNumber: 2,
+          title: "Instalment 2: Mid-Term",
+          amount: p2,
+          dueDate: customDates?.[1] ? new Date(customDates[1]) : new Date(now.getTime() + duration * 0.5),
+          paidAmount: Math.max(0, Math.min((fee.paidAmount || 0) - p1, p2)),
+          status: (fee.paidAmount || 0) >= (p1 + p2) ? "paid" : ((fee.paidAmount || 0) > p1 ? "partial" : "pending"),
+        },
+        {
+          instalmentNumber: 3,
+          title: "Instalment 3: Pre-Examination",
+          amount: p3,
+          dueDate: customDates?.[2] ? new Date(customDates[2]) : dueDate,
+          paidAmount: Math.max(0, (fee.paidAmount || 0) - p1 - p2),
+          status: (fee.paidAmount || 0) >= totalAmount ? "paid" : ((fee.paidAmount || 0) > (p1 + p2) ? "partial" : "pending"),
+        },
+      ];
+    }
+
+    fee.instalments = instalments;
+    await fee.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `Fee successfully split into ${count} instalments`,
+      data: fee,
+    });
+  } catch (error) {
+    logger.error("Error splitting instalments", { error: error.message });
+    return res.status(500).json({ success: false, message: "Failed to split instalments" });
+  }
+};
+
 module.exports = {
   createFee, getFees, getFeeById, updateFee, deleteFee,
   waiveFee, collectPayment, getTransactions, getDefaulters,
   getFeeSummary, getMyFees, generateCourseFees,
+  downloadReceiptPdf, verifyReceipt, splitInstalments,
 };

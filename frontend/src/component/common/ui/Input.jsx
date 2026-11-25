@@ -43,6 +43,8 @@ export const Input = ({
         <input
           id={fieldId}
           type={currentType}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${fieldId}-error` : hint ? `${fieldId}-hint` : undefined}
           className={`
             ${baseField}
             ${heightClass}
@@ -68,9 +70,9 @@ export const Input = ({
         ) : null}
       </div>
       {error ? (
-        <p className="mt-1 text-xs font-medium text-status-error-text">{error}</p>
+        <p id={`${fieldId}-error`} role="alert" className="mt-1 text-xs font-medium text-status-error-text">{error}</p>
       ) : hint ? (
-        <p className="mt-1 text-xs text-ink-muted">{hint}</p>
+        <p id={`${fieldId}-hint`} className="mt-1 text-xs text-ink-muted">{hint}</p>
       ) : null}
     </div>
   );
@@ -99,9 +101,9 @@ export const Select = ({ label, error, hint, className = '', children, id, dense
         {children}
       </select>
       {error ? (
-        <p className="mt-1 text-xs font-medium text-status-error-text">{error}</p>
+        <p id={`${fieldId}-error`} role="alert" className="mt-1 text-xs font-medium text-status-error-text">{error}</p>
       ) : hint ? (
-        <p className="mt-1 text-xs text-ink-muted">{hint}</p>
+        <p id={`${fieldId}-hint`} className="mt-1 text-xs text-ink-muted">{hint}</p>
       ) : null}
     </div>
   );
@@ -126,9 +128,9 @@ export const Textarea = ({ label, error, hint, className = '', id, ...props }) =
         {...props}
       />
       {error ? (
-        <p className="mt-1 text-xs font-medium text-status-error-text">{error}</p>
+        <p id={`${fieldId}-error`} role="alert" className="mt-1 text-xs font-medium text-status-error-text">{error}</p>
       ) : hint ? (
-        <p className="mt-1 text-xs text-ink-muted">{hint}</p>
+        <p id={`${fieldId}-hint`} className="mt-1 text-xs text-ink-muted">{hint}</p>
       ) : null}
     </div>
   );

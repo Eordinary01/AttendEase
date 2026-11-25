@@ -1,37 +1,28 @@
-// src/component/Dashboard/index.jsx (Revamped Student Workspace — Bento Grid)
+// src/component/Dashboard/index.jsx (Revamped Student Workspace — Modular Bento Grid)
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import {
-  Calendar,
-  CalendarDays,
-  Clock,
-  Ticket,
-  Plus,
-  RefreshCw,
-  FileText,
-  Eye,
-  Download,
-  Megaphone,
-  CheckCircle2,
-  AlertCircle,
-  BookOpen,
-} from "lucide-react";
+import { Plus, RefreshCw, Download } from "lucide-react";
 
 import api from "../../utils/api";
 import { logError } from "../../utils/logger";
 import { useTheme } from "../../contexts/ThemeContexts";
 import DashboardHeader from "../common/ui/DashboardHeader";
-import StatValue from "../common/ui/StatValue";
 import Button from "../common/ui/Button";
-import Badge from "../common/ui/Badge";
-import EmptyState from "../common/ui/EmptyState";
 import Modal from "../common/ui/Modal";
+import StudentTurnstilePass from "../CampusAccess/StudentTurnstilePass";
 import { Input, Select, Textarea } from "../common/ui/Input";
 import UniversalSpinner from "../common/ui/UniversalSpinner";
-import { formatDateReadable, formatDateTime, getDateBadgeParts, getLocalTodayStr } from "../../utils/dateUtils";
-import AtRiskGauge from "./AtRiskGauge";
+import { formatDateTime, getLocalTodayStr } from "../../utils/dateUtils";
 import { useNotifications } from "../../contexts/NotificationContext";
+
+import DigitalPassportCard from "./DigitalPassportCard";
+import UGCComplianceGauge from "./UGCComplianceGauge";
+import TodayScheduleGrid from "./TodayScheduleGrid";
+import SubjectBreakdown from "./SubjectBreakdown";
+import EventRolesPanel from "./EventRolesPanel";
+import CalendarStrip from "./CalendarStrip";
+import AlertsFeed from "./AlertsFeed";
+import TicketsList from "./TicketsList";
 
 function hexToRgbStr(hex = "#6366f1") {
   const h = hex.replace("#", "");
@@ -63,15 +54,16 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
   const { alerts = [] } = useNotifications();
   const [profile, setProfile] = useState(null);
   const [attendance, setAttendance] = useState(null);
-  const [deficitTrajectory, setDeficitTrajectory] = useState(null);
   const [subjectStats, setSubjectStats] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [timetable, setTimetable] = useState([]);
+  const [eventAssignments, setEventAssignments] = useState([]);
   const [holidays, setHolidays] = useState([]);
   const [enrolledSubjects, setEnrolledSubjects] = useState([]);
 
   // Modals
   const [isProofModalOpen, setIsProofModalOpen] = useState(false);
+  const [showFastPassModal, setShowFastPassModal] = useState(false);
   const [selectedNotice, setSelectedNotice] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [fileContent, setFileContent] = useState(null);
@@ -92,15 +84,13 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
       if (!isSilent) setLoading(true);
       else setRefreshing(true);
 
-      const [profRes, attRes, tickRes, alertRes, calRes, subRes, trajRes] =
+      const [profRes, attRes, tickRes, calRes, subRes] =
         await Promise.allSettled([
           api.get("/users/profile"),
           api.get("/attendance/student/stats").catch(() => api.get("/attendance/stats")),
           api.get("/tickets/student").catch(() => api.get("/tickets/my-tickets")),
-          api.get("/alerts"),
           api.get("/calendar").catch(() => ({ data: { data: [] } })),
           api.get("/subjects/student/enrolled").catch(() => api.get("/subjects/all")),
-          api.get("/attendance/analytics/deficit").catch(() => null),
         ]);
 
       let userSec = "A";
@@ -119,10 +109,6 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
           d.subjectStats ||
           [];
         setSubjectStats(Array.isArray(statsList) ? statsList : []);
-      }
-
-      if (trajRes && trajRes.status === "fulfilled" && trajRes.value?.data?.data) {
-        setDeficitTrajectory(trajRes.value.data.data);
       }
 
       if (tickRes.status === "fulfilled") {
@@ -161,6 +147,16 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
       } catch {
         setTimetable([]);
       }
+
+      // Fetch dynamic event role assignments for this student
+      try {
+        const assignRes = await api.get('/events/my-assignments');
+        if (assignRes.data?.success) {
+          setEventAssignments(assignRes.data.data || []);
+        }
+      } catch {
+        setEventAssignments([]);
+      }
     } catch (err) {
       logError("Student Dashboard fetch", err);
     } finally {
@@ -174,6 +170,26 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
   }, [fetchData]);
 
   // ── Derived Data ───────────────────────────────────────────────────────────
+  const activeEventAssignments = useMemo(() => {
+    return eventAssignments.filter((assignment) => {
+      const ev = assignment.eventId;
+      if (!ev) return false;
+      const isPast = new Date() > new Date(ev.endDate);
+      const isConcluded = ev.status === 'Completed' || ev.status === 'Cancelled' || isPast;
+      return !isConcluded;
+    });
+  }, [eventAssignments]);
+
+  const concludedEventAssignments = useMemo(() => {
+    return eventAssignments.filter((assignment) => {
+      const ev = assignment.eventId;
+      if (!ev) return false;
+      const isPast = new Date() > new Date(ev.endDate);
+      const isConcluded = ev.status === 'Completed' || ev.status === 'Cancelled' || isPast;
+      return isConcluded;
+    });
+  }, [eventAssignments]);
+
   const currentDayName = useMemo(() => {
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     return days[new Date().getDay()];
@@ -209,6 +225,38 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
     if (typeof p === "number" && p > 0) return Math.round(p * 10) / 10;
     return null;
   }, [attendance, totalClasses, attendedClasses]);
+
+  const ugcSafetyMargin = useMemo(() => {
+    if (totalClasses === 0 || overallPercent === null) {
+      return {
+        status: "new",
+        canMissCount: 0,
+        mustAttendCount: 0,
+        message: "Attendance tracking commences with your first conducted lecture.",
+      };
+    }
+
+    if (overallPercent >= 75) {
+      const buffer = Math.max(0, Math.floor((4 * attendedClasses) / 3 - totalClasses));
+      return {
+        status: "safe",
+        canMissCount: buffer,
+        mustAttendCount: 0,
+        message:
+          buffer === 0
+            ? "On the borderline: Missing even 1 class will drop you below statutory 75%."
+            : `Safe buffer: You can miss up to ${buffer} ${buffer === 1 ? "class" : "classes"} and remain >= 75%.`,
+      };
+    } else {
+      const deficit = Math.max(1, Math.ceil(3 * totalClasses - 4 * attendedClasses));
+      return {
+        status: "deficit",
+        canMissCount: 0,
+        mustAttendCount: deficit,
+        message: `Recovery required: Attend next ${deficit} consecutive ${deficit === 1 ? "class" : "classes"} to cross 75%.`,
+      };
+    }
+  }, [totalClasses, attendedClasses, overallPercent]);
 
   const displaySubjects = useMemo(() => {
     if (enrolledSubjects && enrolledSubjects.length > 0) {
@@ -316,7 +364,7 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
   const handleCreateTicket = async (e) => {
     e.preventDefault();
     if (!ticketForm.subjectId || !ticketForm.reasonDescription.trim()) {
-      alert("Please select a subject and describe the reason.");
+      window.notifyToast?.("Please select a subject and describe the reason.", "error");
       return;
     }
 
@@ -345,7 +393,7 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
       });
       fetchData(true);
     } catch (err) {
-      alert(err.response?.data?.message || "Error submitting absence proof.");
+      window.notifyToast?.(err.response?.data?.message || "Error submitting absence proof.", "error");
     } finally {
       setSubmittingTicket(false);
     }
@@ -363,12 +411,39 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
   const studentName = profile?.name || userName || localStorage.getItem("userName") || "Student";
   const firstName = studentName.split(" ")[0];
   const branch = profile?.branch || profile?.course || "CSE";
+
+  const now = new Date();
+  const currentMonthIdx = now.getMonth();
+  const currentYear = now.getFullYear();
+  const currentMonthName = now.toLocaleString("default", { month: "long" });
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  const sortedHolidays = [...holidays].sort((a, b) => {
+    const da = new Date(a.date || a.startDate || 0);
+    const db = new Date(b.date || b.startDate || 0);
+    return da - db;
+  });
+
+  const currentMonthEvents = sortedHolidays.filter((e) => {
+    const d = new Date(e.date || e.startDate);
+    return d.getMonth() === currentMonthIdx && d.getFullYear() === currentYear;
+  });
+
+  const upcomingEvents = sortedHolidays.filter((e) => {
+    const d = new Date(e.date || e.startDate);
+    return d >= todayStart;
+  });
+
+  const displayedCalendarEvents =
+    currentMonthEvents.length > 0
+      ? currentMonthEvents
+      : (upcomingEvents.length > 0 ? upcomingEvents.slice(0, 5) : sortedHolidays.slice(0, 5));
   const section = profile?.section || "A";
   const semester = profile?.semester || 1;
   const rollNo = profile?.rollNo || "N/A";
 
   return (
-    <div style={cssVars} className="space-y-6 font-sans antialiased text-slate-800">
+    <div style={cssVars} className="space-y-6 font-sans antialiased text-ink">
       {/* Shared Dashboard Header Strip */}
       <DashboardHeader
         greeting={`Good ${timeOfDay}, ${firstName}`}
@@ -399,443 +474,79 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
 
       {/* Main Content Space */}
       <div className="space-y-6">
-        {/* Phase 9: 75% Attendance Deficit Trajectory & Early Warning */}
-        <AtRiskGauge
-          riskLevel={
-            deficitTrajectory?.riskLevel ||
-            (overallPercent === null ? "no-data" : overallPercent >= 75 ? "good" : overallPercent >= 65 ? "warning" : "critical")
-          }
-          attendancePercentage={deficitTrajectory?.attendancePercentage ?? (overallPercent || 0)}
-          classesRequired={deficitTrajectory?.classesRequired ?? (overallPercent !== null && overallPercent < 75 ? Math.max(0, Math.ceil((0.75 * (totalClasses || 60) - (attendedClasses || 0)) / 0.25)) : 0)}
-          remainingClasses={deficitTrajectory?.remainingClasses ?? Math.max(0, (deficitTrajectory?.projectedClasses || 60) - (totalClasses || 0))}
-          alertMessage={deficitTrajectory?.alertMessage}
-          isMathematicallyImpossible={deficitTrajectory?.isMathematicallyImpossible}
+        {/* Dedicated Active Event Assigned Roles & Duties Section */}
+        <EventRolesPanel
+          activeEventAssignments={activeEventAssignments}
+          concludedEventAssignments={concludedEventAssignments}
+          onNavigateEvent={(eventId) => navigate(`/events/${eventId}`)}
         />
 
-        {/* ── Row 1: Primary Bento (Attendance Hero [2/3] + Today's Schedule [1/3]) ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Attendance Hero Card — 2/3 width, the page's priority */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="lg:col-span-2 rounded-2xl bg-surface border border-line/70 p-5 shadow-sm space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-ink-faint">
-                Attendance Compliance
-              </span>
-              <Badge
-                tone={
-                  overallPercent === null
-                    ? "primary"
-                    : overallPercent >= 75
-                    ? "success"
-                    : "danger"
-                }
-                size="sm"
-              >
-                {overallPercent === null
-                  ? "Enrolled"
-                  : overallPercent >= 75
-                  ? "Good Standing"
-                  : "Shortage Warning"}
-              </Badge>
-            </div>
+        {/* Top Dual Bento: Digital ID [5 cols] + Attendance Buffer Gauge [7 cols] */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <DigitalPassportCard
+            profile={profile}
+            studentName={studentName}
+            firstName={firstName}
+            rollNo={rollNo}
+            branch={branch}
+            section={section}
+            semester={semester}
+            onShowPass={() => setShowFastPassModal(true)}
+          />
 
-            <StatValue
-              value={overallPercent !== null ? `${overallPercent}%` : "--"}
-              subtitle="/ 75% minimum required"
-              progress={overallPercent ?? 0}
-              progressColor={
-                overallPercent === null
-                  ? "primary"
-                  : overallPercent >= 75
-                  ? "green"
-                  : "red"
-              }
-              variant="hero"
-              accent
-            />
-
-            <div className="flex items-center justify-between text-xs text-ink-soft pt-3 border-t border-line/50">
-              <span>
-                Attended: <strong className="text-ink font-bold">{attendedClasses}</strong> classes
-              </span>
-              <span>
-                Absent: <strong className="text-ink font-bold">{absentClasses}</strong> classes
-              </span>
-              <span>
-                Total: <strong className="text-ink font-bold">{totalClasses}</strong> classes
-              </span>
-            </div>
-          </motion.div>
-
-          {/* Today's Schedule — 1/3 width */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 }}
-            className="lg:col-span-1 rounded-2xl bg-surface border border-line/50 p-5 space-y-3 flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-ink-faint">
-                  Today — {currentDayName}
-                </span>
-                <span className="text-xs font-semibold text-primary">
-                  {todaySchedule.length} classes
-                </span>
-              </div>
-
-              {todaySchedule.length === 0 ? (
-                <EmptyState
-                  icon={<Clock className="w-5 h-5 text-ink-faint" />}
-                  title="No classes scheduled today"
-                  description="Enjoy your day off or review upcoming lectures."
-                  className="py-4"
-                />
-              ) : (
-                <div className="space-y-2 max-h-[140px] overflow-y-auto pr-1">
-                  {todaySchedule.map((slot, idx) => (
-                    <div
-                      key={idx}
-                      className="p-2.5 rounded-xl bg-background border border-line/50 flex items-center justify-between text-xs"
-                    >
-                      <div className="min-w-0">
-                        <span className="font-mono font-bold text-primary block truncate">
-                          {slot.subjectCode || slot.subject?.subjectCode || "COURSE"}
-                        </span>
-                        <span className="text-[11px] text-ink-soft truncate block">
-                          {slot.room ? `Room ${slot.room}` : "Main Hall"}
-                        </span>
-                      </div>
-                      <span className="shrink-0 text-[11px] font-semibold text-ink font-mono">
-                        {slot.time || `${slot.startTime || "09:00"} - ${slot.endTime || "10:00"}`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <button
-              onClick={() => navigate("/timetable")}
-              className="text-xs text-primary font-semibold hover:underline text-left pt-2 border-t border-line/40 flex items-center justify-between"
-            >
-              <span>View full weekly timetable</span>
-              <span>→</span>
-            </button>
-          </motion.div>
+          <UGCComplianceGauge
+            attendance={attendance}
+            overallPercent={overallPercent}
+            totalClasses={totalClasses}
+            attendedClasses={attendedClasses}
+            absentClasses={absentClasses}
+            ugcSafetyMargin={ugcSafetyMargin}
+          />
         </div>
 
-        {/* ── Row 2: Subject Breakdown (Full-Width Medium Card) ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="rounded-2xl bg-surface border border-line/50 p-5 space-y-4"
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-ink">Course-wise Attendance</h3>
-            <button
-              onClick={() => navigate("/student/subjects")}
-              className="text-xs text-primary font-bold hover:underline flex items-center gap-1"
-            >
-              <span>View All Subjects ({displaySubjects.length})</span>
-              <span>→</span>
-            </button>
-          </div>
+        {/* Today's Schedule & Academic Agenda Strip */}
+        <TodayScheduleGrid
+          todaySchedule={todaySchedule}
+          currentDayName={currentDayName}
+          onViewTimetable={() => navigate("/timetable")}
+        />
 
-          {displaySubjects.length === 0 ? (
-            <EmptyState
-              icon={<BookOpen className="w-6 h-6 text-primary" />}
-              title="No enrolled subjects found"
-              description="Your semester courses and attendance will populate here once enrolled."
-              className="py-8"
-            />
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-              {displaySubjects.slice(0, 4).map((sub) => {
-                const isSafe = sub.hasAttendance ? sub.percentage >= 75 : true;
+        {/* Subject Breakdown */}
+        <SubjectBreakdown
+          displaySubjects={displaySubjects}
+          activeSubjectsCount={activeSubjectsCount}
+          safeSubjectsCount={safeSubjectsCount}
+          onViewAll={() => navigate("/student/subjects")}
+          onViewAttendanceHistory={() => navigate("/attendance-history")}
+        />
 
-                return (
-                  <div
-                    key={sub.id}
-                    className="p-4 rounded-xl bg-background border border-line/50 space-y-2 hover:border-primary/40 transition"
-                  >
-                    <span className="text-[10px] font-mono font-bold text-primary block">
-                      {sub.subjectCode}
-                    </span>
-                    <h4 className="text-xs font-bold text-ink truncate" title={sub.subjectName}>
-                      {sub.subjectName}
-                    </h4>
-                    <StatValue
-                      value={sub.hasAttendance ? `${sub.percentage}%` : "--"}
-                      progress={sub.hasAttendance ? sub.percentage : 0}
-                      progressColor={!sub.hasAttendance ? "primary" : isSafe ? "green" : "red"}
-                      variant="compact"
-                    />
-                    <div className="flex items-center justify-between text-[11px] text-ink-soft pt-1">
-                      <span>
-                        {sub.hasAttendance ? `${sub.present}/${sub.total} attended` : "No sessions held"}
-                      </span>
-                      {sub.hasAttendance ? (
-                        <span className={sub.absent > 3 ? "text-rose-600 font-semibold" : ""}>
-                          {sub.absent} absent
-                        </span>
-                      ) : (
-                        <span className="text-ink-faint">Upcoming</span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+        {/* 3-Card Row (Calendar + Notices + Leave Proofs) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+          <CalendarStrip
+            displayedCalendarEvents={displayedCalendarEvents}
+            currentMonthEvents={currentMonthEvents}
+            upcomingEvents={upcomingEvents}
+            currentMonthName={currentMonthName}
+            totalHolidays={holidays.length}
+            onViewCalendar={() => navigate("/calendar")}
+          />
 
-          {displaySubjects.length > 0 && (
-            <div className="flex items-center justify-between pt-2 border-t border-line/40 text-xs text-ink-soft flex-wrap gap-2">
-              <p>
-                {activeSubjectsCount > 0 ? (
-                  <>
-                    <strong>{safeSubjectsCount}</strong> of <strong>{activeSubjectsCount}</strong> active {activeSubjectsCount === 1 ? "course is" : "courses are"} in compliance (≥ 75% attendance).
-                  </>
-                ) : (
-                  <>
-                    <strong>{displaySubjects.length}</strong> enrolled {displaySubjects.length === 1 ? "subject" : "subjects"} registered for this semester.
-                  </>
-                )}
-              </p>
-              <button
-                onClick={() => navigate("/attendance-history")}
-                className="text-primary font-bold hover:underline shrink-0 flex items-center gap-1 ml-auto"
-              >
-                <span>View full attendance breakdown</span>
-                <span>→</span>
-              </button>
-            </div>
-          )}
-        </motion.div>
+          <AlertsFeed
+            alerts={alerts}
+            onSelectNotice={(notice) => setSelectedNotice(notice)}
+            onViewAllAlerts={() => navigate("/student/alerts")}
+          />
 
-        {/* ── Row 3: 3-Card Row (Academic Calendar [1/3] + Notices [1/3] + Leave Proofs [1/3]) ── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* 1. Academic Calendar & Holidays */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="rounded-2xl bg-surface border border-line/50 p-5 space-y-3 flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-ink flex items-center gap-2">
-                  <CalendarDays className="w-4 h-4 text-primary" /> Academic Calendar
-                </h3>
-                <span className="text-[11px] font-semibold text-ink-faint">
-                  {holidays.length} Events
-                </span>
-              </div>
-
-              {holidays.length === 0 ? (
-                <EmptyState
-                  icon={<CalendarDays className="w-6 h-6 text-primary" />}
-                  title="No upcoming events"
-                  description="University calendar schedule will appear here."
-                  className="py-8"
-                />
-              ) : (
-                <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
-                  {holidays.slice(0, 5).map((h, idx) => {
-                    const { month: monthStr, day: dayNum, weekday: dayName } = getDateBadgeParts(h.date || h.startDate);
-
-                    return (
-                      <div
-                        key={h._id || idx}
-                        className="p-2.5 rounded-xl bg-background border border-line/50 flex items-center gap-3 hover:border-primary/40 transition"
-                      >
-                        <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex flex-col items-center justify-center text-primary shrink-0">
-                          <span className="text-[9px] font-bold uppercase leading-none">{monthStr}</span>
-                          <span className="text-xs font-black leading-tight">{dayNum}</span>
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-xs font-bold text-ink truncate">{h.title}</h4>
-                          <div className="flex items-center gap-1.5 text-[10px] text-ink-soft mt-0.5">
-                            <span>{dayName}</span>
-                            <span>•</span>
-                            <span className="capitalize font-semibold text-primary">{h.type || "Holiday"}</span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {holidays.length > 5 && (
-              <button
-                onClick={() => navigate("/calendar")}
-                className="text-xs text-primary font-semibold hover:underline text-left pt-2 border-t border-line/40"
-              >
-                View full academic schedule →
-              </button>
-            )}
-          </motion.div>
-
-          {/* 2. Notices & Circulars Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="rounded-2xl bg-surface border border-line/50 p-5 space-y-3 flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-ink flex items-center gap-2">
-                  <Megaphone className="w-4 h-4 text-primary" /> Notices & Circulars
-                </h3>
-                <span className="text-[11px] font-semibold text-ink-faint">
-                  {alerts.length} Published
-                </span>
-              </div>
-
-              {alerts.length === 0 ? (
-                <EmptyState
-                  icon={<Megaphone className="w-6 h-6 text-primary" />}
-                  title="No active announcements"
-                  description="Institution notices and circulars will be broadcast here."
-                  className="py-8"
-                />
-              ) : (
-                <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
-                  {alerts.slice(0, 4).map((a, idx) => (
-                    <div
-                      key={a._id || idx}
-                      onClick={() => setSelectedNotice(a)}
-                      className="p-3 rounded-xl bg-background border border-line/50 hover:border-primary/40 transition cursor-pointer space-y-1"
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <h4 className="text-xs font-bold text-ink truncate">
-                          {a.title || "Institution Notice"}
-                        </h4>
-                        <span className="text-[10px] text-ink-faint shrink-0">
-                          {formatDateReadable(a.createdAt, false, "Recent")}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-ink-soft line-clamp-2 leading-relaxed">
-                        {a.message}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {alerts.length > 4 && (
-              <button
-                onClick={() => navigate("/student/alerts")}
-                className="text-xs text-primary font-semibold hover:underline text-left pt-2 border-t border-line/40"
-              >
-                View all {alerts.length} notices →
-              </button>
-            )}
-          </motion.div>
-
-          {/* 3. Absence Proofs Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25 }}
-            className="rounded-2xl bg-surface border border-line/50 p-5 space-y-3 flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-ink flex items-center gap-2">
-                  <Ticket className="w-4 h-4 text-primary" /> Absence Proofs
-                </h3>
-                <span
-                  className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
-                    pendingTicketsCount > 0
-                      ? "bg-amber-500/10 text-amber-600 border border-amber-500/20"
-                      : "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
-                  }`}
-                >
-                  {pendingTicketsCount > 0 ? `${pendingTicketsCount} In Review` : "All Verified"}
-                </span>
-              </div>
-
-              {tickets.length === 0 ? (
-                <EmptyState
-                  icon={<Ticket className="w-6 h-6 text-primary" />}
-                  title="No absence proof tickets raised"
-                  description="Submit medical certificates or duty leaves to maintain attendance compliance."
-                  action={{
-                    label: "+ New Proof",
-                    onClick: () => setIsProofModalOpen(true),
-                  }}
-                  className="py-8"
-                />
-              ) : (
-                <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
-                  {tickets.map((t, idx) => {
-                    const status = t.verificationStatus || t.status || "pending";
-                    const tone =
-                      status === "approved" || status === "verified"
-                        ? "success"
-                        : status === "rejected"
-                        ? "danger"
-                        : "warning";
-
-                    return (
-                      <div
-                        key={t._id || t.id || idx}
-                        className="p-3 rounded-xl bg-background border border-line/50 space-y-1.5 text-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-ink-faint font-bold">
-                            #{t._id ? t._id.slice(-6).toUpperCase() : `TICK-${idx + 1}`}
-                          </span>
-                          <Badge tone={tone} size="sm" className="capitalize">
-                            {status}
-                          </Badge>
-                        </div>
-                        <p className="text-ink font-semibold truncate">
-                          {t.subject?.subjectName || t.subject?.subjectCode || t.reasonDescription || "Leave Request"}
-                        </p>
-                        <div className="flex items-center justify-between text-[11px] text-ink-soft">
-                          <span>
-                            {formatDateReadable(t.absentDate, false, "Date specified")}
-                          </span>
-                          {t.proofDocuments && t.proofDocuments.length > 0 && (
-                            <button
-                              onClick={() => handleFileClick(t._id || t.id, t.proofDocuments[0])}
-                              className="text-primary font-bold hover:underline inline-flex items-center gap-1"
-                            >
-                              <FileText className="w-3 h-3" />
-                              View Doc
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {tickets.length > 0 && (
-              <button
-                onClick={() => setIsProofModalOpen(true)}
-                className="w-full text-xs font-semibold text-ink hover:text-primary border border-line/50 rounded-xl py-2 transition hover:bg-background"
-              >
-                + Submit Another Proof
-              </button>
-            )}
-          </motion.div>
+          <TicketsList
+            tickets={tickets}
+            pendingTicketsCount={pendingTicketsCount}
+            onCreateProof={() => setIsProofModalOpen(true)}
+            onFileClick={handleFileClick}
+          />
         </div>
       </div>
 
-      {/* ── Proof Request Submission Modal ── */}
+      {/* Proof Request Submission Modal */}
       <Modal
         isOpen={isProofModalOpen}
         onClose={() => setIsProofModalOpen(false)}
@@ -948,7 +659,7 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
             <a
               href={fileContent.content}
               download={fileContent.fileName}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white text-xs font-semibold rounded-xl hover:opacity-90 transition"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-on-primary text-xs font-semibold rounded-xl hover:opacity-90 transition"
             >
               <Download className="w-3.5 h-3.5" />
               Download Document
@@ -956,10 +667,32 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
           </div>
         )}
         {fileContent?.type === "error" && (
-          <div className="p-6 text-center text-red-500 text-xs">
+          <div className="p-6 text-center text-status-error-text text-xs">
             <p>{fileContent.content}</p>
           </div>
         )}
+      </Modal>
+
+      {/* Turnstile Fast-Pass Modal */}
+      <Modal
+        isOpen={showFastPassModal}
+        onClose={() => setShowFastPassModal(false)}
+        title="Campus Turnstile Fast-Pass"
+        size="md"
+      >
+        <div className="space-y-4 py-1">
+          <StudentTurnstilePass />
+          <div className="pt-2 text-center">
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full justify-center"
+              onClick={() => setShowFastPassModal(false)}
+            >
+              Done / Close
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

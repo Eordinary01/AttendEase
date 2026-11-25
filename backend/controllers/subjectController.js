@@ -375,7 +375,7 @@ const getAllSubjects = async (req, res) => {
         teacherWithAssignments.assignedSubjects.map(async (assignment) => {
           const subject = assignment.subjectId;
 
-          // Get student count for this subject's course & section
+          // Get student count for this subject's course, semester & section (dynamically scoped to current semester)
           const countFilter = {
             section: new RegExp(`^${assignment.section.trim()}$`, "i"),
             isRegistered: true,
@@ -383,6 +383,12 @@ const getAllSubjects = async (req, res) => {
           };
           if (subject?.courseId) {
             countFilter.courseId = subject.courseId;
+          }
+          if (subject?.semester) {
+            const semNum = parseInt(String(subject.semester).replace(/\D/g, ""), 10);
+            if (!isNaN(semNum) && semNum > 0) {
+              countFilter.semester = semNum;
+            }
           }
           const studentsCount = await Enrollment.countDocuments(countFilter);
 
@@ -463,7 +469,10 @@ const getAllSubjects = async (req, res) => {
       let studentCourseCode = (user.courseCode || enrollment?.courseCode || user.courseName || enrollment?.courseName || "")?.toString().trim();
       const rawStudentBranch = user.branch || enrollment?.branch || "";
       const studentBranch = String(rawStudentBranch).trim();
-      const studentSemester = String(user.semester || enrollment?.semester || "").trim();
+      const currentStudentSemester = String(user.semester || enrollment?.semester || "").trim();
+      const requestedSemester = req.query.semester ? String(req.query.semester).trim() : null;
+      const viewAllSemesters = req.query.allSemesters === "true" || req.query.all === "true";
+      const studentSemester = requestedSemester || currentStudentSemester;
       const studentSection = String(enrollment?.section || user.section || "").trim().toUpperCase();
 
       // If studentCourseId is missing but studentCourseCode is present, resolve from Course collection
@@ -526,9 +535,11 @@ const getAllSubjects = async (req, res) => {
         const branchMatch = isBranchMatch(s.branch, studentBranch, branchCodeToName, branchNameToCode);
         if (!branchMatch) return false;
 
-        // Semester check
-        const semesterMatch = isSemesterMatch(s.semester, studentSemester);
-        if (!semesterMatch) return false;
+        // Semester check (skipped if viewing all semesters)
+        if (!viewAllSemesters) {
+          const semesterMatch = isSemesterMatch(s.semester, studentSemester);
+          if (!semesterMatch) return false;
+        }
 
         return true;
       });

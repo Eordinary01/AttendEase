@@ -306,7 +306,7 @@ const markAttendance = async (req, res) => {
 
       try {
         // Validate status
-        if (!["present", "absent", "leave"].includes(status)) {
+        if (!["present", "absent", "leave", "od"].includes(status)) {
           errors.push(`Invalid status '${status}' for student ${studentId}`);
           continue;
         }
@@ -1001,12 +1001,16 @@ const getStudentAttendanceStats = async (req, res) => {
     const studentIds = await getStudentIdList(targetStudentUser, tenantId);
     const objStudentIds = studentIds.map((id) => new mongoose.Types.ObjectId(id));
 
+    const targetSemester = req.query.semester || targetStudentUser.semester;
     let query = { 
       studentId: { $in: objStudentIds },
       tenantId: new mongoose.Types.ObjectId(tenantId)
     };
     if (subjectId && mongoose.Types.ObjectId.isValid(subjectId)) {
       query.subjectId = new mongoose.Types.ObjectId(subjectId);
+    }
+    if (targetSemester && targetSemester !== "all") {
+      query.semester = String(targetSemester);
     }
 
     const stats = await Attendance.aggregate([
@@ -1056,10 +1060,7 @@ const getStudentAttendanceStats = async (req, res) => {
 
     const overallStats = await Attendance.aggregate([
       {
-        $match: {
-          studentId: { $in: objStudentIds },
-          tenantId: new mongoose.Types.ObjectId(tenantId)
-        },
+        $match: query,
       },
       {
         $group: {
@@ -1469,7 +1470,7 @@ const getAttendanceHistory = async (req, res) => {
     if (subjectId) query.subjectId = subjectId;
     if (req.query.timetableId) query.timetableId = req.query.timetableId;
     if (section && role === "admin") query.section = section.toUpperCase();
-    if (status && ["present", "absent", "leave"].includes(status)) {
+    if (status && ["present", "absent", "leave", "od"].includes(status)) {
       query.status = status;
     }
     const singleDate = req.query.date;
@@ -2029,7 +2030,80 @@ const getBatchRiskAnalytics = async (req, res) => {
   }
 };
 
+
+/**
+ * GET EVENT ATTENDANCE PROOFS FOR CLASS OVERLAP (Phase 4)
+ * GET /api/attendance/event-proofs
+ */
+const getEventAttendanceProofs = async (req, res) => {
+  try {
+    const tenantId = req.tenantId || req.user.tenantId;
+    const { date, section } = req.query;
+
+    if (!date) {
+      return res.status(400).json({ success: false, message: "Date is required" });
+    }
+
+    const attendanceDate = new Date(date);
+    const startDate = new Date(attendanceDate);
+    startDate.setUTCHours(0, 0, 0, 0);
+    const endDate = new Date(attendanceDate);
+    endDate.setUTCHours(23, 59, 59, 999);
+
+    let studentIdFilter = {};
+    if (section) {
+      const studentsInSection = await User.find({
+        role: "student",
+        section: new RegExp(`^${section.trim()}$`, "i"),
+        tenantId,
+        isActive: true,
+      }).select("_id").lean();
+
+      studentIdFilter = { studentId: { $in: studentsInSection.map(s => s._id) } };
+    }
+
+    const EventAttendance = require('../models/EventAttendance');
+    const records = await EventAttendance.find({
+      tenantId,
+      ...studentIdFilter,
+      checkIn: { $gte: startDate, $lte: endDate },
+      status: { $in: ['Checked-In', 'Present', 'Early-Exit'] },
+    })
+      .populate('eventId', 'title venue startDate endDate minStayMinutes category')
+      .populate('studentId', 'name rollNo section')
+      .lean();
+
+    const proofsByStudent = {};
+    records.forEach(r => {
+      const sId = r.studentId?._id?.toString() || r.studentId?.toString();
+      proofsByStudent[sId] = {
+        eventAttendanceId: r._id,
+        eventId: r.eventId?._id,
+        eventTitle: r.eventId?.title || 'Campus Event',
+        category: r.eventId?.category,
+        venue: r.eventId?.venue,
+        checkIn: r.checkIn,
+        checkOut: r.checkOut,
+        durationMinutes: r.durationMinutes,
+        minStayMinutes: r.eventId?.minStayMinutes || 45,
+        status: r.status,
+        proofHash: r.proofHash,
+        verified: r.status === 'Present',
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: proofsByStudent,
+    });
+  } catch (err) {
+    logger.error('Error fetching event attendance proofs', { error: err.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch event proofs' });
+  }
+};
+
 module.exports = {
+  getEventAttendanceProofs,
   markAttendance,
   getAttendanceRecords,
   getAttendanceSummary,

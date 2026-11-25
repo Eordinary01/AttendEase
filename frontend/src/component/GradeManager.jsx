@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useConfirm } from '../contexts/ConfirmContext';
 import { FileText, Check, Save, Send, FileUp } from "lucide-react";
 import api from "../utils/api";
 import { formatDateDMY } from "../utils/dateUtils";
@@ -24,6 +25,7 @@ const BULK_RESULTS_COLUMNS = [
 
 const GradeManager = ({ role }) => {
   const { can } = usePermissions();
+  const confirm = useConfirm();
   const [exams, setExams] = useState([]);
   const [selectedExam, setSelectedExam] = useState(null);
   const [results, setResults] = useState([]);
@@ -105,7 +107,7 @@ const GradeManager = ({ role }) => {
   };
 
   const handlePublish = async () => {
-    if (!window.confirm("Publish results for this exam? Students and parents will be able to see them.")) return;
+    if (!(await confirm({ title: "Publish Results", description: "Publish results for this exam? Students and parents will be able to see them.", confirmLabel: "Publish", confirmVariant: "primary" }))) return;
     try {
       setPublishing(true);
       await api.post(`/exams/${selectedExam._id}/publish`);
@@ -115,7 +117,7 @@ const GradeManager = ({ role }) => {
   };
 
   const handleUnpublish = async () => {
-    if (!window.confirm("Unpublish results for this exam? Students and parents will no longer see them.")) return;
+    if (!(await confirm({ title: "Unpublish Results", description: "Unpublish results for this exam? Students and parents will no longer see them.", confirmLabel: "Unpublish" }))) return;
     try {
       setPublishing(true);
       await api.post(`/exams/${selectedExam._id}/unpublish`);

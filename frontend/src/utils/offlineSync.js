@@ -15,7 +15,7 @@ import {
   purgeStaleItems,
   clearAll as idbClearAll,
 } from './idbStorage';
-import { getCookie } from './api';
+import { getCookie, getApiBaseUrl } from './api';
 
 let syncWorker = null;
 const syncListeners = new Set();
@@ -142,8 +142,7 @@ export const triggerOfflineSync = async (token, apiUrl) => {
 
   const effectiveApiUrl =
     apiUrl ||
-    process.env.REACT_APP_API_URL ||
-    'http://localhost:8011/api';
+    (typeof window !== 'undefined' ? getApiBaseUrl() : (process.env.REACT_APP_API_URL || 'http://localhost:8011/api'));
   const effectiveToken =
     token ||
     (typeof localStorage !== 'undefined' ? localStorage.getItem('token') : '') ||

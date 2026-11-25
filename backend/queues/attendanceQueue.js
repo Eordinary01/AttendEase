@@ -8,8 +8,8 @@ try {
 
 let attendanceStatsQueue = null;
 let absenceEscalationQueue = null;
-const REDIS_URL = process.env.REDIS_URL;
-const { createBullRedisClient } = require('../utils/redisClient');
+const { createBullRedisClient, getRedisUrl } = require('../utils/redisClient');
+const REDIS_URL = getRedisUrl();
 
 /**
  * Executes Tier 1 (in-app alert), Tier 2 (parent email), and Tier 3 (HOD/Admin alert)
@@ -21,8 +21,9 @@ async function processAbsenceEscalation({ studentId, tenantId, streakLength, las
   const { sendMail } = require('../utils/emailService');
 
   try {
-    const tenant = await Tenant.findById(tenantId).select('settings.automatedNotifications').lean();
+    const tenant = await Tenant.findById(tenantId).select('name settings.automatedNotifications emailTemplates').lean();
     const autoSettings = tenant?.settings?.automatedNotifications || {};
+    const emailTemplates = tenant?.emailTemplates || {};
 
     if (autoSettings.enableAbsenceEscalations === false) {
       logger.info('Absence escalations disabled by tenant settings', { tenantId });
@@ -55,10 +56,10 @@ async function processAbsenceEscalation({ studentId, tenantId, streakLength, las
     const resolvedSection = section || student.section || '';
 
     const { formatDateDMY } = require('../controllers/leaveController');
-    const { publishAlertCreated, publishAtRiskAlert } = require('../events/publishers');
+    const { publishAlertCreated, publishAtRiskAlert, publishAbsenceEscalation } = require('../events/publishers');
     const formattedAbsenceDate = formatDateDMY(absenceDate);
 
-    // ── Tier 1: In-App Alert for Student & Teacher ───────────────────────────
+    // ── Tier 1: In-App Alert for Student, Teacher & Parent ───────────────────
     const currentStreak = streakLength || autoSettings.consecutiveAbsenceStreak || 3;
     const tier1Alert = await Alert.create({
       title: `Attendance Warning: ${currentStreak} Consecutive Absences`,
@@ -67,7 +68,7 @@ async function processAbsenceEscalation({ studentId, tenantId, streakLength, las
       priority: 'high',
       isActive: true,
       tenantId,
-      targetRoles: ['student', 'teacher'],
+      targetRoles: ['student', 'teacher', 'parent'],
       targetUsers: [student._id],
       targetSections: resolvedSection ? [resolvedSection.toUpperCase()] : [],
       metadata: {
@@ -83,26 +84,66 @@ async function processAbsenceEscalation({ studentId, tenantId, streakLength, las
     });
     publishAlertCreated(tenantId, tier1Alert);
 
-    // ── Tier 2: Parent Email Notification ────────────────────────────────────
+    // Push real-time SSE event to parent dashboard & admin alerts
+    publishAbsenceEscalation(tenantId, {
+      studentId: student._id,
+      studentName,
+      rollNo: student.rollNo,
+      streakLength: currentStreak,
+      lastAbsenceDate: absenceDate,
+    });
+
+    // ── Tier 2: Parent Email Notification (Customizable via Tenant Templates) ──
     if (autoSettings.enableParentEmailNotifications !== false && student.parentEmail) {
-      const emailSubject = `Attendance Warning: Consecutive Absences for ${studentName}`;
-      const html = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
-          <h2 style="color: #dc2626; margin-top: 0; font-size: 20px;">⚠️ Attendance Warning Notification</h2>
-          <p style="color: #334155; font-size: 15px; line-height: 1.5;">Dear Parent / Guardian of <strong>${studentName}</strong> (Roll No: ${student.rollNo || 'N/A'}),</p>
-          <p style="color: #334155; font-size: 14px; line-height: 1.6;">
-            Our academic records show that your ward has missed <strong>${currentStreak} consecutive scheduled classes</strong> up to <strong>${formattedAbsenceDate}</strong>.
-          </p>
-          <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 14px; margin: 16px 0; border-radius: 4px; color: #991b1b; font-size: 13px;">
-            <strong>Notice:</strong> As per institutional regulations, maintaining a minimum of 75% attendance is required to be eligible for end-semester examinations.
+      const customTpl = emailTemplates.absenceEscalation;
+      let emailSubject = `Attendance Warning: Consecutive Absences for ${studentName}`;
+      let html = '';
+
+      if (customTpl && customTpl.subject && customTpl.body) {
+        let sub = customTpl.subject;
+        let body = customTpl.body;
+        const tokens = {
+          '{{studentName}}': studentName,
+          '{{rollNo}}': student.rollNo || 'N/A',
+          '{{streakLength}}': String(currentStreak),
+          '{{institutionName}}': tenant?.name || 'AttendEase',
+          '{{date}}': formattedAbsenceDate,
+          '{{section}}': resolvedSection || 'N/A',
+        };
+        Object.entries(tokens).forEach(([k, v]) => {
+          sub = sub.split(k).join(v);
+          body = body.split(k).join(v);
+        });
+        emailSubject = sub;
+        html = `
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
+            <h2 style="color: #dc2626; margin-top: 0; font-size: 20px;">⚠️ ${emailSubject}</h2>
+            <div style="color: #334155; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">
+              ${body}
+            </div>
+            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+            <p style="font-size: 11px; color: #94a3b8; margin-bottom: 0;">Sent by ${tenant?.name || 'AttendEase'} Academic Early Warning System.</p>
           </div>
-          <p style="color: #64748b; font-size: 13px; line-height: 1.5;">
-            If this absence is due to an approved illness or personal emergency, please submit relevant medical documentation to the academic office immediately.
-          </p>
-          <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
-          <p style="font-size: 11px; color: #94a3b8; margin-bottom: 0;">Sent automatically by AttendEase Academic Early Warning System.</p>
-        </div>
-      `;
+        `;
+      } else {
+        html = `
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
+            <h2 style="color: #dc2626; margin-top: 0; font-size: 20px;">⚠️ Attendance Warning Notification</h2>
+            <p style="color: #334155; font-size: 15px; line-height: 1.5;">Dear Parent / Guardian of <strong>${studentName}</strong> (Roll No: ${student.rollNo || 'N/A'}),</p>
+            <p style="color: #334155; font-size: 14px; line-height: 1.6;">
+              Our academic records show that your ward has missed <strong>${currentStreak} consecutive scheduled classes</strong> up to <strong>${formattedAbsenceDate}</strong>.
+            </p>
+            <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 14px; margin: 16px 0; border-radius: 4px; color: #991b1b; font-size: 13px;">
+              <strong>Notice:</strong> As per institutional regulations, maintaining a minimum of 75% attendance is required to be eligible for end-semester examinations.
+            </div>
+            <p style="color: #64748b; font-size: 13px; line-height: 1.5;">
+              If this absence is due to an approved illness or personal emergency, please submit relevant medical documentation to the academic office immediately.
+            </p>
+            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+            <p style="font-size: 11px; color: #94a3b8; margin-bottom: 0;">Sent automatically by ${tenant?.name || 'AttendEase'} Academic Early Warning System.</p>
+          </div>
+        `;
+      }
 
       try {
         await sendMail({
@@ -154,7 +195,7 @@ async function processAbsenceEscalation({ studentId, tenantId, streakLength, las
   }
 }
 
-if (REDIS_URL && Bull) {
+if (REDIS_URL && Bull && process.env.NODE_ENV !== 'test') {
   try {
     attendanceStatsQueue = new Bull('attendance:recalc-stats', {
       createClient: createBullRedisClient,
@@ -172,6 +213,10 @@ if (REDIS_URL && Bull) {
       logger.error('Attendance stats recalculation job failed', { jobId: job.id, error: err.message });
     });
 
+    attendanceStatsQueue.on('error', (err) => {
+      logger.warn('Attendance stats queue connection warning (using inline fallback)', { error: err.message });
+    });
+
     absenceEscalationQueue = new Bull('attendance:absence-escalation', {
       createClient: createBullRedisClient,
     });
@@ -182,6 +227,10 @@ if (REDIS_URL && Bull) {
 
     absenceEscalationQueue.on('failed', (job, err) => {
       logger.error('Absence escalation job failed', { jobId: job.id, error: err.message });
+    });
+
+    absenceEscalationQueue.on('error', (err) => {
+      logger.warn('Absence escalation queue connection warning (using inline fallback)', { error: err.message });
     });
 
     logger.info('Bull queues for stats recalculation and absence escalation initialized with Redis');

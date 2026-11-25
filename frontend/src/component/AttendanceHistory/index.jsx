@@ -25,16 +25,18 @@ import Badge from "../common/ui/Badge";
 import Button from "../common/ui/Button";
 import DashboardHeader from "../common/ui/DashboardHeader";
 import EmptyState from "../common/ui/EmptyState";
-import Table from "../common/ui/Table";
-import StatCard from "../common/ui/StatCard";
+import DataGrid from "../common/ui/DataGrid";
+import StatTile from "../common/ui/StatTile";
 import Modal from "../common/ui/Modal";
 import UniversalSpinner from "../common/ui/UniversalSpinner";
+import { usePermissions } from "../../contexts/PermissionsContext";
 
 const AttendanceHistory = ({
   role: roleProp = null,
   studentId = "",
   showStudentSelector = false,
 }) => {
+  const { can } = usePermissions();
   const userRole = roleProp || localStorage.getItem("role") || "student";
   const isStaff = userRole === "admin" || userRole === "teacher" || userRole === "super_admin";
   const [viewMode, setViewMode] = useState(isStaff ? "sessions" : "detailed");
@@ -391,6 +393,18 @@ const AttendanceHistory = ({
     },
   ];
 
+  if (userRole === "teacher" && !can("attendance:history_all")) {
+    return (
+      <div className="max-w-4xl mx-auto py-16 px-4 text-center">
+        <EmptyState
+          icon={ClipboardCheck}
+          title="Access Restricted"
+          description="Institution attendance history logs are restricted to Administrators and faculty members holding an explicit administrative custom role."
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 font-sans antialiased text-slate-800">
       <DashboardHeader
@@ -410,32 +424,32 @@ const AttendanceHistory = ({
       />
 
       {/* Summary Stat Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
-        <StatCard
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-6">
+        <StatTile
           label="Total Classes"
           value={stats.totalClasses}
           icon={Calendar}
           tone="primary"
         />
-        <StatCard
+        <StatTile
           label="Present Recorded"
           value={stats.presentCount}
           icon={CheckCircle2}
           tone="success"
         />
-        <StatCard
+        <StatTile
           label="Absent Recorded"
           value={stats.absentCount}
           icon={XCircle}
           tone="danger"
         />
-        <StatCard
+        <StatTile
           label="Approved Leave"
           value={stats.leaveCount}
           icon={Clock}
           tone="warning"
         />
-        <StatCard
+        <StatTile
           label="Standing & Deficit"
           value={
             stats.totalClasses === 0
@@ -456,17 +470,17 @@ const AttendanceHistory = ({
 
       {/* View Mode Toggle for Admin / Teacher */}
       {isStaff && (
-        <div className="flex items-center justify-between bg-white p-2 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div className="text-xs font-bold text-slate-500 px-2 uppercase tracking-wider">
+        <div className="flex items-center justify-between bg-surface p-3 rounded-2xl border border-line/70 shadow-2xs">
+          <div className="text-xs font-bold text-ink-muted px-2 uppercase tracking-wider">
             Display Mode:
           </div>
-          <div className="flex gap-1.5 bg-slate-100/80 p-1 rounded-xl">
+          <div className="flex gap-1.5 bg-surface-subtle/80 p-1 rounded-xl">
             <button
               onClick={() => setViewMode("sessions")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 viewMode === "sessions"
-                  ? "bg-white text-primary shadow-xs border border-slate-200/80"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-surface text-primary shadow-xs border border-line/80"
+                  : "text-ink-muted hover:text-ink"
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -476,8 +490,8 @@ const AttendanceHistory = ({
               onClick={() => setViewMode("detailed")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 viewMode === "detailed"
-                  ? "bg-white text-primary shadow-xs border border-slate-200/80"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-surface text-primary shadow-xs border border-line/80"
+                  : "text-ink-muted hover:text-ink"
               }`}
             >
               <User className="w-3.5 h-3.5" />
@@ -488,15 +502,15 @@ const AttendanceHistory = ({
       )}
 
       {/* Filters Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
-        <div className="grid sm:grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="bg-surface rounded-2xl border border-line/70 shadow-card p-6">
+        <div className="grid sm:grid-cols-2 md:grid-cols-5 gap-4">
           {(showStudentSelector || isStaff) && (
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Student</label>
+              <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1.5">Student</label>
               <select
                 value={selectedStudent}
                 onChange={(e) => { setSelectedStudent(e.target.value); setPage(1); }}
-                className="w-full text-xs px-3 py-2 border border-slate-200 bg-white text-slate-800 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium"
+                className="w-full text-xs px-3 py-2 border border-line bg-surface text-ink rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium"
               >
                 <option value="">All Students</option>
                 {Array.isArray(students) && students.map((s) => (
@@ -507,11 +521,11 @@ const AttendanceHistory = ({
           )}
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Subject</label>
+            <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1.5">Subject</label>
             <select
               value={selectedSubject}
               onChange={(e) => { setSelectedSubject(e.target.value); setPage(1); }}
-              className="w-full text-xs px-3 py-2 border border-slate-200 bg-white text-slate-800 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium"
+              className="w-full text-xs px-3 py-2 border border-line bg-surface text-ink rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium"
             >
               <option value="">All Subjects</option>
               {Array.isArray(subjects) && subjects.map((sub) => (
@@ -523,11 +537,11 @@ const AttendanceHistory = ({
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Status</label>
+            <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1.5">Status</label>
             <select
               value={selectedStatus}
               onChange={(e) => { setSelectedStatus(e.target.value); setPage(1); }}
-              className="w-full text-xs px-3 py-2 border border-slate-200 bg-white text-slate-800 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium"
+              className="w-full text-xs px-3 py-2 border border-line bg-surface text-ink rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium"
             >
               <option value="">All Statuses</option>
               <option value="present">Present</option>
@@ -537,22 +551,22 @@ const AttendanceHistory = ({
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">From Date</label>
+            <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1.5">From Date</label>
             <input
               type="date"
               value={fromDate}
               onChange={(e) => { setFromDate(e.target.value); setPage(1); }}
-              className="w-full text-xs px-3 py-2 border border-slate-200 bg-white text-slate-800 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium"
+              className="w-full text-xs px-3 py-2 border border-line bg-surface text-ink rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">To Date</label>
+            <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1.5">To Date</label>
             <input
               type="date"
               value={toDate}
               onChange={(e) => { setToDate(e.target.value); setPage(1); }}
-              className="w-full text-xs px-3 py-2 border border-slate-200 bg-white text-slate-800 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium"
+              className="w-full text-xs px-3 py-2 border border-line bg-surface text-ink rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium"
             />
           </div>
         </div>
@@ -570,11 +584,11 @@ const AttendanceHistory = ({
           />
         ) : isStaff && viewMode === "sessions" ? (
           <div>
-            <Table columns={sessionColumns} data={groupedSessions} />
+            <DataGrid columns={sessionColumns} data={groupedSessions} stickyHeader striped sortable />
           </div>
         ) : (
           <div>
-            <Table columns={detailedColumns} data={records} />
+            <DataGrid columns={detailedColumns} data={records} stickyHeader striped sortable />
 
             {/* Pagination Controls */}
             <div className="flex items-center justify-between p-4 border-t border-line">

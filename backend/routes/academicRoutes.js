@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const router = express.Router();
 const { authenticateToken, adminAuth } = require("../middleware/auth");
 const { featureGuard } = require("../middleware/featureGuard");
@@ -27,6 +27,9 @@ const {
   updatePromotionSettings,
   bulkAssignCourse,
   getSemesterTimeline,
+  getStudentCertificate,
+  getStudentTranscript,
+  toggleHoldPromotion,
 } = require("../controllers/academicController");
 
 // All routes require authentication
@@ -57,5 +60,10 @@ router.post("/students/bulk-assign-course", adminAuth, featureGuard("academic_st
 
 // Semester timeline (read-only, all authenticated users)
 router.get("/courses/:id/semester-timeline", getSemesterTimeline);
+
+// Academic certificates, transcripts & promotion controls (H10)
+router.get("/students/:studentId/certificate", getStudentCertificate);
+router.get("/students/:studentId/transcript", getStudentTranscript);
+router.patch("/students/:studentId/hold-promotion", adminAuth, toggleHoldPromotion);
 
 module.exports = router;

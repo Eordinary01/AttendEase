@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { Shield, Plus, X, Check, AlertCircle, Edit, Trash2, Save, Lock } from "lucide-react";
 import api from "../../utils/api";
 import Modal from "../common/ui/Modal";
@@ -9,6 +10,8 @@ import EmptyState from "../common/ui/EmptyState";
 import DashboardHeader from "../common/ui/DashboardHeader";
 import Input, { Textarea } from "../common/ui/Input";
 import Skeleton from "../common/ui/Skeleton";
+import DraftRestoredBanner from "../common/ui/DraftRestoredBanner";
+import useFormDraft from "../../utils/useFormDraft";
 
 const PERMISSION_GROUPS = [
   {
@@ -81,9 +84,100 @@ const PERMISSION_GROUPS = [
       { key: "settings:write", label: "Edit Settings" },
     ],
   },
+  {
+    label: "LMS and Course Hub",
+    permissions: [
+      { key: "lms:read", label: "View Course Materials and Assignments" },
+      { key: "lms:write", label: "Upload Materials and Post Assignments" },
+      { key: "lms:grade", label: "Grade Student Submissions" },
+      { key: "lms:manage_all", label: "Org-wide LMS Admin Authority" },
+    ],
+  },
+  {
+    label: "Library Management",
+    permissions: [
+      { key: "library:read", label: "Browse Catalog and Inventory" },
+      { key: "library:issue", label: "Issue and Return Books (QR Scanner)" },
+      { key: "library:manage", label: "Catalog CRUD, Bulk Import and Settings" },
+    ],
+  },
+  {
+    label: "Admissions Intake",
+    permissions: [
+      { key: "admissions:read", label: "View Applications and Merit Lists" },
+      { key: "admissions:review", label: "Review and Score Applications" },
+      { key: "admissions:admit", label: "1-Click Student Conversion and Enrollment" },
+      { key: "admissions:manage_fields", label: "Configure Dynamic Custom Fields for Applications & Profiles" },
+    ],
+  },
+  {
+    label: "Public Portal & CMS",
+    permissions: [
+      { key: "cms:manage", label: "Customize Public Portal Layout, Colors & Content" },
+    ],
+  },
+  {
+    label: "Accreditation and IQAC",
+    permissions: [
+      { key: "accreditation:view", label: "View NAAC and NIRF Intelligence" },
+      { key: "accreditation:manage", label: "Configure SSR Metrics and Audit Settings" },
+    ],
+  },
+  {
+    label: "Institutional Identity & Accounts",
+    permissions: [
+      { key: "identity:read", label: "View Institutional Accounts & Provisioning Status" },
+      { key: "identity:manage", label: "Configure Directory Providers, Naming Rules & Bulk Provision" },
+    ],
+  },
+  {
+    label: "Academic Sections & Tracks",
+    permissions: [
+      { key: "sections:read", label: "View Academic Sections and Seat Occupancy" },
+      { key: "sections:write", label: "Create and Edit Sections and Room Assignments" },
+      { key: "sections:manage", label: "Full Section Management and Advisor Delegation" },
+    ],
+  },
+  {
+    label: "Staff Payroll & Slips",
+    permissions: [
+      { key: "payroll:read", label: "View Payroll Records and Slips" },
+      { key: "payroll:manage", label: "Generate Payroll and Mark Paid" },
+    ],
+  },
+  {
+    label: "Campus Events & Certificates",
+    permissions: [
+      { key: "events:read", label: "View Events & Rosters" },
+      { key: "events:manage", label: "Create Events, Manage Roles & Certificates" },
+    ],
+  },
+  {
+    label: "Leave Management & Governance",
+    permissions: [
+      { key: "leaves:read", label: "View Student Leave Applications" },
+      { key: "leaves:manage", label: "Review & Reconcile Student Leaves" },
+      { key: "leaves:faculty_manage", label: "View Faculty & Staff Leaves" },
+      { key: "leaves:faculty_approve", label: "Approve & Reject Faculty Leaves" },
+    ],
+  },
+  {
+    label: "Campus Access & Turnstile Pass",
+    permissions: [
+      { key: "campus_access:scan", label: "Gate Ingress & Egress Scanner Terminal" },
+      { key: "campus_access:manage", label: "Manage Campus Gates & View Audit Logs" },
+    ],
+  },
+  {
+    label: "Audit & Compliance",
+    permissions: [
+      { key: "attendance:history_all", label: "Access Complete Institutional Attendance History" },
+    ],
+  },
 ];
 
 const RoleManager = () => {
+  const confirm = useConfirm();
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -91,6 +185,20 @@ const RoleManager = () => {
   const [showForm, setShowForm] = useState(false);
   const [editingRole, setEditingRole] = useState(null);
   const [formData, setFormData] = useState({ name: "", description: "", permissions: [] });
+
+  const {
+    hasDraft,
+    draftRestoredTime,
+    discardDraft,
+    clearOnSubmit,
+  } = useFormDraft(
+    'custom_role_form_draft',
+    formData,
+    setFormData,
+    showForm,
+    !!editingRole,
+    (d) => Boolean(d?.name?.trim() || d?.description?.trim() || (d?.permissions && d.permissions.length > 0))
+  );
 
   useEffect(() => { fetchRoles(); }, []);
 
@@ -115,7 +223,9 @@ const RoleManager = () => {
 
   const openCreate = () => {
     setEditingRole(null);
-    setFormData({ name: "", description: "", permissions: [] });
+    if (!hasDraft) {
+      setFormData({ name: "", description: "", permissions: [] });
+    }
     setShowForm(true);
   };
 
@@ -144,6 +254,7 @@ const RoleManager = () => {
       } else {
         await api.post('/roles', formData);
         setSuccess("Role created successfully");
+        await clearOnSubmit();
       }
       setShowForm(false);
       fetchRoles();
@@ -153,7 +264,7 @@ const RoleManager = () => {
   };
 
   const handleDelete = async (roleId) => {
-    if (!window.confirm("Delete this role? It will be removed from all teachers assigned to it.")) return;
+    if (!(await confirm({ title: "Delete Role", description: "Delete this role? It will be removed from all teachers assigned to it.", confirmLabel: "Delete" }))) return;
     try {
       await api.delete(`/roles/${roleId}`);
       setSuccess("Role deleted successfully");
@@ -262,6 +373,11 @@ const RoleManager = () => {
 
       <Modal isOpen={showForm} onClose={() => setShowForm(false)} title={editingRole ? "Edit Role Profile" : "Create Security Role"} size="lg" error={error}>
         <form onSubmit={handleSubmit} className="space-y-4 font-sans">
+          <DraftRestoredBanner
+            hasDraft={hasDraft && !editingRole}
+            draftRestoredTime={draftRestoredTime}
+            onDiscard={() => discardDraft({ name: "", description: "", permissions: [] })}
+          />
           <Input
             label="Role Name *"
             value={formData.name}

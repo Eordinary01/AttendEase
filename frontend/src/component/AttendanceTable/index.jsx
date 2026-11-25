@@ -35,7 +35,7 @@ import 'react-tooltip/dist/react-tooltip.css';
 import { useTheme } from '../../contexts/ThemeContexts';
 import DashboardHeader from '../common/ui/DashboardHeader';
 import Card from '../common/ui/Card';
-import StatCard from '../common/ui/StatCard';
+import StatTile from '../common/ui/StatTile';
 import Badge from '../common/ui/Badge';
 import Button from '../common/ui/Button';
 import EmptyState from '../common/ui/EmptyState';
@@ -370,19 +370,19 @@ const AttendanceOverview = () => {
       {/* Overall Stats Cards */}
       {overallStats && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <StatCard label="Total Sessions" value={overallStats.totalSessions || 0} tone="primary" icon={Calendar} />
-          <StatCard label="Average Attendance" value={`${overallStats.averageAttendance || 0}%`} tone="success" icon={TrendingUp} />
-          <StatCard label="Total Records" value={overallStats.totalAttendanceRecords || 0} tone="secondary" icon={User} />
+          <StatTile label="Total Sessions" value={overallStats.totalSessions || 0} tone="primary" icon={Calendar} />
+          <StatTile label="Average Attendance" value={`${overallStats.averageAttendance || 0}%`} tone="success" icon={TrendingUp} />
+          <StatTile label="Total Records" value={overallStats.totalAttendanceRecords || 0} tone="secondary" icon={User} />
         </div>
       )}
 
       {/* Student Stats Cards */}
       {!overallStats && attendanceSummary.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label="Total Students" value={stats.totalStudents} tone="neutral" icon={Users} />
-          <StatCard label="Average Attendance" value={`${stats.averageAttendance.toFixed(1)}%`} tone="success" icon={TrendingUp} />
-          <StatCard label="Highest Record" value={`${stats.highestAttendance.toFixed(1)}%`} tone="primary" icon={Award} />
-          <StatCard label="Lowest Record" value={`${stats.lowestAttendance.toFixed(1)}%`} tone="warning" icon={ArrowDown} />
+          <StatTile label="Total Students" value={stats.totalStudents} tone="neutral" icon={Users} />
+          <StatTile label="Average Attendance" value={`${stats.averageAttendance.toFixed(1)}%`} tone="success" icon={TrendingUp} />
+          <StatTile label="Highest Record" value={`${stats.highestAttendance.toFixed(1)}%`} tone="primary" icon={Award} />
+          <StatTile label="Lowest Record" value={`${stats.lowestAttendance.toFixed(1)}%`} tone="warning" icon={ArrowDown} />
         </div>
       )}
 

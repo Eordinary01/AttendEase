@@ -29,6 +29,8 @@ function csrfProtection(req, res, next) {
     '/api/auth/2fa/setup',
     '/api/auth/2fa/verify',
     '/api/tenant/register',
+    '/api/admissions/apply',
+    '/admissions/apply',
     '/api/landing',
     '/api/demo',
     '/demo',

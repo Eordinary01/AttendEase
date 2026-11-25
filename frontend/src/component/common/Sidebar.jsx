@@ -1,17 +1,19 @@
-import React, { useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { GraduationCap, Link2, LogOut, X } from 'lucide-react';
+import { GraduationCap, Link2, LogOut, X, Check } from 'lucide-react';
 import NavGroup from './NavGroup';
 import NavItem from './NavItem';
+import api from '../../utils/api';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 const ROLE_LABELS = {
   super_admin: 'Super Admin',
   admin: 'Administrator',
-  teacher: 'Teacher',
+  teacher: 'Faculty',
   student: 'Student',
-  parent: 'Parent',
+  parent: 'Guardian',
 };
 
 export const Sidebar = ({
@@ -55,23 +57,29 @@ export const Sidebar = ({
     const isIconOnly = collapsed && !isMobile;
 
     return (
-      <div className="flex flex-col h-full select-none">
-        {/* Brand / Logo Header */}
-        <div className={`h-14 flex items-center border-b border-line shrink-0 ${isIconOnly ? 'justify-center px-0' : 'justify-between px-4'}`}>
-          <div className={`flex items-center gap-2.5 min-w-0 ${isIconOnly ? 'justify-center' : ''}`}>
+      <div className="flex flex-col h-full select-none bg-surface/95 backdrop-blur-md">
+        {/* Institutional Identity Header */}
+        <div className={`h-16 flex items-center border-b border-line/60 shrink-0 ${isIconOnly ? 'justify-center px-0' : 'justify-between px-4'}`}>
+          <div className={`flex items-center gap-3 min-w-0 ${isIconOnly ? 'justify-center' : ''}`}>
             {tenantLogo ? (
-              <img src={tenantLogo} alt="logo" className="w-8 h-8 rounded object-cover shrink-0 border border-primary/30 ring-2 ring-primary/15 shadow-xs" />
+              <img
+                src={tenantLogo}
+                alt="logo"
+                className="w-9 h-9 rounded-xl object-cover shrink-0 border border-primary/30 ring-2 ring-primary/10 shadow-xs"
+              />
             ) : (
-              <div className="w-8 h-8 rounded bg-primary flex items-center justify-center shrink-0 text-on-primary shadow-xs">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary-light flex items-center justify-center shrink-0 text-on-primary shadow-xs ring-2 ring-primary/15">
                 <GraduationCap className="w-4 h-4" />
               </div>
             )}
             {!isIconOnly && (
               <div className="min-w-0">
-                <p className="font-semibold text-xs text-ink truncate leading-tight">{tenantName}</p>
-                <p className="text-[10px] font-medium text-ink-muted capitalize truncate mt-0.5">
-                  {ROLE_LABELS[role] || role}
-                </p>
+                <p className="font-bold text-xs text-ink truncate leading-tight tracking-tight">{tenantName}</p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                    {ROLE_LABELS[role] || role}
+                  </span>
+                </div>
               </div>
             )}
           </div>
@@ -80,7 +88,7 @@ export const Sidebar = ({
             <button
               type="button"
               onClick={onMobileClose}
-              className="p-1 rounded text-ink-muted hover:bg-surface-subtle hover:text-ink transition-colors"
+              className="p-1.5 rounded-lg text-ink-muted hover:bg-surface-subtle hover:text-ink transition-colors cursor-pointer"
               aria-label="Close navigation"
             >
               <X className="w-4 h-4" />
@@ -88,21 +96,25 @@ export const Sidebar = ({
           )}
         </div>
 
-        {/* Unique Subdomain Login Link */}
+        {/* Unique Subdomain Portal Quick-Link */}
         {tenantSubdomain && tenantSubdomain !== 'demo' && role !== 'super_admin' && (
-          <div className={isIconOnly ? 'px-2 pt-2' : 'px-3 pt-2.5'}>
+          <div className={isIconOnly ? 'px-2 pt-2.5' : 'px-3 pt-3'}>
             <button
               type="button"
               onClick={onCopyLoginLink}
-              title={`Copy unique portal link: ${window.location.origin}/login/${tenantSubdomain}`}
+              title={`Copy unique campus link: ${window.location.origin}/login/${tenantSubdomain}`}
               className={`
-                w-full flex items-center rounded bg-surface-subtle hover:bg-primary-soft/30 border border-line hover:border-primary/40 text-ink hover:text-primary transition-colors text-left font-medium
+                w-full flex items-center rounded-lg bg-surface-subtle/80 hover:bg-primary/10 border border-line hover:border-primary/30 text-ink hover:text-primary transition-all duration-150 text-left font-medium cursor-pointer
                 ${isIconOnly ? 'justify-center h-8 px-0' : 'gap-2 px-2.5 py-1.5'}
               `}
             >
-              <Link2 className={`w-3.5 h-3.5 shrink-0 transition-colors ${linkCopied ? 'text-primary font-bold' : 'text-ink-muted'}`} />
+              {linkCopied ? (
+                <Check className="w-3.5 h-3.5 text-primary shrink-0 stroke-[2.5]" />
+              ) : (
+                <Link2 className="w-3.5 h-3.5 text-ink-muted/80 shrink-0" />
+              )}
               {!isIconOnly && (
-                <span className="text-xs truncate font-mono tnum">
+                <span className="text-[11px] truncate font-mono tnum text-ink-muted hover:text-primary">
                   {linkCopied ? 'Link copied!' : `portal/${tenantSubdomain}`}
                 </span>
               )}
@@ -113,12 +125,16 @@ export const Sidebar = ({
         {/* Scrollable Navigation Groups */}
         <nav
           aria-label="Sidebar Navigation"
-          className="flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-4 space-y-4"
+          className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 space-y-3 scrollbar-thin scrollbar-thumb-line"
         >
           {groups.map((section) => {
-            const filteredItems = (section.items || []).filter(
-              (item) => !item.permission || can(item.permission)
-            );
+            const filteredItems = (section.items || []).filter((item) => {
+              if (!item.permission) return true;
+              if (Array.isArray(item.permission)) {
+                return item.permission.some((p) => can(p));
+              }
+              return can(item.permission);
+            });
             if (filteredItems.length === 0) return null;
 
             return (
@@ -154,14 +170,14 @@ export const Sidebar = ({
         </nav>
 
         {/* Sign Out Footer */}
-        <div className="border-t border-line p-2 shrink-0">
+        <div className="border-t border-line/60 p-2.5 shrink-0 bg-surface/50">
           <button
             type="button"
             onClick={onLogout}
             title={isIconOnly ? 'Sign out' : undefined}
             aria-label="Sign out"
             className={`
-              w-full flex items-center rounded text-xs font-semibold text-status-error-text hover:bg-status-error-bg transition-colors
+              w-full flex items-center rounded-lg text-xs font-semibold text-status-error-text hover:bg-status-error-bg/60 border border-transparent hover:border-status-error-border/60 transition-all duration-150 cursor-pointer
               ${isIconOnly ? 'justify-center h-9 px-0' : 'gap-2.5 px-3 py-2'}
             `}
           >
@@ -175,38 +191,47 @@ export const Sidebar = ({
 
   return (
     <>
-      {/* Mobile Drawer Backdrop */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            className="fixed inset-0 bg-ink/40 z-40 lg:hidden"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
-            onClick={onMobileClose}
-            aria-hidden="true"
-          />
+      {/* Mobile Drawer & Backdrop rendered in top-level body portal */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {mobileOpen && (
+              <div className="fixed inset-0 z-50 lg:hidden overflow-hidden">
+                {/* Backdrop Scrim with dismiss */}
+                <motion.div
+                  key="mobile-sidebar-backdrop"
+                  className="fixed inset-0 bg-ink/40 backdrop-blur-xs cursor-pointer"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
+                  onClick={onMobileClose}
+                  aria-hidden="true"
+                />
+
+                {/* Drawer Sliding Panel */}
+                <motion.aside
+                  key="mobile-sidebar-panel"
+                  className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] bg-surface border-r border-line flex flex-col shadow-pop"
+                  initial={{ x: '-100%' }}
+                  animate={{ x: 0 }}
+                  exit={{ x: '-100%' }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  {renderNavContent(true)}
+                </motion.aside>
+              </div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
 
-      {/* Mobile Drawer (Left Slide-in) */}
+      {/* Desktop Sticky Sidebar (Smooth Width transition between w-64 and w-18) */}
       <aside
         className={`
-          fixed inset-y-0 left-0 z-50 w-72 bg-surface border-r border-line flex flex-col lg:hidden
-          transform transition-transform duration-200 ease-out shadow-level4
-          ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
-        `}
-      >
-        {renderNavContent(true)}
-      </aside>
-
-      {/* Desktop Sticky Sidebar (Width transition between w-64 and w-16) */}
-      <aside
-        className={`
-          hidden lg:flex flex-col shrink-0 z-20 bg-surface border-r border-line h-screen sticky top-0
-          transition-[width] duration-150 ease-out
-          ${collapsed ? 'w-16' : 'w-60'}
+          hidden lg:flex flex-col shrink-0 z-20 bg-surface border-r border-line/60 h-screen sticky top-0
+          transition-[width] duration-200 ease-out shadow-xs
+          ${collapsed ? 'w-20' : 'w-64'}
         `}
       >
         {renderNavContent(false)}
@@ -216,4 +241,3 @@ export const Sidebar = ({
 };
 
 export default Sidebar;
-

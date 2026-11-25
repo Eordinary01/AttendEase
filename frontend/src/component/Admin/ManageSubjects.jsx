@@ -1,4 +1,5 @@
 // src/components/Admin/ManageSubjects.jsx
+import { useConfirm } from '../../contexts/ConfirmContext';
 import React, { useState, useEffect, useMemo } from "react";
 import {
   Users,
@@ -79,6 +80,7 @@ const BULK_SUBJECTS_COLUMNS = [
 const ManageSubjects = () => {
   const { colors } = useTheme();
   const { success: toastSuccess, error: toastError } = useToast();
+  const confirm = useConfirm();
   const [subjects, setSubjects] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
@@ -410,7 +412,7 @@ const ManageSubjects = () => {
   };
 
   const handleDelete = async (subjectId) => {
-    if (!window.confirm("Are you sure you want to delete this subject?")) return;
+    if (!(await confirm({ title: "Delete Subject", description: "Are you sure you want to delete this subject?", confirmLabel: "Delete" }))) return;
 
     try {
       const response = await api.delete(`/subjects/${subjectId}`);

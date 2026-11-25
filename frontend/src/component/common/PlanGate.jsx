@@ -10,6 +10,11 @@ let cachedPlanData = null;
 let cacheTimestamp = 0;
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
+export const clearCachedPlanGate = () => {
+  cachedPlanData = null;
+  cacheTimestamp = 0;
+};
+
 const moduleLabels = {
   attendance: "Attendance Management",
   biometricAttendance: "AI Biometric Face Attendance",
@@ -34,6 +39,12 @@ const moduleLabels = {
   roleManagement: "Custom Roles & RBAC",
   prioritySupport: "Priority Support",
   dedicatedSupport: "Dedicated Support",
+  campusAccess: "Campus Turnstile & Gate Terminal",
+  campusEvents: "Campus Events Management",
+  lms: "Course Hub (LMS)",
+  portalCMS: "Public Portal & CMS Builder",
+  erpMigration: "ERP Migration Wizard",
+  slaMonitoring: "SLA & Reliability Ledger",
 };
 
 const PlanGate = ({ requiredModule, children }) => {
@@ -45,6 +56,17 @@ const PlanGate = ({ requiredModule, children }) => {
 
   useEffect(() => {
     checkAccess();
+    const handleReset = () => {
+      cachedPlanData = null;
+      cacheTimestamp = 0;
+      checkAccess();
+    };
+    window.addEventListener("attendease:auth-changed", handleReset);
+    window.addEventListener("attendease:plan-updated", handleReset);
+    return () => {
+      window.removeEventListener("attendease:auth-changed", handleReset);
+      window.removeEventListener("attendease:plan-updated", handleReset);
+    };
   }, []);
 
   const checkAccess = async () => {
@@ -60,6 +82,7 @@ const PlanGate = ({ requiredModule, children }) => {
       if (res.data.success) {
         const modules = res.data.data?.plan?.modules || {};
         const planCode = res.data.data?.tenant?.subscription?.plan || null;
+        if (planCode) localStorage.setItem("tenantPlan", planCode);
         setPlanModules(modules);
         setPlanCode(planCode);
         cachedPlanData = { modules, planCode };
@@ -87,11 +110,10 @@ const PlanGate = ({ requiredModule, children }) => {
   const isModuleActive = (modules, mod) => {
     if (!modules || !mod) return true;
     if (modules[mod] === true) return true;
+    const snakeKey = mod.replace(/([A-Z])/g, "_$1").toLowerCase();
+    const camelKey = mod.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+    if (modules[snakeKey] === true || modules[camelKey] === true) return true;
     if ((mod === "biometricAttendance" || mod === "faceAttendance") && (modules.biometricAttendance || modules.biometric_attendance || modules.faceAttendance || modules.face_attendance)) return true;
-    if (mod === "examManagement" && modules.exam_management) return true;
-    if (mod === "financeManagement" && modules.finance_management) return true;
-    if (mod === "parentPortal" && modules.parent_portal) return true;
-    if (mod === "academicStructure" && modules.academic_structure) return true;
     return Boolean(modules[mod]);
   };
 

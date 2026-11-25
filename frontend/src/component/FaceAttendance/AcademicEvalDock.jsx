@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   FlaskConical,
   Download,
@@ -24,6 +25,7 @@ export default function AcademicEvalDock({
   onStartCamera,
   onStopCamera,
 }) {
+  const confirm = useConfirm();
   const [isOpen, setIsOpen] = useState(false);
   const [isAutoLogging, setIsAutoLogging] = useState(false);
   const [config, setConfig] = useState(evalLogger.getConfig());
@@ -60,7 +62,7 @@ export default function AcademicEvalDock({
   // Log single trial using STRICTLY measured stage timings
   const handleLogCurrentTrial = () => {
     if (detected.length === 0) {
-      alert("No face detected in video frame to log. Please position face/photo in front of camera.");
+      window.notifyToast?.("No face detected in video frame to log. Please position face/photo in front of camera.", "error");
       return;
     }
 
@@ -102,7 +104,7 @@ export default function AcademicEvalDock({
   // Generate All Real Cross-Student Impostor Pairs from Enrolled Database: N * (N - 1) / 2
   const handleRunEnrolledPairwiseMatrix = () => {
     if (!knownDescriptors || knownDescriptors.length < 2) {
-      alert("At least 2 enrolled student descriptors are required in Section " + activeSection + " to compute cross-impostor pairs.");
+      window.notifyToast?.("At least 2 enrolled student descriptors are required in Section " + activeSection + " to compute cross-impostor pairs.", "error");
       return;
     }
 
@@ -167,7 +169,7 @@ export default function AcademicEvalDock({
     }
 
     refreshCounts();
-    alert(`Logged ${loggedCount} real empirical cross-student pairwise impostor trials from ${n} enrolled student descriptors!`);
+    window.notifyToast?.(`Logged ${loggedCount} real empirical cross-student pairwise impostor trials from ${n} enrolled student descriptors!`, "success");
   };
 
   // Auto-log loop (1 sample per 1.5s when active and face is present)
@@ -184,12 +186,12 @@ export default function AcademicEvalDock({
   const handleDownload = () => {
     const ok = evalLogger.downloadCSV(`biometric_eval_raw_log_Sec${activeSection}_${Date.now()}.csv`);
     if (!ok) {
-      alert("No evaluation events logged yet. Perform some test trials first!");
+      window.notifyToast?.("No evaluation events logged yet. Perform some test trials first!", "error");
     }
   };
 
-  const handleClear = () => {
-    if (window.confirm("Are you sure you want to clear all logged evaluation events?")) {
+  const handleClear = async () => {
+    if (await confirm({ title: "Clear Evaluation Logs", description: "Are you sure you want to clear all logged evaluation events?", confirmLabel: "Clear Logs" })) {
       evalLogger.clearEvents();
       refreshCounts();
     }

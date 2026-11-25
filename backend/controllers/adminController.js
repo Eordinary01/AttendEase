@@ -18,6 +18,7 @@ const path = require("path");
 const nodemailer = require("nodemailer");
 const mongoose = require("mongoose");
 const { logActivity } = require("../utils/activityLogger");
+const IdentityProvisioningService = require("../services/identity/identityProvisioningService");
 const logger = require("../utils/logger");
 const { escapeRegExp, toObjectId } = require("../utils/sanitize");
 const { syncEnrollmentSubjects } = require("../utils/enrollmentSubjectSync");
@@ -93,6 +94,7 @@ async function sendTeacherCredentialsEmail(email, name, tempPassword, tenantName
     to: email,
     subject: `${tenantName || "AttendEase"} - Teacher Account Created`,
     html,
+    skipVerificationCheck: true,
   });
 }
 
@@ -503,6 +505,7 @@ const createTeacher = async (req, res) => {
     const newTeacher = new User({
       name: name.trim(),
       email: emailLower,
+      personalEmail: emailLower,
       password: hashedTempPassword,
       role: "teacher",
       rollNo: rollNo.trim(),
@@ -520,6 +523,17 @@ const createTeacher = async (req, res) => {
     });
 
     await newTeacher.save();
+
+    // Auto-provision faculty institutional identity if enabled
+    try {
+      await IdentityProvisioningService.provisionFacultyAccount({
+        tenantId,
+        user: newTeacher,
+        operatorId: req.user._id,
+      });
+    } catch (e) {
+      logger.warn('Faculty identity provisioning deferred:', { error: e.message });
+    }
 
     await Tenant.findByIdAndUpdate(tenantId, {
       $inc: { "stats.totalTeachers": 1 },
@@ -1104,6 +1118,10 @@ const getDashboardStats = async (req, res) => {
     const rawTenantId = req.tenantId || req.user?.tenantId || req.tenant?._id;
     const tenantId = toObjectId(rawTenantId);
 
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
+
     const [
       totalTeachers,
       totalStudents,
@@ -1113,6 +1131,7 @@ const getDashboardStats = async (req, res) => {
       statusAgg,
       recentEnrollments,
       calendarEvents,
+      attendanceTrendAgg,
     ] = await Promise.all([
       User.countDocuments({ tenantId, role: "teacher", isActive: true }),
       User.countDocuments({ tenantId, role: "student", isActive: true }),
@@ -1135,11 +1154,27 @@ const getDashboardStats = async (req, res) => {
         .sort({ createdAt: -1 })
         .limit(25)
         .lean(),
-      CalendarEvent.find({ tenantId, isActive: true })
+      CalendarEvent.find({ tenantId })
         .sort({ date: 1, startDate: 1 })
-        .limit(20)
+        .limit(50)
         .lean(),
+      Attendance.aggregate([
+        { $match: { tenantId, date: { $gte: sevenDaysAgo } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m-%d", date: "$date" } },
+            total: { $sum: 1 },
+            present: { $sum: { $cond: [{ $eq: ["$status", "present"] }, 1, 0] } },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]).catch(() => []),
     ]);
+
+    const weeklyTrend = (attendanceTrendAgg || []).map((d) =>
+      d.total > 0 ? parseFloat(((d.present / d.total) * 100).toFixed(1)) : 0
+    );
+    const latestRate = weeklyTrend.length > 0 ? `${weeklyTrend[weeklyTrend.length - 1]}%` : null;
 
     const bySection = {};
     (sectionsAgg || []).forEach((item) => {
@@ -1224,6 +1259,8 @@ const getDashboardStats = async (req, res) => {
       data: {
         totalTeachers,
         totalStudents,
+        weeklyTrend,
+        ...(latestRate ? { attendanceRate: latestRate } : {}),
         totalSubjects,
         totalEnrollments: Math.max(totalEnrollments, totalStudents),
         activeSubjects: totalSubjects,
@@ -1252,21 +1289,52 @@ const getAllTeachers = async (req, res) => {
   try {
     const rawTenantId = req.tenantId || req.user?.tenantId || req.tenant?._id;
     const tenantId = toObjectId(rawTenantId);
-    const teachers = await User.find({
+
+    const { page, limit, search, section } = req.query;
+    const isPaginated = page !== undefined;
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, Math.min(200, parseInt(limit, 10) || 10));
+
+    const query = {
       role: "teacher",
       tenantId: tenantId,
-    })
+    };
+
+    if (search && search.trim()) {
+      const s = search.trim();
+      query.$or = [
+        { name: { $regex: s, $options: "i" } },
+        { email: { $regex: s, $options: "i" } },
+        { rollNo: { $regex: s, $options: "i" } },
+      ];
+    }
+
+    if (section && section.trim()) {
+      query["assignedSubjects.section"] = section.trim().toUpperCase();
+    }
+
+    const total = await User.countDocuments(query);
+
+    let teacherQuery = User.find(query)
       .select("-password")
       .populate("assignedSubjects.subjectId")
-      .populate("customRoles.roleId", "name");
+      .populate("customRoles.roleId", "name")
+      .sort({ createdAt: -1 });
+
+    if (isPaginated) {
+      teacherQuery = teacherQuery.skip((pageNum - 1) * limitNum).limit(limitNum);
+    }
+
+    const teachers = await teacherQuery;
 
     const transformedTeachers = teachers.map((teacher) => {
       const teacherObj = teacher.toObject();
-      const assignmentsBySection = teacherObj.assignedSubjects.reduce(
+      const assignmentsBySection = (teacherObj.assignedSubjects || []).reduce(
         (acc, assignment) => {
-          const section = assignment.section;
-          if (!acc[section]) acc[section] = [];
-          acc[section].push({
+          const sec = assignment.section;
+          if (!sec) return acc;
+          if (!acc[sec]) acc[sec] = [];
+          acc[sec].push({
             subjectId: assignment.subjectId,
             subjectName: assignment.subjectName,
             assignedDate: assignment.assignedDate,
@@ -1287,6 +1355,12 @@ const getAllTeachers = async (req, res) => {
       success: true,
       message: "Teachers retrieved successfully",
       data: transformedTeachers,
+      pagination: {
+        page: isPaginated ? pageNum : 1,
+        limit: isPaginated ? limitNum : total,
+        total,
+        pages: isPaginated ? (Math.ceil(total / limitNum) || 1) : 1,
+      },
     });
   } catch (error) {
     logger.error("Error fetching teachers", { error: error.message });
@@ -1406,13 +1480,26 @@ const getAllSubjects = async (req, res) => {
 const getAllEnrollments = async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 50));
+    const limit = Math.min(1000, Math.max(1, parseInt(req.query.limit, 10) || 50));
     const skip = (page - 1) * limit;
 
     let filter = { tenantId: req.user.tenantId };
-    if (req.query.section) filter.section = req.query.section;
+    if (req.query.section && req.query.section !== "all") filter.section = req.query.section;
     if (req.query.isRegistered !== undefined)
       filter.isRegistered = req.query.isRegistered === "true";
+
+    const searchVal = req.query.search || req.query.q;
+    if (searchVal && searchVal.trim()) {
+      const safeSearch = escapeRegExp(searchVal.trim());
+      const searchRegex = new RegExp(safeSearch, "i");
+      filter.$or = [
+        { enrollmentNumber: searchRegex },
+        { rollNo: searchRegex },
+        { firstName: searchRegex },
+        { lastName: searchRegex },
+        { email: searchRegex },
+      ];
+    }
 
     let total = await Enrollment.countDocuments(filter);
     let enrollments = [];
@@ -1467,7 +1554,18 @@ const getAllEnrollments = async (req, res) => {
     } else {
       // Fallback: query student users directly
       const userFilter = { tenantId: req.user.tenantId, role: "student" };
-      if (req.query.section) userFilter.section = req.query.section;
+      if (req.query.section && req.query.section !== "all") userFilter.section = req.query.section;
+      if (searchVal && searchVal.trim()) {
+        const safeSearch = escapeRegExp(searchVal.trim());
+        const searchRegex = new RegExp(safeSearch, "i");
+        userFilter.$or = [
+          { name: searchRegex },
+          { firstName: searchRegex },
+          { lastName: searchRegex },
+          { rollNo: searchRegex },
+          { email: searchRegex },
+        ];
+      }
       total = await User.countDocuments(userFilter);
       const studentUsers = await User.find(userFilter)
         .select("name firstName lastName email rollNo section courseName semester faceRegistered isFaceRegistered faceDescriptor faceImageUrl isRegistered isActive createdAt")
@@ -2295,6 +2393,18 @@ const updateTenantSubscription = async (req, res) => {
     await cache.del(`tenant:${tenant._id}`);
     if (tenant.subdomain) {
       await cache.del(`tenant:subdomain:${tenant.subdomain}`);
+    }
+    if (tenant.subscription?.plan) {
+      await cache.del(`plan:${tenant.subscription.plan}`);
+    }
+
+    try {
+      const User = require('../models/User');
+      const RefreshToken = require('../models/RefreshToken');
+      await User.updateMany({ tenantId: tenant._id }, { $inc: { tokenVersion: 1 } });
+      await RefreshToken.deleteMany({ tenantId: tenant._id });
+    } catch (revokeErr) {
+      logger.warn('Failed to bump user tokenVersion on tenant subscription update', { error: revokeErr.message });
     }
 
     logActivity({

@@ -1,8 +1,16 @@
-const mongoose = require("mongoose");
+﻿const mongoose = require("mongoose");
 const Attendance = require("../models/Attendance");
 const User = require("../models/User");
+const Fee = require("../models/Fee");
 const logger = require("../utils/logger");
 const { getTodayISODateString } = require("../utils/dateFormatter");
+const {
+  generateAttendanceExcel,
+  generateAttendancePdf,
+  generateFeeExcel,
+  generateFeePdf,
+  generateStudentDirectoryExcel,
+} = require("../services/reportBuilder");
 
 const getTeacherSectionFilter = (user) => {
   if (user.role !== "teacher") return null;
@@ -12,7 +20,7 @@ const getTeacherSectionFilter = (user) => {
 
 const buildReport = async (req) => {
   const { section, fromDate, toDate, subjectId, courseId, branch, semester } = req.query;
-  const tenantId = req.user.tenantId;
+  const tenantId = req.user.tenantId || req.tenantId;
   const sectionFilter = getTeacherSectionFilter(req.user);
 
   let targetCourseId = courseId;
@@ -82,13 +90,10 @@ const buildReport = async (req) => {
     let isMathematicallyImpossible = false;
 
     if (r.totalClasses > 0 && percentage < 75) {
-      // Consecutive classes needed to reach >= 75% attendance:
       const rawRequired = Math.ceil((0.75 * r.totalClasses - r.presentCount) / 0.25);
       classesRequired = Math.max(0, rawRequired);
 
-      // Minimum classes to achieve 75% by semester end:
       const minClassesToPassSemester = Math.ceil(0.75 * projectedClasses - r.presentCount);
-
       if (minClassesToPassSemester > remainingClasses || (r.presentCount + remainingClasses) < (0.75 * projectedClasses)) {
         isMathematicallyImpossible = true;
       }
@@ -160,6 +165,32 @@ const buildReport = async (req) => {
 const getAttendanceReport = async (req, res) => {
   try {
     const report = await buildReport(req);
+    const format = (req.query.format || "json").toLowerCase();
+
+    if (format === "xlsx") {
+      const buffer = await generateAttendanceExcel({
+        rows: report.rows,
+        summary: report.summary,
+        filters: report.filters,
+        tenantName: req.tenant?.name || "AttendEase",
+      });
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="attendance-report-${getTodayISODateString()}.xlsx"`);
+      return res.status(200).send(buffer);
+    }
+
+    if (format === "pdf") {
+      const buffer = await generateAttendancePdf({
+        rows: report.rows,
+        summary: report.summary,
+        filters: report.filters,
+        tenantName: req.tenant?.name || "AttendEase",
+      });
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="attendance-report-${getTodayISODateString()}.pdf"`);
+      return res.status(200).send(buffer);
+    }
+
     return res.status(200).json({ success: true, data: report });
   } catch (error) {
     logger.error("Error generating attendance report", { error: error.message });
@@ -170,6 +201,32 @@ const getAttendanceReport = async (req, res) => {
 const exportAttendanceReport = async (req, res) => {
   try {
     const report = await buildReport(req);
+    const format = (req.query.format || "csv").toLowerCase();
+
+    if (format === "xlsx") {
+      const buffer = await generateAttendanceExcel({
+        rows: report.rows,
+        summary: report.summary,
+        filters: report.filters,
+        tenantName: req.tenant?.name || "AttendEase",
+      });
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="attendance-report-${getTodayISODateString()}.xlsx"`);
+      return res.status(200).send(buffer);
+    }
+
+    if (format === "pdf") {
+      const buffer = await generateAttendancePdf({
+        rows: report.rows,
+        summary: report.summary,
+        filters: report.filters,
+        tenantName: req.tenant?.name || "AttendEase",
+      });
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="attendance-report-${getTodayISODateString()}.pdf"`);
+      return res.status(200).send(buffer);
+    }
+
     const header = "Name,Email,Roll No,Section,Total Classes,Present,Absent,Leave,Percentage,Status";
     const lines = report.rows.map(r => [
       `"${r.name}"`,
@@ -193,4 +250,141 @@ const exportAttendanceReport = async (req, res) => {
   }
 };
 
-module.exports = { getAttendanceReport, exportAttendanceReport };
+/**
+ * ============================================================================
+ * FEE REPORTS
+ * ============================================================================
+ */
+const getFeeReport = async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId || req.tenantId;
+    const { status, feeType, section, courseId, format = "json" } = req.query;
+
+    const query = { tenantId, isActive: true };
+    if (status) query.status = status;
+    if (feeType) query.feeType = feeType;
+    if (section) query.section = section.toUpperCase();
+    if (courseId) query.courseId = new mongoose.Types.ObjectId(courseId);
+
+    const fees = await Fee.find(query)
+      .populate("studentId", "name email rollNo section")
+      .sort({ dueDate: 1 })
+      .lean();
+
+    let totalBilled = 0;
+    let totalCollected = 0;
+    let totalPending = 0;
+    let paidCount = 0;
+    let pendingCount = 0;
+    let overdueCount = 0;
+
+    fees.forEach((f) => {
+      const amount = Number(f.amount || 0);
+      const paid = Number(f.paidAmount || 0);
+      const due = Math.max(0, amount - paid);
+
+      totalBilled += amount;
+      totalCollected += paid;
+      totalPending += due;
+
+      if (f.status === "paid") paidCount++;
+      else if (f.status === "overdue") overdueCount++;
+      else pendingCount++;
+    });
+
+    const summary = {
+      totalRecords: fees.length,
+      totalBilled,
+      totalCollected,
+      totalPending,
+      paidCount,
+      pendingCount,
+      overdueCount,
+      collectionRate: totalBilled > 0 ? Number(((totalCollected / totalBilled) * 100).toFixed(2)) : 0,
+    };
+
+    if (format.toLowerCase() === "xlsx") {
+      const buffer = await generateFeeExcel({
+        fees,
+        summary,
+        tenantName: req.tenant?.name || "AttendEase",
+      });
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="fee-report-${getTodayISODateString()}.xlsx"`);
+      return res.status(200).send(buffer);
+    }
+
+    if (format.toLowerCase() === "pdf") {
+      const buffer = await generateFeePdf({
+        fees,
+        summary,
+        tenantName: req.tenant?.name || "AttendEase",
+      });
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="fee-report-${getTodayISODateString()}.pdf"`);
+      return res.status(200).send(buffer);
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        fees,
+        summary,
+      },
+    });
+  } catch (error) {
+    logger.error("Error generating fee report", { error: error.message });
+    return res.status(500).json({ success: false, message: "Failed to generate fee report" });
+  }
+};
+
+/**
+ * ============================================================================
+ * STUDENT DIRECTORY REPORTS
+ * ============================================================================
+ */
+const getStudentReport = async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId || req.tenantId;
+    const { section, courseId, semester, academicStatus, format = "json" } = req.query;
+
+    const query = { tenantId, role: "student", isActive: true };
+    if (section) query.section = section.toUpperCase();
+    if (courseId) query.courseId = new mongoose.Types.ObjectId(courseId);
+    if (semester) query.semester = Number(semester);
+    if (academicStatus) query.academicStatus = academicStatus;
+
+    const students = await User.find(query)
+      .select("name email rollNo section courseName branch semester academicStatus")
+      .sort({ section: 1, rollNo: 1 })
+      .lean();
+
+    if (format.toLowerCase() === "xlsx") {
+      const buffer = await generateStudentDirectoryExcel({
+        students,
+        tenantName: req.tenant?.name || "AttendEase",
+      });
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="student-directory-${getTodayISODateString()}.xlsx"`);
+      return res.status(200).send(buffer);
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        total: students.length,
+        students,
+      },
+    });
+  } catch (error) {
+    logger.error("Error generating student report", { error: error.message });
+    return res.status(500).json({ success: false, message: "Failed to generate student report" });
+  }
+};
+
+module.exports = {
+  getAttendanceReport,
+  exportAttendanceReport,
+  getFeeReport,
+  getStudentReport,
+};

@@ -1,0 +1,41 @@
+﻿{% extends "layout.njk" %}
+
+{% block content %}
+  <h2 style="color: #dc2626; font-size: 20px; margin-top: 0;">Daily Attendance Summary</h2>
+  <p style="font-size: 15px; color: #475569; line-height: 1.6;">
+    Dear Parent / Guardian,
+  </p>
+  <p style="font-size: 15px; color: #475569; line-height: 1.6;">
+    This is your consolidated daily attendance digest for <strong>{{ date }}</strong> from <strong>{{ tenantName | default("AttendEase") }}</strong>.
+  </p>
+
+  <div class="card-box">
+    <h4 style="margin: 0 0 12px 0; color: #1e293b; font-size: 15px;">Reported Absences Today</h4>
+    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+      <thead>
+        <tr style="background: #f1f5f9; text-align: left;">
+          <th style="padding: 8px 12px; border: 1px solid #e2e8f0;">Student</th>
+          <th style="padding: 8px 12px; border: 1px solid #e2e8f0;">Roll No</th>
+          <th style="padding: 8px 12px; border: 1px solid #e2e8f0;">Class / Section</th>
+          <th style="padding: 8px 12px; border: 1px solid #e2e8f0;">Subject / Period</th>
+          <th style="padding: 8px 12px; border: 1px solid #e2e8f0;">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in absences %}
+        <tr>
+          <td style="padding: 8px 12px; border: 1px solid #e2e8f0; font-weight: 600;">{{ item.studentName }}</td>
+          <td style="padding: 8px 12px; border: 1px solid #e2e8f0;">{{ item.rollNo | default("N/A") }}</td>
+          <td style="padding: 8px 12px; border: 1px solid #e2e8f0;">{{ item.section | default("N/A") }}</td>
+          <td style="padding: 8px 12px; border: 1px solid #e2e8f0;">{{ item.subjectName | default("Scheduled Lecture") }}</td>
+          <td style="padding: 8px 12px; border: 1px solid #e2e8f0; color: #dc2626; font-weight: 700;">Absent</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="notice-box">
+    <strong>Attendance Policy:</strong> Maintaining regular attendance is mandatory for academic progress. If any absence listed above was approved or due to medical reasons, please contact the institution's academic department.
+  </div>
+{% endblock %}

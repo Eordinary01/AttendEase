@@ -1,8 +1,10 @@
-const User = require("../models/User");
+﻿const User = require("../models/User");
 const Enrollment = require("../models/Enrollment");
 const Timetable = require("../models/Timetable");
 const Subject = require("../models/Subject");
 const Attendance = require("../models/Attendance");
+const Tenant = require("../models/Tenant");
+const AuditLog = require("../models/AuditLog");
 const mongoose = require("mongoose");
 const logger = require("../utils/logger");
 const { logActivity } = require("../utils/activityLogger");
@@ -828,11 +830,218 @@ const getSectionFaceDescriptors = async (req, res) => {
   }
 };
 
+// ============================================================
+// POST /api/faces/re-enroll — Teacher/Admin initiated face re-enrollment
+// ============================================================
+const reEnrollFace = async (req, res) => {
+  let { studentId, faceDescriptor, reason } = req.body;
+  const tenantId = req.user?.tenantId;
+  const requesterId = req.user?._id || req.user?.id;
+  const requesterRole = req.user?.role;
+
+  if (requesterRole !== "teacher" && requesterRole !== "admin" && requesterRole !== "super_admin") {
+    return res.status(403).json({
+      success: false,
+      message: "Only teachers and admins can re-enroll face descriptors",
+    });
+  }
+
+  if (!studentId) {
+    return res.status(400).json({ success: false, message: "studentId is required" });
+  }
+
+  if (typeof faceDescriptor === "string") {
+    try {
+      faceDescriptor = JSON.parse(faceDescriptor);
+    } catch (e) {
+      if (faceDescriptor.includes(",")) {
+        faceDescriptor = faceDescriptor
+          .split(",")
+          .map((n) => parseFloat(n.trim()))
+          .filter((n) => !isNaN(n));
+      }
+    }
+  }
+
+  if (!faceDescriptor || !Array.isArray(faceDescriptor) || faceDescriptor.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "faceDescriptor is required and must be a non-empty array of numbers",
+    });
+  }
+
+  // Validate and cast numbers
+  for (let i = 0; i < faceDescriptor.length; i++) {
+    const num = Number(faceDescriptor[i]);
+    if (!isFinite(num)) {
+      return res.status(400).json({
+        success: false,
+        message: `faceDescriptor[${i}] is not a valid number`,
+      });
+    }
+    faceDescriptor[i] = num;
+  }
+
+  try {
+    const student = await User.findOne({
+      _id: studentId,
+      tenantId: tenantId,
+      role: "student",
+      isActive: true,
+      isDeleted: false,
+    });
+
+    if (!student) {
+      return res.status(404).json({ success: false, message: "Student not found in this institution" });
+    }
+
+    const previousDescriptor = student.faceDescriptor && student.faceDescriptor.length > 0 ? student.faceDescriptor : null;
+
+    if (!student.faceReEnrollmentHistory) {
+      student.faceReEnrollmentHistory = [];
+    }
+
+    if (previousDescriptor) {
+      student.faceReEnrollmentHistory.push({
+        previousDescriptor,
+        reEnrolledAt: new Date(),
+        reEnrolledBy: requesterId,
+        reason: reason || "Manual teacher/admin face re-enrollment",
+      });
+    }
+
+    student.faceDescriptor = faceDescriptor;
+    student.faceRegistered = true;
+    student.isFaceRegistered = true;
+    student.faceUpdatedAt = new Date();
+    await student.save();
+
+    // Audit Log recording
+    await AuditLog.create({
+      actorUserId: requesterId,
+      actorRole: requesterRole,
+      tenantId,
+      action: "FACE_RE_ENROLLMENT",
+      resourceType: "User",
+      resourceId: String(student._id),
+      before: { hadPreviousDescriptor: Boolean(previousDescriptor) },
+      after: { faceUpdatedAt: student.faceUpdatedAt, historyCount: student.faceReEnrollmentHistory.length },
+      ip: req.ip,
+      userAgent: req.get("User-Agent"),
+      requestId: req.id || req.headers["x-request-id"],
+    }).catch((err) => logger.warn("Failed to create AuditLog for face re-enrollment", { err: err?.message }));
+
+    return res.status(200).json({
+      success: true,
+      message: "Student face descriptor re-enrolled successfully",
+      student: {
+        _id: student._id,
+        name: student.name,
+        rollNo: student.rollNo,
+        faceUpdatedAt: student.faceUpdatedAt,
+        reEnrollmentCount: student.faceReEnrollmentHistory.length,
+      },
+    });
+  } catch (error) {
+    logger.error("reEnrollFace: error", { studentId, err: error?.message });
+    return res.status(500).json({ success: false, message: "Server error while re-enrolling face" });
+  }
+};
+
+// ============================================================
+// GET /api/faces/settings — retrieve biometric configuration & match threshold
+// ============================================================
+const getFaceSettings = async (req, res) => {
+  try {
+    const tenantId = req.user?.tenantId || req.tenantId;
+    const tenant = await Tenant.findById(tenantId).select("settings.biometricSettings").lean();
+    const biometricSettings = tenant?.settings?.biometricSettings || {
+      faceMatchThreshold: 0.42,
+      requireLiveness: true,
+      allowTeacherReEnrollment: true,
+    };
+    return res.json({
+      success: true,
+      data: biometricSettings,
+    });
+  } catch (err) {
+    logger.error("getFaceSettings error", { err: err?.message });
+    return res.status(500).json({ success: false, message: "Failed to fetch face settings" });
+  }
+};
+
+// ============================================================
+// PUT /api/faces/settings — update biometric configuration & match threshold
+// ============================================================
+const updateFaceSettings = async (req, res) => {
+  try {
+    const tenantId = req.user?.tenantId || req.tenantId;
+    const { faceMatchThreshold, requireLiveness, allowTeacherReEnrollment } = req.body;
+
+    if (req.user?.role !== "admin" && req.user?.role !== "super_admin") {
+      return res.status(403).json({ success: false, message: "Admin access required" });
+    }
+
+    const updates = {};
+    if (faceMatchThreshold !== undefined) {
+      const thresholdNum = Number(faceMatchThreshold);
+      if (isNaN(thresholdNum) || thresholdNum < 0.25 || thresholdNum > 0.75) {
+        return res.status(400).json({
+          success: false,
+          message: "faceMatchThreshold must be a number between 0.25 and 0.75",
+        });
+      }
+      updates["settings.biometricSettings.faceMatchThreshold"] = thresholdNum;
+    }
+
+    if (requireLiveness !== undefined) {
+      updates["settings.biometricSettings.requireLiveness"] = Boolean(requireLiveness);
+    }
+
+    if (allowTeacherReEnrollment !== undefined) {
+      updates["settings.biometricSettings.allowTeacherReEnrollment"] = Boolean(allowTeacherReEnrollment);
+    }
+
+    const tenant = await Tenant.findByIdAndUpdate(
+      tenantId,
+      { $set: updates },
+      { new: true }
+    ).select("settings.biometricSettings").lean();
+
+    // Audit Log recording
+    await AuditLog.create({
+      actorUserId: req.user._id || req.user.id,
+      actorRole: req.user.role,
+      tenantId,
+      action: "UPDATE_FACE_SETTINGS",
+      resourceType: "Tenant",
+      resourceId: String(tenantId),
+      after: updates,
+      ip: req.ip,
+      userAgent: req.get("User-Agent"),
+      requestId: req.id || req.headers["x-request-id"],
+    }).catch((err) => logger.warn("Failed to create AuditLog for face settings update", { err: err?.message }));
+
+    return res.json({
+      success: true,
+      message: "Biometric settings updated successfully",
+      data: tenant?.settings?.biometricSettings,
+    });
+  } catch (err) {
+    logger.error("updateFaceSettings error", { err: err?.message });
+    return res.status(500).json({ success: false, message: "Failed to update face settings" });
+  }
+};
+
 // Export all controller functions
 module.exports = {
   registerFace,
+  reEnrollFace,
   getFaceDescriptor,
   getSectionFaceDescriptors,
   markFaceDetection,
+  getFaceSettings,
+  updateFaceSettings,
 };
+
 

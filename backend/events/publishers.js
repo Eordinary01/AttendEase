@@ -59,6 +59,8 @@ function publishAlertCreated(tenantId, alert, excludeUserId = null) {
         createdBy: creatorId,
         tenantId: alert.isPlatformAlert ? null : (tenantId ? String(tenantId) : null),
         metadata: alert.metadata || {},
+        actionUrl: alert.actionUrl || alert.metadata?.actionUrl || null,
+        actionLabel: alert.actionLabel || alert.metadata?.actionLabel || null,
         createdAt: alert.createdAt || new Date().toISOString(),
         expiryDate: alert.expiryDate || null,
         isPlatformAlert: Boolean(alert.isPlatformAlert),
@@ -361,6 +363,46 @@ function publishPromotionCompleted(tenantId, result) {
   }
 }
 
+/**
+ * Emitted when consecutive absences trigger an escalation (e.g. 3-day absence).
+ * Targeted to parents and administrators with real-time SSE push.
+ *
+ * @param {string} tenantId
+ * @param {object} alertData - { studentId, studentName, rollNo, streakLength, parentId, date }
+ */
+function publishAbsenceEscalation(tenantId, alertData) {
+  try {
+    const studentId = resolveEntityId(alertData.studentId) || 'unknown';
+    const parentId = resolveEntityId(alertData.parentId);
+    const targetUsers = [];
+    if (parentId) targetUsers.push(parentId);
+    if (studentId) targetUsers.push(studentId);
+
+    return eventBus.publish('alert.absence_escalation', {
+      tenantId: tenantId ? String(tenantId) : null,
+      targetFilter: {
+        targetRoles: ['parent', 'admin'],
+        targetUsers,
+      },
+      payload: {
+        type: 'absence_escalation',
+        priority: 'high',
+        studentId,
+        studentName: alertData.studentName || 'Student',
+        rollNo: alertData.rollNo || '',
+        streakLength: alertData.streakLength || 3,
+        message: `Attendance Alert: ${alertData.studentName || 'Student'} has reached ${alertData.streakLength || 3} consecutive days of absence.`,
+        date: alertData.date || new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+      },
+      dedupeId: `alert.absence_escalation:${studentId}:${new Date().toDateString()}`,
+    });
+  } catch (err) {
+    logger.warn('publishAbsenceEscalation failed (suppressed)', { error: err.message });
+    return '';
+  }
+}
+
 module.exports = {
   publishAlertCreated,
   publishAlertUpdated,
@@ -374,4 +416,5 @@ module.exports = {
   publishAnnouncementIssued,
   publishAtRiskAlert,
   publishPromotionCompleted,
+  publishAbsenceEscalation,
 };

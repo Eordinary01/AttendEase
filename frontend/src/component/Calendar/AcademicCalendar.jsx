@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   Calendar as CalendarIcon,
   CalendarDays,
@@ -19,6 +20,11 @@ import {
   Tag,
   Info,
   Layers,
+  Download,
+  Share2,
+  Copy,
+  Check,
+  ExternalLink,
 } from "lucide-react";
 import api from "../../utils/api";
 import { getDateBadgeParts, formatDateReadable, formatDateDMY, getLocalTodayStr, toLocalDateStr } from "../../utils/dateUtils";
@@ -89,6 +95,7 @@ export default function AcademicCalendar({ role }) {
 
   const isAdmin = userRole === "admin" || userRole === "super_admin";
 
+  const confirm = useConfirm();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -104,6 +111,47 @@ export default function AcademicCalendar({ role }) {
   const [editingEvent, setEditingEvent] = useState(null);
   const [viewingEvent, setViewingEvent] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Calendar Export & Webcal Feed states
+  const [showSyncModal, setShowSyncModal] = useState(false);
+  const [downloadingIcal, setDownloadingIcal] = useState(false);
+  const [copiedFeed, setCopiedFeed] = useState(false);
+
+  const handleDownloadIcal = async () => {
+    try {
+      setDownloadingIcal(true);
+      const res = await api.get("/calendar/ical", { responseType: "blob" });
+      const blob = new Blob([res.data], { type: "text/calendar;charset=utf-8" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "campus-academic-calendar.ics");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Failed downloading iCal calendar", err);
+    } finally {
+      setDownloadingIcal(false);
+    }
+  };
+
+  const currentToken = localStorage.getItem("token") || "";
+  const currentOrigin = window.location.origin;
+  const feedUrl = `${currentOrigin}/api/calendar/ical${currentToken ? `?token=${encodeURIComponent(currentToken)}` : ""}`;
+  const webcalUrl = feedUrl.replace(/^https?:\/\//i, "webcal://");
+  const googleCalendarUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl)}`;
+
+  const handleCopyFeed = async () => {
+    try {
+      await navigator.clipboard.writeText(feedUrl);
+      setCopiedFeed(true);
+      setTimeout(() => setCopiedFeed(false), 2000);
+    } catch {
+      // fallback
+    }
+  };
 
   // Form State for Admin Create/Edit
   const [form, setForm] = useState({
@@ -309,13 +357,13 @@ export default function AcademicCalendar({ role }) {
 
   const handleDelete = async (id, e) => {
     if (e) e.stopPropagation();
-    if (!window.confirm("Are you sure you want to remove this academic calendar event?")) return;
+    if (!(await confirm({ title: "Remove Calendar Event", description: "Are you sure you want to remove this academic calendar event?", confirmLabel: "Remove" }))) return;
     try {
       await api.delete(`/calendar/${id}`);
       fetchEvents();
       if (viewingEvent?._id === id) setViewingEvent(null);
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to delete event");
+      window.notifyToast?.(err.response?.data?.message || "Failed to delete event", "error");
     }
   };
 
@@ -333,7 +381,7 @@ export default function AcademicCalendar({ role }) {
       setIsModalOpen(false);
       fetchEvents();
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to save calendar event");
+      window.notifyToast?.(err.response?.data?.message || "Failed to save calendar event", "error");
     } finally {
       setSubmitting(false);
     }
@@ -379,6 +427,16 @@ export default function AcademicCalendar({ role }) {
 
             <Button variant="subtle" size="sm" onClick={fetchEvents} leftIcon={RefreshCw}>
               <span className="hidden sm:inline">Refresh</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowSyncModal(true)}
+              leftIcon={Download}
+            >
+              <span className="hidden sm:inline">Sync & Export</span>
+              <span className="sm:hidden">Export</span>
             </Button>
 
             {isAdmin && (
@@ -1018,6 +1076,108 @@ export default function AcademicCalendar({ role }) {
           </form>
         </Modal>
       )}
+
+      {/* Calendar Export & Live Sync Modal */}
+      <Modal
+        isOpen={showSyncModal}
+        onClose={() => setShowSyncModal(false)}
+        title="Sync & Export Academic Calendar"
+        size="md"
+      >
+        <div className="space-y-5 py-1">
+          <p className="text-xs text-ink-muted leading-relaxed">
+            Export official campus holidays, exam timetables, and academic milestones directly into your external calendar applications.
+          </p>
+
+          {/* Option 1: Direct RFC 5545 iCal File Download */}
+          <div className="p-4 rounded-xl bg-surface border border-line flex items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h4 className="text-xs font-bold text-ink flex items-center gap-1.5">
+                <Download className="w-4 h-4 text-primary" /> Download iCal (.ics) File
+              </h4>
+              <p className="text-[11px] text-ink-muted">
+                Standard offline calendar format compatible with Apple Calendar, Outlook, and Google Calendar.
+              </p>
+            </div>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleDownloadIcal}
+              loading={downloadingIcal}
+              leftIcon={Download}
+              className="shrink-0 text-xs"
+            >
+              Download
+            </Button>
+          </div>
+
+          {/* Option 2: Live One-Click Subscriptions */}
+          <div className="space-y-2.5">
+            <h4 className="text-xs font-bold text-ink uppercase tracking-wider">
+              1-Click Live Feed Subscriptions
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <a
+                href={googleCalendarUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-3 rounded-xl border border-line bg-surface hover:bg-surface-subtle transition flex items-center justify-between text-xs font-semibold text-ink hover:text-primary group"
+              >
+                <span className="flex items-center gap-2">
+                  <CalendarDays className="w-4 h-4 text-emerald-600" />
+                  Google Calendar
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 text-ink-muted group-hover:text-primary transition" />
+              </a>
+
+              <a
+                href={webcalUrl}
+                className="p-3 rounded-xl border border-line bg-surface hover:bg-surface-subtle transition flex items-center justify-between text-xs font-semibold text-ink hover:text-primary group"
+              >
+                <span className="flex items-center gap-2">
+                  <CalendarIcon className="w-4 h-4 text-sky-600" />
+                  Apple / Outlook
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 text-ink-muted group-hover:text-primary transition" />
+              </a>
+            </div>
+          </div>
+
+          {/* Option 3: Copy Subscription URL */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-ink flex items-center justify-between">
+              <span>Direct Webcal Subscription URL</span>
+              {copiedFeed && <span className="text-[11px] text-emerald-600 font-bold">Copied to clipboard!</span>}
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={feedUrl}
+                className="w-full text-xs font-mono bg-background border border-line rounded-lg px-3 py-2 text-ink select-all outline-none"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleCopyFeed}
+                leftIcon={copiedFeed ? Check : Copy}
+                className="shrink-0"
+              >
+                {copiedFeed ? "Copied" : "Copy"}
+              </Button>
+            </div>
+            <p className="text-[10px] text-ink-faint">
+              Paste this URL into any calendar app&apos;s &ldquo;Subscribe to Calendar&rdquo; or &ldquo;Add from URL&rdquo; setting for auto-updating synchronization.
+            </p>
+          </div>
+
+          <div className="pt-2 border-t border-line/60 flex justify-end">
+            <Button variant="outline" size="sm" onClick={() => setShowSyncModal(false)}>
+              Close
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

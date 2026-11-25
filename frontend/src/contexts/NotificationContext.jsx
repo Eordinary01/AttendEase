@@ -131,15 +131,19 @@ export const NotificationProvider = ({ children, isAuthenticated, role, userId }
       //    For alert.updated, the actor is updatedBy.
       const extractActorId = (val) => {
         if (!val) return null;
-        if (typeof val === 'object' && val._id) return String(val._id);
-        if (typeof val === 'object' && val.id) return String(val.id);
+        if (typeof val === 'object') {
+          if (val._id) return String(val._id);
+          if (typeof val.toHexString === 'function') return val.toHexString();
+          if (val.id && typeof val.id === 'string') return val.id;
+          if (typeof val.toString === 'function' && val.constructor?.name === 'ObjectId') return val.toString();
+        }
         return String(val);
       };
 
       const rawSender =
         (payload.eventName === 'alert.updated' && payload.updatedBy)
           ? payload.updatedBy
-          : (payload.createdBy || payload.metadata?.createdBy);
+          : (payload.createdBy || payload.metadata?.createdBy || payload.metadata?.createdById);
       const senderId = extractActorId(rawSender);
 
       if (currentUserId && senderId && String(senderId) === String(currentUserId)) {
@@ -270,6 +274,52 @@ export const NotificationProvider = ({ children, isAuthenticated, role, userId }
       fetchAlerts();
     });
 
+    const unsubMaintenance = eventSourceManager.on('alert.maintenance', (payload) => {
+      // 1. Dispatch custom event for useMaintenance and banner components
+      window.dispatchEvent(
+        new CustomEvent('attendease:maintenance-triggered', {
+          detail: { ...payload, maintenance: true },
+        })
+      );
+
+      // 2. Inject directly into local alerts state for instant drawer visibility
+      setAlerts((prev) => {
+        const id = payload?.alertId || `maint_${Date.now()}`;
+        if (prev.some((a) => (a._id || a.id) === id)) return prev;
+        return [
+          {
+            _id: id,
+            id: id,
+            title: payload?.title || 'Scheduled Platform Maintenance',
+            message: payload?.message || 'Platform maintenance notice',
+            type: 'system',
+            priority: 'urgent',
+            isRead: false,
+            createdAt: new Date().toISOString(),
+            metadata: payload,
+          },
+          ...prev.filter((a) => a.metadata?.type !== 'maintenance'),
+        ];
+      });
+
+      // 3. Chime & Toast
+      playNotificationChime();
+      if (toast?.warning) {
+        toast.warning(payload?.title ? `Maintenance Alert: ${payload.title}` : 'Platform Maintenance has been scheduled.');
+      }
+
+      // 4. Sync full alert ledger
+      fetchAlerts();
+    });
+
+    const unsubMaintenanceEnded = eventSourceManager.on('alert.maintenance_ended', (payload) => {
+      window.dispatchEvent(new CustomEvent('attendease:maintenance-ended', { detail: payload }));
+      fetchAlerts();
+      if (toast?.info) {
+        toast.info(payload?.message || 'Platform maintenance has concluded. All services are restored.');
+      }
+    });
+
     const unsubLeaveSubmitted = eventSourceManager.on('leave.submitted', (payload) => {
       playNotificationChime();
       if (toast?.info) {
@@ -328,14 +378,19 @@ export const NotificationProvider = ({ children, isAuthenticated, role, userId }
     });
 
     const unsubPromotionCompleted = eventSourceManager.on('promotion.completed', (payload) => {
+      // Super admins do not receive notifications for campus promotions
+      if (currentRole === 'super_admin') {
+        return;
+      }
+
       playNotificationChime();
       fetchAlerts();
 
-      if (currentRole === 'admin' || currentRole === 'super_admin') {
+      if (currentRole === 'admin') {
         if (toast?.success) {
           toast.success(
             payload?.message ||
-              `Semester promotion complete — ${payload?.promoted ?? 0} promoted, ${payload?.graduated ?? 0} graduated`
+            `Semester promotion complete — ${payload?.promoted ?? 0} promoted, ${payload?.graduated ?? 0} graduated`
           );
         }
       } else if (currentRole === 'student') {
@@ -379,6 +434,8 @@ export const NotificationProvider = ({ children, isAuthenticated, role, userId }
       unsubExamSeating();
       unsubRiskCritical();
       unsubPromotionCompleted();
+      unsubMaintenance();
+      unsubMaintenanceEnded();
       eventSourceManager.disconnect();
     };
   }, [isAuthenticated, fetchAlerts, toast]);

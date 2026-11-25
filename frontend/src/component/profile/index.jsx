@@ -1,4 +1,5 @@
 // src/component/profile/index.jsx
+import { useConfirm } from '../../contexts/ConfirmContext';
 import React, { useEffect, useState, useRef } from 'react';
 import api from '../../utils/api';
 import { logError } from '../../utils/logger';
@@ -39,6 +40,7 @@ import { formatDateDMY } from '../../utils/dateUtils';
 import { useTheme } from '../../contexts/ThemeContexts';
 
 const Profile = ({ userId }) => {
+  const confirm = useConfirm();
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -60,6 +62,10 @@ const Profile = ({ userId }) => {
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [verifyMsg, setVerifyMsg] = useState(null);
   const [verifyError, setVerifyError] = useState(null);
+
+  const isParent = (typeof localStorage !== 'undefined' && localStorage.getItem('role') === 'parent') || user?.role === 'parent';
+  const targetEmail = isParent ? (user?.parentEmail || user?.email) : user?.email;
+  const isEmailUnverified = user ? (isParent ? !user.parentEmailVerified : !user.emailVerified) : false;
 
   const currentUserId = userId || localStorage.getItem('userId');
   const { colors } = useTheme();
@@ -155,9 +161,11 @@ const Profile = ({ userId }) => {
     setVerifyError(null);
     setVerifyMsg(null);
     try {
-      const res = await api.post('/auth/send-verification-email');
+      const res = await api.post('/auth/send-verification-email', {
+        target: isParent ? 'parent' : 'student',
+      });
       setOtpSent(true);
-      setVerifyMsg(res.data?.message || 'Verification code sent to your email.');
+      setVerifyMsg(res.data?.message || `Verification code sent to ${targetEmail}`);
     } catch (err) {
       setVerifyError(err.response?.data?.message || 'Failed to send verification code. Check email configuration.');
     } finally {
@@ -175,8 +183,14 @@ const Profile = ({ userId }) => {
     setVerifyError(null);
     setVerifyMsg(null);
     try {
-      const res = await api.post('/auth/verify-email', { otp: otp.trim() });
-      setUser(prev => ({ ...prev, emailVerified: true }));
+      const res = await api.post('/auth/verify-email', {
+        otp: otp.trim(),
+        target: isParent ? 'parent' : 'student',
+      });
+      setUser(prev => ({
+        ...prev,
+        ...(isParent ? { parentEmailVerified: true } : { emailVerified: true })
+      }));
       setVerifyMsg(res.data?.message || 'Email verified successfully!');
       setTimeout(() => {
         setIsVerifyModalOpen(false);
@@ -237,7 +251,7 @@ const Profile = ({ userId }) => {
 
   // Remove profile photo
   const handleRemovePhoto = async () => {
-    if (!window.confirm('Are you sure you want to remove your profile photo?')) return;
+    if (!(await confirm({ title: 'Remove Profile Photo', description: 'Are you sure you want to remove your profile photo?', confirmLabel: 'Remove' }))) return;
 
     setIsUploadingPhoto(true);
     setPhotoError(null);
@@ -281,13 +295,12 @@ const Profile = ({ userId }) => {
       : user?.role === 'student'
         ? !(user.parentName || user.parentPhone || user.phone || user.address)
         : false;
-  const isEmailUnverified = !user.emailVerified;
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
       <DashboardHeader
-        greeting={user.name || "User Profile"}
-        meta={`${(user.role || 'USER').toUpperCase()} • Account identity, institution records, and verified contacts`}
+        greeting={isParent ? (user.parentName || `Parent of ${user.name}`) : (user.name || "User Profile")}
+        meta={isParent ? `PARENT / GUARDIAN • Linked student: ${user.name} (${user.rollNo || 'N/A'})` : `${(user.role || 'USER').toUpperCase()} • Account identity, institution records, and verified contacts`}
         actions={!isEditing && (
           <Button variant="primary" size="sm" leftIcon={Edit} onClick={handleEdit}>
             Edit Profile
@@ -348,9 +361,11 @@ const Profile = ({ userId }) => {
           <div className="flex items-start gap-3.5">
             <Shield className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <h4 className="font-bold text-primary-dark text-sm">Verify your institutional email address</h4>
+              <h4 className="font-bold text-primary-dark text-sm">
+                {isParent ? "Verify your parent / guardian email address" : "Verify your institutional email address"}
+              </h4>
               <p className="text-xs text-primary-dark/80 mt-0.5">
-                Verify <strong>{user.email}</strong> to receive critical attendance alerts and automated notifications.
+                Verify <strong>{targetEmail}</strong> to receive critical attendance alerts and automated notifications.
               </p>
             </div>
           </div>
@@ -361,7 +376,7 @@ const Profile = ({ userId }) => {
             onClick={() => setIsVerifyModalOpen(true)}
             className="whitespace-nowrap text-xs shadow-sm"
           >
-            Verify Email
+            {isParent ? "Verify Parent Email" : "Verify Email"}
           </Button>
         </motion.div>
       )}
@@ -379,12 +394,14 @@ const Profile = ({ userId }) => {
             photoError={photoError}
             photoSuccess={photoSuccess}
             fileInputRef={fileInputRef}
+            isParent={isParent}
+            targetEmail={targetEmail}
           />
         </div>
 
         {/* Right Column: Detailed Info Hierarchy */}
         <div className="lg:col-span-8">
-          <InfoCard user={user} onEdit={handleEdit} />
+          <InfoCard user={user} onEdit={handleEdit} isParent={isParent} targetEmail={targetEmail} />
         </div>
       </main>
 
@@ -409,12 +426,12 @@ const Profile = ({ userId }) => {
             setVerifyError(null);
             setVerifyMsg(null);
           }}
-          title="Email Verification"
+          title={isParent ? "Parent Email Verification" : "Email Verification"}
           size="md"
         >
           <div className="space-y-4">
             <p className="text-xs text-ink-soft leading-relaxed">
-              We will send a 6-digit verification code to <strong>{user.email}</strong> to confirm your email address.
+              We will send a 6-digit verification code to <strong>{targetEmail}</strong> to confirm your {isParent ? "parent contact address" : "email address"}.
             </p>
 
             {verifyError && (
@@ -504,10 +521,13 @@ const ProfileCard = ({
   photoError,
   photoSuccess,
   fileInputRef,
+  isParent = false,
+  targetEmail = null,
 }) => {
-  const avatarSrc = user?.avatar || `${defaultImage}&name=${encodeURIComponent(user?.name || 'User')}`;
+  const avatarSrc = user?.avatar || `${defaultImage}&name=${encodeURIComponent(isParent ? (user?.parentName || user?.name || 'Parent') : (user?.name || 'User'))}`;
 
   const getRoleIcon = (role) => {
+    if (isParent) return UserCheck;
     switch (role) {
       case 'admin':
       case 'super_admin':
@@ -522,6 +542,7 @@ const ProfileCard = ({
   };
 
   const RoleIcon = getRoleIcon(user?.role);
+  const isEmailVerified = isParent ? Boolean(user?.parentEmailVerified) : Boolean(user?.emailVerified);
 
   return (
     <Card padding="none" className="overflow-hidden border border-line/70 shadow-sm bg-surface">
@@ -614,10 +635,12 @@ const ProfileCard = ({
           )}
         </div>
 
-        <h2 className="text-xl font-extrabold text-ink mb-1 tracking-tight">{user.name}</h2>
+        <h2 className="text-xl font-extrabold text-ink mb-1 tracking-tight">
+          {isParent ? (user?.parentName || `Parent of ${user?.name}`) : user?.name}
+        </h2>
         <p className="text-primary font-bold text-xs mb-4 flex items-center justify-center gap-1.5 uppercase tracking-wider">
           <RoleIcon className="w-4 h-4 text-primary" />
-          {user.role}
+          {isParent ? 'Parent / Guardian' : user?.role}
         </p>
 
         <div className="flex flex-wrap justify-center items-center gap-2 mb-4">
@@ -627,18 +650,48 @@ const ProfileCard = ({
             <Badge tone="amber">Profile Incomplete</Badge>
           )}
 
-          {user.emailVerified ? (
+          {user.role === 'student' && !isParent && (
+            user.avatarStatus === 'verified' ? (
+              <Badge tone="emerald" className="flex items-center gap-1 font-bold">
+                <CheckCircle className="w-3 h-3 text-emerald-600" /> Gate Pass ID Verified
+              </Badge>
+            ) : user.avatarStatus === 'pending' ? (
+              <Badge tone="amber" className="flex items-center gap-1 font-bold">
+                <Clock className="w-3 h-3 text-amber-600" /> Gate ID: Pending Review
+              </Badge>
+            ) : user.avatarStatus === 'rejected' ? (
+              <Badge tone="rose" className="flex items-center gap-1 font-bold">
+                <AlertTriangle className="w-3 h-3 text-rose-600" /> Gate ID: Rejected
+              </Badge>
+            ) : (
+              <Badge tone="rose" className="flex items-center gap-1 font-bold">
+                <AlertTriangle className="w-3 h-3 text-rose-600" /> Gate ID: Photo Required
+              </Badge>
+            )
+          )}
+
+          {isEmailVerified ? (
             <Badge tone="emerald" className="cursor-default flex items-center gap-1">
-              <CheckCircle className="w-3.5 h-3.5 text-emerald-600" /> Verified Email
+              <CheckCircle className="w-3.5 h-3.5 text-emerald-600" /> {isParent ? 'Verified Parent Email' : 'Verified Email'}
             </Badge>
           ) : (
             <button onClick={onOpenVerify}>
               <Badge tone="amber" className="hover:opacity-80 transition cursor-pointer">
-                Unverified Email
+                {isParent ? 'Unverified Parent Email' : 'Unverified Email'}
               </Badge>
             </button>
           )}
         </div>
+
+        {user.role === 'student' && !isParent && user.avatarStatus === 'rejected' && user.avatarRejectionReason && (
+          <div className="mb-4 p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-left text-xs text-rose-700">
+            <p className="font-bold flex items-center gap-1">
+              <AlertTriangle className="w-3.5 h-3.5" /> Photo ID Rejected by Reviewer:
+            </p>
+            <p className="mt-0.5 text-[11px] text-rose-600">{user.avatarRejectionReason}</p>
+            <p className="mt-1 text-[10px] text-rose-500 font-semibold">Please click 'Change Photo' above to upload a compliant passport portrait.</p>
+          </div>
+        )}
 
         <div className="text-[11px] text-ink-faint border-t border-line/60 pt-3 flex items-center justify-between">
           <span>UID: {user._id?.slice(-8) || 'N/A'}</span>
@@ -649,12 +702,12 @@ const ProfileCard = ({
   );
 };
 
-const InfoCard = ({ user, onEdit }) => (
+const InfoCard = ({ user, onEdit, isParent = false, targetEmail = null }) => (
   <Card className="space-y-6 border border-line/70 shadow-sm bg-surface">
     <div className="flex items-center justify-between pb-4 border-b border-line/60">
       <h3 className="text-base font-bold text-ink flex items-center gap-2">
         <User className="w-5 h-5 text-primary" />
-        Institutional Profile & Records
+        {isParent ? 'Parent Profile & Linked Student Records' : 'Institutional Profile & Records'}
       </h3>
       <span className="text-xs text-ink-soft">
         Last updated: {user.updatedAt ? formatDateDMY(user.updatedAt) : 'Recently'}
@@ -665,19 +718,19 @@ const InfoCard = ({ user, onEdit }) => (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 p-4 rounded-xl bg-slate-50/80 border border-slate-200/80">
       <div className="space-y-1">
         <span className="text-[10px] font-bold uppercase tracking-wider text-ink-faint flex items-center gap-1.5">
-          <Mail className="w-3.5 h-3.5 text-primary" /> Official Email
+          <Mail className="w-3.5 h-3.5 text-primary" /> {isParent ? 'Parent Contact Email' : 'Official Email'}
         </span>
-        <p className="text-xs font-bold text-ink truncate" title={user.email}>
-          {user.email}
+        <p className="text-xs font-bold text-ink truncate" title={targetEmail || user.email}>
+          {targetEmail || user.email}
         </p>
       </div>
 
       <div className="space-y-1">
         <span className="text-[10px] font-bold uppercase tracking-wider text-ink-faint flex items-center gap-1.5">
-          <Phone className="w-3.5 h-3.5 text-primary" /> Primary Contact
+          <Phone className="w-3.5 h-3.5 text-primary" /> {isParent ? 'Parent Contact Phone' : 'Primary Contact'}
         </span>
         <p className="text-xs font-bold text-ink">
-          {user.phone || 'Not provided'}
+          {(isParent ? (user.parentPhone || user.phone) : user.phone) || 'Not provided'}
         </p>
       </div>
 
@@ -723,7 +776,26 @@ const InfoCard = ({ user, onEdit }) => (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <InfoItem icon={UserCircle} label="Parent Name" value={user.parentName || 'Not provided'} />
             <InfoItem icon={Phone} label="Parent Contact" value={user.parentPhone || 'Not provided'} />
-            <InfoItem icon={Mail} label="Parent Email" value={user.parentEmail || 'Not provided'} />
+            <InfoItem
+              icon={Mail}
+              label={isParent ? "Parent Email (Alerts)" : "Parent Email"}
+              value={
+                <span className="flex items-center gap-1.5">
+                  <span>{user.parentEmail || 'Not provided'}</span>
+                  {user.parentEmail && (
+                    user.parentEmailVerified ? (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Verified
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        Unverified
+                      </span>
+                    )
+                  )}
+                </span>
+              }
+            />
           </div>
         </div>
 

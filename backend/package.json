@@ -36,6 +36,11 @@
     "razorpay": "^2.9.6",
     "speakeasy": "^2.0.0"
   },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "7.0.14"
+    }
+  },
   "devDependencies": {
     "jest": "^30.4.2",
     "mongodb-memory-server": "^11.2.0",

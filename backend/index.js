@@ -1,10 +1,26 @@
+require('dotenv').config();
 const mongoose = require('mongoose');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-require('dotenv').config();
 
 const logger = require('./utils/logger');
+
+// Prevent unhandled async errors or DNS connection drops from terminating the process
+process.on('unhandledRejection', (reason) => {
+  logger.warn('Unhandled promise rejection caught at process boundary', {
+    error: reason?.message || String(reason),
+    code: reason?.code,
+  });
+});
+
+process.on('uncaughtException', (err) => {
+  logger.error('Uncaught exception caught at process boundary', {
+    error: err?.message || String(err),
+    stack: err?.stack,
+  });
+});
+
 const autoCompleteExams = require('./utils/autoCompleteExams');
 
 const { tenantResolver, optionalTenant } = require('./middleware/tenantResolver');
@@ -31,17 +47,17 @@ if (process.env.NODE_ENV !== 'test') {
     heartbeatFrequencyMS: 10000
   }).then(async () => {
     logger.info('MongoDB connected');
-    mongoose.connection.db.collection('users').dropIndex('email_1').catch(() => {});
-    mongoose.connection.db.collection('subjects').dropIndex('code_1').catch(() => {});
-    mongoose.connection.db.collection('subjects').dropIndex('subjectName_1').catch(() => {});
-    mongoose.connection.db.collection('subjects').dropIndex('tenantId_1_department_1').catch(() => {});
-    mongoose.connection.db.collection('attendances').dropIndex('tenantId_1_classSessionId_1').catch(() => {});
+    mongoose.connection.db.collection('users').dropIndex('email_1').catch(() => { });
+    mongoose.connection.db.collection('subjects').dropIndex('code_1').catch(() => { });
+    mongoose.connection.db.collection('subjects').dropIndex('subjectName_1').catch(() => { });
+    mongoose.connection.db.collection('subjects').dropIndex('tenantId_1_department_1').catch(() => { });
+    mongoose.connection.db.collection('attendances').dropIndex('tenantId_1_classSessionId_1').catch(() => { });
 
     try {
       const Tenant = require('./models/Tenant');
       const User = require('./models/User');
       const { applyPlanUpgradeToTenant } = require('./utils/planDefaults');
-      
+
       // Sync effective plan limits, modules, settings and update stats for all tenants
       const tenants = await Tenant.find({});
       for (const t of tenants) {
@@ -112,9 +128,6 @@ app.use(helmet({
   frameguard: { action: 'deny' }, // X-Frame-Options: DENY
 }));
 
-// Serve uploaded files
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-
 const cookieParser = require('cookie-parser');
 const csrfProtection = require('./middleware/csrf');
 
@@ -131,6 +144,7 @@ const allowedOrigins = [
   'http://127.0.0.1:5173',
   'https://attend-ease-f.vercel.app',
   'https://attend-ease-kappa.vercel.app',
+  'http://192.168.1.6:3000'
 ];
 if (process.env.FRONTEND_URL) {
   process.env.FRONTEND_URL.split(',').forEach((u) => {
@@ -143,7 +157,8 @@ app.use(cors({
   origin: function (origin, callback) {
     if (!origin) return callback(null, true);
     const isVercelOrigin = /^https:\/\/[a-z0-9-]+(\.vercel\.app)$/i.test(origin);
-    if (allowedOrigins.includes(origin) || isVercelOrigin || process.env.NODE_ENV !== 'production') {
+    const isLanOrigin = /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/i.test(origin);
+    if (allowedOrigins.includes(origin) || isVercelOrigin || isLanOrigin || process.env.NODE_ENV !== 'production') {
       return callback(null, origin);
     }
     return callback(new Error('Not allowed by CORS'));
@@ -170,8 +185,17 @@ app.use(cors({
     'x-xsrf-token',
   ],
   exposedHeaders: ['X-Request-ID', 'Last-Event-ID'],
-  credentials: true
+  credentials: true,
 }));
+
+// Serve uploaded files with permissive cross-origin resource policy
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
+  setHeaders: (res) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+  }
+}));
+
 
 // Double-submit cookie CSRF protection
 app.use(csrfProtection);
@@ -186,7 +210,7 @@ app.use((req, res, next) => {
 
 app.get("/health", (req, res) => {
   const cache = require('./middleware/cache');
-  res.status(200).json({ 
+  res.status(200).json({
     status: 'healthy',
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development',
@@ -195,7 +219,7 @@ app.get("/health", (req, res) => {
 });
 
 app.get("/", (req, res) => {
-  res.json({ 
+  res.json({
     message: "AttendEase API",
     version: "2.0.0",
     status: "running",
@@ -207,11 +231,23 @@ app.get("/", (req, res) => {
 
 // Import public routes
 const landingRoutes = require("./routes/landingRoutes");
-const authRoutes = require("./routes/authRoutes");  
+const authRoutes = require("./routes/authRoutes");
 
 
 app.use("/api/landing", landingRoutes);
-app.use("/api/auth", authRoutes);  
+
+const maintenanceRoutes = require("./routes/maintenanceRoutes");
+app.use("/api/maintenance", maintenanceRoutes);
+app.use("/api/admin/maintenance", maintenanceRoutes);
+
+const statusRoutes = require("./routes/statusRoutes");
+app.use("/api/status", statusRoutes);
+
+// Maintenance guard: blocks logins and protected mutations during active downtime
+const { maintenanceCheck } = require("./middleware/maintenanceCheck");
+app.use(maintenanceCheck);
+
+app.use("/api/auth", authRoutes);
 const demoRoutes = require("./routes/demoRoutes");
 app.use("/api/demo", demoRoutes);
 
@@ -241,9 +277,9 @@ const faceRoutes = require("./routes/faceRoutes");
 const allUser = require("./routes/user");
 const subjectRoute = require("./routes/subjectRoute");
 const billingRoutes = require('./routes/billingRoutes');
-const tenantRoutes  = require('./routes/tenantRoutes');
+const tenantRoutes = require('./routes/tenantRoutes');
 const supportRoutes = require('./routes/supportRoutes');
-const roleRoutes   = require('./routes/roleRoutes');
+const roleRoutes = require('./routes/roleRoutes');
 const parentRoutes = require('./routes/parentRoutes');
 const timetableRoutes = require('./routes/timetableRoutes');
 const examRoutes = require('./routes/examRoutes');
@@ -257,6 +293,15 @@ const auditRoutes = require('./routes/auditRoutes');
 const calendarRoute = require('./routes/calendarRoute');
 const leaveRoutes = require('./routes/leaveRoutes');
 const eventStreamRoute = require('./routes/eventStreamRoute');
+const eventRoutes = require('./routes/eventRoutes');
+const libraryRoutes = require('./routes/libraryRoutes');
+const accreditationRoutes = require('./routes/accreditationRoutes');
+const admissionRoutes = require('./routes/admissionRoutes');
+const payrollRoutes = require('./routes/payrollRoutes');
+const lmsRoutes = require('./routes/lmsRoutes');
+const identityRoutes = require('./routes/identityRoutes');
+const sectionRoutes = require('./routes/sectionRoutes');
+const campusAccessRoutes = require('./routes/campusAccessRoutes');
 
 // Protected routes (require tenant resolution)
 app.use("/api/users", userRoute);
@@ -264,26 +309,45 @@ app.use("/api/admin", adminRoute);
 app.use("/api/tickets", ticketRoute);
 app.use("/api/leaves", leaveRoutes);
 app.use("/api/events", eventStreamRoute);
+app.use("/api/events", eventRoutes);
 app.use("/api/alerts", alertRoute);
 app.use("/api/attendance", attendanceRoute);
 app.use("/api/attendance", faceRoutes);  // mounts mark-face-detection at /api/attendance/mark-face-detection
 app.use("/api/faces", faceRoutes);
 app.use("/api/subjects", subjectRoute);
-app.use('/api/billing',      billingRoutes);
-app.use('/api/tenant',       tenantRoutes);
-app.use('/api/support',      supportRoutes);    // Support tickets (bypass-listed in auth)
-app.use('/api/roles',        roleRoutes);       // Custom role management
-app.use('/api/parent',       parentRoutes);     // Parent portal (read-only)
-app.use('/api/timetable',    timetableRoutes);  // Timetable management
-app.use('/api/calendar',     calendarRoute);    // Academic calendar & events
+app.use('/api/billing', billingRoutes);
+app.use('/api/tenant', tenantRoutes);
+app.use('/api/support', supportRoutes);    // Support tickets (bypass-listed in auth)
+app.use('/api/roles', roleRoutes);       // Custom role management
+app.use('/api/parent', parentRoutes);     // Parent portal (read-only)
+app.use('/api/timetable', timetableRoutes);  // Timetable management
+app.use('/api/calendar', calendarRoute);    // Academic calendar & events
 app.use('/api/exams/seating', examSeatingRoutes); // Phase 8: Exam seating allocation & cryptographic hall tickets
-app.use('/api/exams',        examRoutes);       // Exam portal
-app.use('/api/fees',         feeRoutes);        // Fee management
-app.use('/api/admin/plans',  planRoutes);       // Plan management (super admin)
-app.use('/api/students',     studentRoutes);    // Student management (permission-gated)
-app.use('/api/reports',      reportsRoutes);    // Reports (permission-gated)
-app.use('/api/academic',     academicRoutes);   // Courses, branches, semester structure & promotion
+app.use('/api/exams', examRoutes);       // Exam portal
+app.use('/api/fees', feeRoutes);        // Fee management
+app.use('/api/admin/plans', planRoutes);       // Plan management (super admin)
+app.use('/api/students', studentRoutes);    // Student management (permission-gated)
+app.use('/api/reports', reportsRoutes);    // Reports (permission-gated)
+app.use('/api/academic/sections', sectionRoutes); // Managed sections, cohorts, titles & capacities
+app.use('/api/academic', academicRoutes);   // Courses, branches, semester structure & promotion
 app.use('/api/admin/audit-logs', auditRoutes);  // Compliance audit logs
+app.use('/api/library', libraryRoutes);   // Smart QR library management & fine tracking
+app.use('/api/accreditation', accreditationRoutes); // NAAC SSR & NIRF DCF intelligence
+app.use('/api/admissions', admissionRoutes);  // Student intake & merit rank engine
+app.use('/api/payroll', payrollRoutes);    // Dynamic attendance-linked HR & payroll
+app.use('/api/lms', lmsRoutes);        // Smart Course Hub & assignment dropboxes
+app.use('/api/identity', identityRoutes);   // Institutional Identity & Automated Account Provisioning
+app.use('/api/campus-access', campusAccessRoutes); // Dynamic Campus Turnstile & Ingress Gate Pass System
+app.use('/api/admin/jobs', require('./routes/jobRoutes')); // Background jobs visibility & management
+app.use('/api/tasks', require('./routes/backgroundTaskRoutes')); // Universal real-time background task & progress tracker
+app.use('/api/upload', require('./routes/uploadRoutes'));     // File & media signed uploads & transforms
+app.use('/api/superadmin/impersonate', require('./routes/impersonationRoutes')); // Multi-tenant superadmin impersonation & audit
+app.use('/api/insights', require('./routes/insightsRoutes')); // AI statistical anomaly detection & fee risk scoring
+app.use('/api/surveys', require('./routes/surveyRoutes')); // In-app feedback & CSAT/NPS surveys
+app.use('/api/migration', require('./routes/migrationRoutes')); // Phase 1: Self-service Migration Wizard for Fedena/QuickSchool/EduSys/CSV
+app.use('/api/sla', require('./routes/slaRoutes')); // Phase 1: Enterprise SLA contractual uptime & credit ledger
+app.use('/api/reseller', require('./routes/resellerRoutes')); // Phase 1: White-Label Reseller fleet management & custom branding
+app.use('/api/email-sequences', require('./routes/emailSequenceRoutes')); // Phase 1: Automated multi-step Email & SMS drip sequences
 
 // special case
 app.use("/api/users/public", allUser);
@@ -301,7 +365,7 @@ app.use("/api/*", (req, res) => {
 // Global error handler
 app.use((err, req, res, next) => {
   logger.error(err.message, { stack: err.stack, url: req.originalUrl });
-  
+
   if (err.name === 'UnauthorizedError') {
     return res.status(401).json({
       success: false,
@@ -309,7 +373,7 @@ app.use((err, req, res, next) => {
       code: 'UNAUTHORIZED'
     });
   }
-  
+
   if (err.name === 'ValidationError') {
     const errorMessages = Object.values(err.errors || {}).map(e => e.message || `${e.path} is required`);
     const customMessage = errorMessages.length === 1
@@ -323,7 +387,7 @@ app.use((err, req, res, next) => {
       details: err.errors
     });
   }
-  
+
   if (err.code === 11000) {
     const field = Object.keys(err.keyPattern || {})[0] || 'record';
     return res.status(409).json({
@@ -332,7 +396,7 @@ app.use((err, req, res, next) => {
       code: 'DUPLICATE_ENTRY'
     });
   }
-  
+
   res.status(err.status || 500).json({
     success: false,
     message: process.env.NODE_ENV === 'production' ? 'Internal server error' : (err.message || 'Internal server error'),

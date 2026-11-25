@@ -3,6 +3,9 @@ const mongoose = require("mongoose");
 const User = require("../models/User");
 const Tenant = require("../models/Tenant");
 const Course = require("../models/Course");
+const Alert = require("../models/Alert");
+const { resolvePrimaryMentor } = require("./leaveController");
+const { publishAlertCreated } = require("../events/publishers");
 const logger = require("../utils/logger");
 const { escapeRegExp, toObjectId } = require("../utils/sanitize");
 const cache = require("../middleware/cache");
@@ -174,6 +177,47 @@ const uploadProfilePhoto = async (req, res) => {
     });
 
     user.avatar = uploadResult.url;
+    if (user.role === 'student') {
+      user.avatarStatus = 'pending';
+      user.avatarVerifiedBy = null;
+      user.avatarVerifiedAt = null;
+      user.avatarRejectionReason = null;
+
+      // Dispatch alert to Section Mentor to review and approve uploaded photo
+      try {
+        const mentor = await resolvePrimaryMentor(
+          user.tenantId,
+          user.section,
+          user.courseId || user.course,
+          user.branch,
+          user.semester
+        );
+        const mentorTeacherId = mentor?.teacherId?._id || mentor?.teacherId;
+        if (mentorTeacherId) {
+          const photoAlert = await Alert.create({
+            tenantId: user.tenantId,
+            targetUsers: [mentorTeacherId],
+            targetRoles: ['teacher'],
+            title: `Photo ID Pending Approval: ${user.name}`,
+            message: `${user.name} (${user.rollNo || user.section || 'Student'}) uploaded a new institutional photo for turnstile clearance.`,
+            type: 'system',
+            priority: 'normal',
+            createdBy: user._id,
+            actionUrl: '/mentor/cohort?tab=photos',
+            actionLabel: 'Review Photo ID',
+            metadata: {
+              studentId: user._id,
+              action: 'photo_verification',
+            },
+          });
+          publishAlertCreated(user.tenantId, photoAlert);
+        }
+      } catch (mentorErr) {
+        logger.warn('Could not resolve or alert mentor on photo upload', { error: mentorErr.message });
+      }
+    } else {
+      user.avatarStatus = 'verified';
+    }
     user.profileComplete = true;
     await user.save();
 
@@ -223,6 +267,9 @@ const deleteProfilePhoto = async (req, res) => {
       const tenantSubfolder = user.tenantId ? user.tenantId.toString() : 'global';
       await deleteFromCloudinary(`attendease/avatars/${tenantSubfolder}/avatar_${user._id}`);
       user.avatar = null;
+      user.avatarStatus = 'none';
+      user.avatarVerifiedBy = null;
+      user.avatarVerifiedAt = null;
       await user.save();
       await cache.del(`user:${user._id}`);
     }
@@ -525,18 +572,75 @@ const BRANCH_ALIASES = {
       User.countDocuments(query)
     ]);
 
+    // Aggregate attendance telemetry for students in the active page
+    const studentIdList = rawStudents.map((s) => s._id);
+    const statsMap = new Map();
+
+    if (studentIdList.length > 0) {
+      try {
+        const Attendance = require('../models/Attendance');
+        const studentObjIds = studentIdList.map((id) => (mongoose.Types.ObjectId.isValid(id) ? new mongoose.Types.ObjectId(id) : id));
+        const tenantMatches = [];
+        if (effectiveTenantId) {
+          tenantMatches.push(effectiveTenantId);
+          if (mongoose.Types.ObjectId.isValid(effectiveTenantId)) {
+            tenantMatches.push(new mongoose.Types.ObjectId(effectiveTenantId));
+          }
+        }
+
+        const matchStage = { studentId: { $in: studentObjIds } };
+        if (tenantMatches.length > 0) {
+          matchStage.tenantId = { $in: tenantMatches };
+        }
+
+        const statsAgg = await Attendance.aggregate([
+          { $match: matchStage },
+          {
+            $group: {
+              _id: '$studentId',
+              totalClasses: { $sum: 1 },
+              presentCount: { $sum: { $cond: [{ $eq: ['$status', 'present'] }, 1, 0] } },
+              absentCount: { $sum: { $cond: [{ $eq: ['$status', 'absent'] }, 1, 0] } },
+              leaveCount: { $sum: { $cond: [{ $eq: ['$status', 'leave'] }, 1, 0] } }
+            }
+          }
+        ]);
+
+        statsAgg.forEach((stat) => {
+          statsMap.set(stat._id.toString(), stat);
+        });
+      } catch (attErr) {
+        // Attendance model may not have records
+      }
+    }
+
     const students = rawStudents.map((s) => {
       const hasFace = Boolean(
         s.faceRegistered ||
         s.isFaceRegistered ||
         s.faceImageUrl
       );
+      const overall = statsMap.get(s._id.toString()) || { totalClasses: 0, presentCount: 0, absentCount: 0, leaveCount: 0 };
+      const attendancePercentage = overall.totalClasses > 0
+        ? parseFloat(((overall.presentCount / overall.totalClasses) * 100).toFixed(2))
+        : 0;
+      const resolvedBatch = s.batch || s.admissionYear || 2025;
+
       return {
         ...s,
         courseName: s.courseName || s.courseId?.name || s.courseId?.code || "",
-        admissionYear: s.admissionYear || null,
+        admissionYear: resolvedBatch,
+        batch: resolvedBatch,
         faceRegistered: hasFace,
         isFaceRegistered: hasFace,
+        attendance: {
+          totalClasses: overall.totalClasses,
+          presentCount: overall.presentCount,
+          absentCount: overall.absentCount,
+          leaveCount: overall.leaveCount,
+          percentage: attendancePercentage,
+          status: attendancePercentage >= 75 ? 'good' : attendancePercentage >= 60 ? 'warning' : 'critical'
+        }
       };
     });
     

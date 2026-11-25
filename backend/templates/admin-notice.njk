@@ -1,0 +1,23 @@
+﻿{% extends "layout.njk" %}
+
+{% block content %}
+  <h2 style="color: #1e293b; font-size: 20px; margin-top: 0;">{{ title | default("Important Administrative Notice") }}</h2>
+  <p style="font-size: 15px; color: #475569; line-height: 1.6;">
+    Dear <strong>{{ name | default("Administrator") }}</strong>,
+  </p>
+  <div style="font-size: 15px; color: #475569; line-height: 1.6; margin: 16px 0;">
+    {{ message | safe }}
+  </div>
+
+  {% if actionUrl and actionText %}
+  <div style="text-align: center; margin: 24px 0;">
+    <a href="{{ actionUrl }}" class="btn-primary">
+      {{ actionText }}
+    </a>
+  </div>
+  {% endif %}
+
+  <div class="notice-box">
+    <strong>Campus Operations:</strong> This message was dispatched by the AttendEase Administrative System for {{ tenantName | default("your institution") }}.
+  </div>
+{% endblock %}

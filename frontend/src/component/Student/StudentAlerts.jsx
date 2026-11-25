@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Megaphone,
   AlertTriangle,
@@ -6,9 +7,10 @@ import {
   Search,
   CheckCheck,
   Check,
-  Radio,
-  Filter,
   Calendar,
+  Sparkles,
+  ArrowRight,
+  ExternalLink,
 } from 'lucide-react';
 import DashboardHeader from '../common/ui/DashboardHeader';
 import Card from '../common/ui/Card';
@@ -20,6 +22,7 @@ import { useNotifications } from '../../contexts/NotificationContext';
 import { formatDateDMY } from '../../utils/dateUtils';
 
 const StudentAlerts = () => {
+  const navigate = useNavigate();
   const {
     alerts = [],
     unreadCount = 0,
@@ -36,25 +39,32 @@ const StudentAlerts = () => {
   const [selectedAlert, setSelectedAlert] = useState(null);
 
   const filteredAlerts = useMemo(() => {
-    return alerts.filter((a) => {
-      // Search
-      const text = `${a.title || ''} ${a.message || ''}`.toLowerCase();
-      if (search.trim() && !text.includes(search.toLowerCase().trim())) {
-        return false;
-      }
-      // Priority
-      if (filterPriority !== 'all' && a.priority !== filterPriority) {
-        return false;
-      }
-      // Read state
-      if (filterRead === 'unread' && a.isRead) {
-        return false;
-      }
-      if (filterRead === 'read' && !a.isRead) {
-        return false;
-      }
-      return true;
-    });
+    const now = new Date();
+    return alerts
+      .filter((a) => {
+        // Wipe out expired alerts
+        if (a.expiryDate && new Date(a.expiryDate) < now) {
+          return false;
+        }
+        // Search
+        const text = `${a.title || ''} ${a.message || ''}`.toLowerCase();
+        if (search.trim() && !text.includes(search.toLowerCase().trim())) {
+          return false;
+        }
+        // Priority
+        if (filterPriority !== 'all' && a.priority !== filterPriority) {
+          return false;
+        }
+        // Read state
+        if (filterRead === 'unread' && a.isRead) {
+          return false;
+        }
+        if (filterRead === 'read' && !a.isRead) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   }, [alerts, search, filterPriority, filterRead]);
 
   const getAlertTone = (alert) => {
@@ -174,6 +184,7 @@ const StudentAlerts = () => {
             const IconComponent = getAlertIcon(alert);
             const isAbsence = alert.type === 'absence_escalation';
             const isRead = Boolean(alert.isRead);
+            const isEventNotice = Boolean(alert.metadata?.eventId);
 
             return (
               <Card
@@ -206,6 +217,12 @@ const StudentAlerts = () => {
                             {alert.title || 'Institution Announcement'}
                           </h4>
                         </div>
+                        {isEventNotice && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary">
+                            <Sparkles className="w-3 h-3 text-amber-500" />
+                            Campus Event Notice
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -229,19 +246,26 @@ const StudentAlerts = () => {
                     </span>
                   </div>
 
-                  {!isRead && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        markAsRead(id);
-                      }}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
-                    >
-                      <Check className="w-3 h-3" />
-                      Mark as read
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {isEventNotice && (
+                      <span className="text-[11px] font-bold text-primary flex items-center gap-0.5">
+                        View Event <ArrowRight className="w-3 h-3" />
+                      </span>
+                    )}
+                    {!isRead && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          markAsRead(id);
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                      >
+                        <Check className="w-3 h-3" />
+                        Mark as read
+                      </button>
+                    )}
+                  </div>
                 </div>
               </Card>
             );
@@ -255,6 +279,7 @@ const StudentAlerts = () => {
           isOpen={!!selectedAlert}
           onClose={() => setSelectedAlert(null)}
           title={selectedAlert.title || 'Notice Details'}
+          size="md"
         >
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-line/60">
@@ -276,12 +301,49 @@ const StudentAlerts = () => {
               )}
             </div>
 
-            <div className="p-4 bg-background rounded-2xl border border-line text-xs text-ink leading-relaxed whitespace-pre-wrap">
+            <div className="p-4 bg-background rounded-2xl border border-line text-xs text-ink leading-relaxed whitespace-pre-wrap max-h-[60vh] overflow-y-auto">
               {selectedAlert.message}
             </div>
 
+            {/* Action Navigation Link */}
+            {(selectedAlert.actionUrl || selectedAlert.metadata?.actionUrl) && (
+              <div className="pt-2">
+                <Button
+                  variant="primary"
+                  className="w-full justify-center text-xs font-bold py-2.5 flex items-center gap-2 shadow-sm"
+                  onClick={() => {
+                    const target = selectedAlert.actionUrl || selectedAlert.metadata?.actionUrl;
+                    setSelectedAlert(null);
+                    navigate(target);
+                  }}
+                >
+                  <span>{selectedAlert.actionLabel || selectedAlert.metadata?.actionLabel || 'Take Action'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
+
+            {/* Direct Link to Detailed Event View if this alert is linked to an event */}
+            {selectedAlert.metadata?.eventId && (
+              <div className="pt-2">
+                <Button
+                  variant="primary"
+                  className="w-full justify-center text-xs font-bold py-2.5 flex items-center gap-2 shadow-sm"
+                  onClick={() => {
+                    const eventId = selectedAlert.metadata.eventId;
+                    setSelectedAlert(null);
+                    navigate(`/events/${eventId}`);
+                  }}
+                >
+                  <Sparkles className="w-4 h-4 text-amber-300" />
+                  <span>View Full Event Instructions & Passes</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
+
             {selectedAlert.createdBy && (
-              <div className="text-[11px] text-ink-faint">
+              <div className="text-[11px] text-ink-faint pt-1">
                 Issued by:{' '}
                 <span className="font-semibold text-ink">
                   {selectedAlert.createdBy.name}

@@ -1,0 +1,14 @@
+{
+  "bundles": {
+    "attendease-869": {
+      "name": "attendease",
+      "created": "2026-11-17T11:54:34.690Z",
+      "lastUsed": "2026-11-17T11:54:34.690Z",
+      "tags": [],
+      "files": [
+        "backend",
+        "frontend"
+      ]
+    }
+  }
+}

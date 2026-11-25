@@ -11,6 +11,8 @@ const { computeStorageUsedMB } = require('../utils/storageUsage');
 const { getNextSequence } = require('../utils/counter');
 const { applyPlanUpgradeToTenant } = require('../utils/planDefaults');
 const cache = require('../middleware/cache');
+const { generateInvoicePdf } = require('../services/billingPdf');
+const { calculateProration } = require('../services/proration');
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID || 'rzp_test_placeholder',
@@ -264,12 +266,24 @@ const updateSubscription = async (req, res) => {
     if (tenant.subdomain) {
       await cache.del(`tenant:subdomain:${tenant.subdomain}`);
     }
+    await cache.del(`plan:${planCode}`);
+
+    // Invalidate existing sessions for this tenant so users re-authenticate with new tier limits
+    try {
+      const User = require('../models/User');
+      const RefreshToken = require('../models/RefreshToken');
+      await User.updateMany({ tenantId: tenant._id }, { $inc: { tokenVersion: 1 } });
+      await RefreshToken.deleteMany({ tenantId: tenant._id });
+    } catch (revokeErr) {
+      logger.warn('Failed to bump user tokenVersion on subscription update', { error: revokeErr.message });
+    }
     
     return res.status(200).json({
       success: true,
-      message: 'Subscription updated successfully',
+      message: 'Subscription updated successfully. Please log in again to apply all updated limits.',
+      requireRelogin: true,
       data: {
-        subscriptionId: subscription.id,
+        subscriptionId: subscriptionId,
         plan: planCode,
         billingCycle: billingCycle
       }
@@ -357,10 +371,21 @@ const continueFreeTier = async (req, res) => {
     if (tenant.subdomain) {
       await cache.del(`tenant:subdomain:${tenant.subdomain}`);
     }
+    await cache.del('plan:free');
+
+    try {
+      const User = require('../models/User');
+      const RefreshToken = require('../models/RefreshToken');
+      await User.updateMany({ tenantId: tenant._id }, { $inc: { tokenVersion: 1 } });
+      await RefreshToken.deleteMany({ tenantId: tenant._id });
+    } catch (revokeErr) {
+      logger.warn('Failed to bump user tokenVersion on continueFreeTier', { error: revokeErr.message });
+    }
 
     return res.status(200).json({
       success: true,
-      message: 'Successfully switched to Free Tier',
+      message: 'Successfully switched to Free Tier. Please log in again to apply updated limits.',
+      requireRelogin: true,
       data: {
         subscription: tenant.subscription,
       },
@@ -553,31 +578,100 @@ const getInvoiceById = async (req, res) => {
 
 const downloadInvoice = async (req, res) => {
   try {
+    const tenantId = req.user?.tenantId || req.tenantId;
     const invoice = await Invoice.findOne({
       _id: req.params.invoiceId,
-      tenantId: req.tenantId
+      tenantId: tenantId,
     });
     
     if (!invoice) {
       return res.status(404).json({
         success: false,
-        message: 'Invoice not found'
+        message: 'Invoice not found',
       });
     }
-    
-    // Generate PDF (implement PDF generation logic)
-    // For now, return invoice data
-    return res.status(200).json({
-      success: true,
-      message: 'PDF generation endpoint - implement as needed',
-      data: invoice
-    });
+
+    if (req.query.format === 'json') {
+      return res.status(200).json({
+        success: true,
+        data: invoice,
+      });
+    }
+
+    const tenant = await Tenant.findById(tenantId).lean();
+    const pdfBuffer = await generateInvoicePdf(invoice, tenant || {});
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="invoice-${invoice.invoiceNumber || 'INV'}.pdf"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
+    return res.end(pdfBuffer);
   } catch (error) {
-    logger.error('Error downloading invoice', { error: error.message });
+    logger.error('Error generating and downloading invoice PDF', { error: error.message });
     return res.status(500).json({
       success: false,
-      message: 'Failed to download invoice',
-      error: error.message
+      message: 'Failed to download invoice PDF',
+      error: error.message,
+    });
+  }
+};
+
+const getProrationPreview = async (req, res) => {
+  try {
+    const tenantId = req.user?.tenantId || req.tenantId;
+    const { targetPlanCode, billingCycle = 'monthly' } = req.body;
+
+    if (!targetPlanCode) {
+      return res.status(400).json({
+        success: false,
+        message: 'targetPlanCode is required',
+      });
+    }
+
+    const tenant = await Tenant.findById(tenantId);
+    if (!tenant) {
+      return res.status(404).json({ success: false, message: 'Tenant not found' });
+    }
+
+    const currentPlanCode = tenant.subscription?.plan || 'free';
+    const currentPlan = await Plan.findOne({ code: currentPlanCode });
+    const targetPlan = await Plan.findOne({ code: targetPlanCode });
+
+    if (!targetPlan) {
+      return res.status(404).json({ success: false, message: `Target plan '${targetPlanCode}' not found` });
+    }
+
+    const isYearly = billingCycle === 'yearly';
+    const currentPrice = currentPlan
+      ? (isYearly ? currentPlan.pricing.yearly : currentPlan.pricing.monthly) || 0
+      : 0;
+    const targetPrice = (isYearly ? targetPlan.pricing.yearly : targetPlan.pricing.monthly) || 0;
+
+    const startDate = tenant.subscription?.startDate || new Date();
+    const endDate = tenant.subscription?.nextBillingDate || new Date(Date.now() + 30 * 24 * 3600 * 1000);
+
+    const proration = calculateProration({
+      currentPlanPrice: currentPrice,
+      newPlanPrice: targetPrice,
+      cycleStartDate: startDate,
+      cycleEndDate: endDate,
+      changeDate: new Date(),
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        currentPlan: currentPlanCode,
+        targetPlan: targetPlanCode,
+        billingCycle,
+        ...proration,
+      },
+    });
+  } catch (error) {
+    logger.error('Error computing proration preview', { error: error.message });
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to compute proration preview',
+      error: error.message,
     });
   }
 };
@@ -741,6 +835,17 @@ const verifyPayment = async (req, res) => {
           await cache.del(`tenant:${tenant._id}`);
           if (tenant.subdomain) {
             await cache.del(`tenant:subdomain:${tenant.subdomain}`);
+          }
+          await cache.del(`plan:${targetPlanCode}`);
+
+          // Invalidate existing sessions for this tenant
+          try {
+            const User = require('../models/User');
+            const RefreshToken = require('../models/RefreshToken');
+            await User.updateMany({ tenantId: tenant._id }, { $inc: { tokenVersion: 1 } });
+            await RefreshToken.deleteMany({ tenantId: tenant._id });
+          } catch (revokeErr) {
+            logger.warn('Failed to bump user tokenVersion on payment verification', { error: revokeErr.message });
           }
         }
       }
@@ -1270,6 +1375,7 @@ module.exports = {
   getInvoiceHistory,
   getInvoiceById,
   downloadInvoice,
+  getProrationPreview,
   getTaxInvoices,
   
   // Payments

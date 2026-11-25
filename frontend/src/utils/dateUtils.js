@@ -160,5 +160,46 @@ export const toLocalDateStr = (d) => {
   return `${year}-${month}-${day}`;
 };
 
+/**
+ * Formats a calendar event date range cleanly without redundant same-day range stamps.
+ * If startDate and endDate represent the same calendar day, returns a single date.
+ * If multi-day, returns a formatted range e.g. "25/12/26 - 28/12/26".
+ *
+ * @param {string|Date} startDate
+ * @param {string|Date} [endDate]
+ * @param {boolean} [readable=false]
+ * @returns {string}
+ */
+export const formatEventDateRange = (startDate, endDate, readable = false) => {
+  if (!startDate) return "—";
+  const startStr = toLocalDateStr(startDate);
+  const endStr = endDate ? toLocalDateStr(endDate) : startStr;
+
+  if (readable) {
+    if (startStr === endStr) {
+      return formatDateReadable(startDate);
+    }
+    return `${formatDateReadable(startDate)} — ${formatDateReadable(endDate)}`;
+  }
+
+  if (startStr === endStr) {
+    return formatDateDMY(startDate);
+  }
+
+  try {
+    const d1 = new Date(startDate);
+    const d2 = new Date(endDate);
+    const y1 = String(d1.getFullYear()).slice(-2);
+    const y2 = String(d2.getFullYear()).slice(-2);
+    const m1 = String(d1.getMonth() + 1).padStart(2, "0");
+    const m2 = String(d2.getMonth() + 1).padStart(2, "0");
+    const day1 = String(d1.getDate()).padStart(2, "0");
+    const day2 = String(d2.getDate()).padStart(2, "0");
+    return `${day1}/${m1}/${y1} - ${day2}/${m2}/${y2}`;
+  } catch {
+    return formatDateDMY(startDate);
+  }
+};
+
 export default formatDateDMY;
 

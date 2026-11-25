@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const rateLimit = require("express-rate-limit");
 const multer = require("multer");
 const path = require("path");
@@ -114,6 +114,22 @@ faceRoutes.post(
   faceWriteLimiter,
   faceController.registerFace
 );
+
+// ------------------------------------------------------------------
+// POST /api/faces/re-enroll — Teacher/Admin face re-enrollment with audit history
+// ------------------------------------------------------------------
+faceRoutes.post(
+  "/re-enroll",
+  authenticateToken,
+  faceWriteLimiter,
+  faceController.reEnrollFace
+);
+
+// ------------------------------------------------------------------
+// GET & PUT /api/faces/settings — Biometric settings & match threshold
+// ------------------------------------------------------------------
+faceRoutes.get("/settings", authenticateToken, faceReadLimiter, faceController.getFaceSettings);
+faceRoutes.put("/settings", authenticateToken, faceWriteLimiter, faceController.updateFaceSettings);
 
 // ------------------------------------------------------------------
 // GET /api/faces/section/:section — retrieve all face descriptors for a section

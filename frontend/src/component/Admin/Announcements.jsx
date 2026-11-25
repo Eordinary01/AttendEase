@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { useNavigate } from "react-router-dom";
 import { Bell, Plus, Trash2, Megaphone, Clock, Filter, Users, Sliders } from "lucide-react";
 import api from "../../utils/api";
@@ -12,12 +13,15 @@ import EmptyState from "../common/ui/EmptyState";
 import Modal from "../common/ui/Modal";
 import { Input, Select, Textarea } from "../common/ui/Input";
 import UniversalSpinner from "../common/ui/UniversalSpinner";
+import DraftRestoredBanner from "../common/ui/DraftRestoredBanner";
+import useFormDraft from "../../utils/useFormDraft";
 
 const SHORT_TERM_HOURS = 6;
 const ANNOUNCEMENT_DAYS = 7;
 
 const Announcements = () => {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const { success: toastSuccess, error: toastError } = useToast();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -33,16 +37,32 @@ const Announcements = () => {
     targetRoles: ["student", "teacher", "admin"],
   });
 
+  const {
+    hasDraft,
+    draftRestoredTime,
+    discardDraft,
+    clearOnSubmit,
+  } = useFormDraft(
+    'announcement_broadcast_draft',
+    formData,
+    setFormData,
+    showForm,
+    false,
+    (d) => Boolean(d?.title?.trim() || d?.message?.trim())
+  );
+
   const fetchAnnouncements = useCallback(async () => {
     try {
       setLoading(true);
       const params = new URLSearchParams();
       if (filterType !== "all") params.set("type", filterType);
       if (filterPriority !== "all") params.set("priority", filterPriority);
-      params.set("includeExpired", "true");
 
       const res = await api.get(`/alerts?${params.toString()}`);
-      const data = Array.isArray(res.data?.data) ? res.data.data : [];
+      const now = new Date();
+      const data = (Array.isArray(res.data?.data) ? res.data.data : [])
+        .filter((a) => !a.expiryDate || new Date(a.expiryDate) >= now)
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
       setAnnouncements(data);
     } catch (err) {
       toastError("Failed to load announcements");
@@ -70,6 +90,7 @@ const Announcements = () => {
         targetRoles: formData.targetRoles,
       });
       toastSuccess(formData.type === "short_term" ? "Short-term alert published (expires in 6 hours)" : "Campus broadcast published (active for 7 days)");
+      await clearOnSubmit();
       setShowForm(false);
       setFormData({ title: "", message: "", type: "announcement", priority: "normal", targetRoles: ["student", "teacher", "admin"] });
       fetchAnnouncements();
@@ -79,7 +100,7 @@ const Announcements = () => {
   };
 
   const handleDelete = async (alertId) => {
-    if (!window.confirm("Delete this announcement?")) return;
+    if (!(await confirm({ title: "Delete Announcement", description: "Delete this announcement?", confirmLabel: "Delete" }))) return;
     try {
       await api.delete(`/alerts/${alertId}`);
       toastSuccess("Announcement deleted");
@@ -238,6 +259,19 @@ const Announcements = () => {
                       Audience: {(alert.targetRoles || []).join(", ")}
                     </span>
                   </div>
+
+                  {(alert.actionUrl || alert.metadata?.actionUrl) && (
+                    <div className="mt-3 pt-2.5 border-t border-line/60 flex items-center justify-between">
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => navigate(alert.actionUrl || alert.metadata?.actionUrl)}
+                        className="text-xs font-bold shadow-xs cursor-pointer"
+                      >
+                        {alert.actionLabel || alert.metadata?.actionLabel || "Take Action →"}
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <button 
                   onClick={() => handleDelete(alert.id)} 
@@ -255,6 +289,11 @@ const Announcements = () => {
       {/* Create Form Modal */}
       <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Create Campus Broadcast" size="md">
         <form onSubmit={handleSubmit} className="space-y-4">
+          <DraftRestoredBanner
+            hasDraft={hasDraft}
+            draftRestoredTime={draftRestoredTime}
+            onDiscard={() => discardDraft({ title: "", message: "", type: "announcement", priority: "normal", targetRoles: ["student", "teacher", "admin"] })}
+          />
           <Select label="Broadcast Category *" value={formData.type} onChange={(e) => setFormData((p) => ({ ...p, type: e.target.value }))}>
             <option value="announcement">Standard Announcement (7 days retention)</option>
             <option value="short_term">Short-term Emergency Alert (6 hours retention)</option>

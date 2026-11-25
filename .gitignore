@@ -14,7 +14,15 @@ backend/docs/
 *.md
 CREDENTIALS.md
 UPGRADE.md
+!CONTEXT.md
+!QA_REPORT_2026-11-17.md
 
 # Uploads
 backend/uploads/*
 !backend/uploads/.gitkeep
+
+# Generated build, coverage & analysis caches
+frontend/build/
+backend/coverage/
+repomix-output.xml
+graphify-out/cache/

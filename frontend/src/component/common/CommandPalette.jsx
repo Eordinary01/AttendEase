@@ -1,93 +1,219 @@
-import React, { useState, useEffect, useMemo, useRef, Fragment } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Dialog, Transition } from '@headlessui/react';
-import { Search, ArrowRight, Clock, X, CornerDownLeft } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Search, Clock, X, CornerDownLeft, Moon, RefreshCw, Users, Zap } from 'lucide-react';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { getInitialTheme, toggleTheme } from '../../utils/themeManager';
+import api from '../../utils/api';
 
 const RECENT_SEARCHES_KEY = 'attendease:recent-nav';
 
-/**
- * CommandPalette
- * Accessible Cmd+K search dialog enabling instant keyboard navigation across all role-accessible pages.
- */
 export const CommandPalette = ({
   open = false,
   onClose,
   groups = [],
 }) => {
   const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [studentHits, setStudentHits] = useState([]);
+  const [searchingStudents, setSearchingStudents] = useState(false);
   const inputRef = useRef(null);
+  const paletteRef = useRef(null);
 
-  // Flatten all role-accessible items
+  const userRole = typeof localStorage !== 'undefined' ? localStorage.getItem('role') : '';
+  const canSearchStudents = userRole === 'admin' || userRole === 'teacher';
+
+  // Quick actions always available inside CommandPalette
+  const quickActions = useMemo(() => [
+    {
+      id: 'action-toggle-theme',
+      type: 'action',
+      label: 'Toggle Dark / Light Mode',
+      group: 'Quick Action',
+      icon: Moon,
+      keywords: ['dark', 'light', 'theme', 'mode', 'appearance'],
+      run: () => {
+        const current = getInitialTheme();
+        toggleTheme(current);
+      },
+    },
+    {
+      id: 'action-refresh',
+      type: 'action',
+      label: 'Refresh Current Page',
+      group: 'Quick Action',
+      icon: RefreshCw,
+      keywords: ['reload', 'sync', 'refresh'],
+      run: () => window.location.reload(),
+    },
+  ], []);
+
+  // Flatten all navigation items with groups
   const allItems = useMemo(() => {
     const list = [];
-    groups.forEach((section) => {
-      (section.items || []).forEach((item) => {
-        list.push({
-          ...item,
-          group: section.group,
-        });
+    groups.forEach((group) => {
+      (group.items || []).forEach((item) => {
+        list.push({ ...item, type: 'route', group: group.group });
       });
     });
-    return list;
-  }, [groups]);
+    return [...list, ...quickActions];
+  }, [groups, quickActions]);
 
-  // Read recent pages from localStorage
+  // Load recently visited pages
   const recentPages = useMemo(() => {
     try {
       const stored = localStorage.getItem(RECENT_SEARCHES_KEY);
       const paths = stored ? JSON.parse(stored) : [];
-      return paths
-        .map((path) => allItems.find((i) => i.to === path))
+      const recents = paths
+        .map((p) => allItems.find((item) => item.to === p))
         .filter(Boolean)
-        .slice(0, 5);
+        .slice(0, 4);
+      return recents.length > 0 ? [...recents, ...quickActions] : quickActions;
     } catch {
-      return [];
+      return quickActions;
     }
-  }, [allItems]);
+  }, [allItems, quickActions]);
 
-  // Filtered items based on search query
+  // Debounced live student lookup for Admin / Teacher when typing >= 2 chars
+  useEffect(() => {
+    const q = query.trim();
+    if (!open || !canSearchStudents || q.length < 2) {
+      setStudentHits([]);
+      setSearchingStudents(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSearchingStudents(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.get(`/users/students/search?q=${encodeURIComponent(q)}&limit=5`, {
+          skipToast: true,
+          skipUpgradeModal: true,
+        });
+        if (!cancelled) {
+          const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+          setStudentHits(
+            rows.map((s) => ({
+              id: `student-${s._id}`,
+              type: 'student',
+              label: s.name,
+              group: `Student • ${s.rollNo || 'No Roll'}${s.section ? ` • Sec ${s.section}` : ''}`,
+              icon: Users,
+              to: `/students?search=${encodeURIComponent(s.rollNo || s.name)}`,
+            }))
+          );
+        }
+      } catch {
+        if (!cancelled) setStudentHits([]);
+      } finally {
+        if (!cancelled) setSearchingStudents(false);
+      }
+    }, 220);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, open, canSearchStudents]);
+
+  // Filtered items based on search query with keyword & synonym matching
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    return allItems.filter(
-      (item) =>
-        item.label.toLowerCase().includes(q) ||
-        (item.group && item.group.toLowerCase().includes(q))
-    );
-  }, [allItems, query]);
+    const matched = allItems
+      .filter((item) => {
+        const matchesLabel = item.label?.toLowerCase().includes(q);
+        const matchesGroup = item.group?.toLowerCase().includes(q);
+        const matchesPath = item.to?.toLowerCase().includes(q);
+        const matchesKeywords = Array.isArray(item.keywords) && item.keywords.some((k) => k.toLowerCase().includes(q));
+        return matchesLabel || matchesGroup || matchesPath || matchesKeywords;
+      })
+      .sort((a, b) => {
+        const aStarts = a.label?.toLowerCase().startsWith(q) ? 1 : 0;
+        const bStarts = b.label?.toLowerCase().startsWith(q) ? 1 : 0;
+        return bStarts - aStarts;
+      });
+    return [...studentHits, ...matched];
+  }, [allItems, query, studentHits]);
 
   const displayedItems = query.trim() ? filteredItems : recentPages;
 
-  // Reset selection index when query changes
   useEffect(() => {
     setSelectedIndex(0);
-  }, [query]);
+  }, [query, studentHits.length]);
 
-  // Save to recent pages when a route is selected
+  // Focus input and handle keyboard Escape
+  useEffect(() => {
+    if (!open) {
+      setQuery('');
+      setStudentHits([]);
+      return;
+    }
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose?.();
+      }
+    };
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+
+    const timer = setTimeout(() => {
+      inputRef.current?.focus();
+    }, 50);
+
+    return () => {
+      clearTimeout(timer);
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, onClose]);
+
   const handleSelect = (item) => {
     if (!item) return;
-    try {
-      const stored = localStorage.getItem(RECENT_SEARCHES_KEY);
-      const paths = stored ? JSON.parse(stored) : [];
-      const updated = [item.to, ...paths.filter((p) => p !== item.to)].slice(0, 5);
-      localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(updated));
-    } catch {
-      /* ignore */
+    if (item.type === 'action' && typeof item.run === 'function') {
+      onClose?.();
+      item.run();
+      return;
     }
-    onClose();
-    navigate(item.to);
+    if (item.type === 'route' && item.to) {
+      try {
+        const stored = localStorage.getItem(RECENT_SEARCHES_KEY);
+        const paths = stored ? JSON.parse(stored) : [];
+        const next = [item.to, ...paths.filter((p) => p !== item.to)].slice(0, 10);
+        localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+    }
+    onClose?.();
+    if (item.to) {
+      setTimeout(() => {
+        navigate(item.to);
+        if (item.type === 'student') {
+          setTimeout(() => window.dispatchEvent(new Event('attendease:student-search')), 50);
+        }
+      }, 0);
+    }
   };
 
-  // Keyboard navigation inside list
   const handleKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedIndex((prev) => (displayedItems.length > 0 ? (prev + 1) % displayedItems.length : 0));
+      setSelectedIndex((prev) =>
+        prev < displayedItems.length - 1 ? prev + 1 : 0
+      );
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedIndex((prev) => (displayedItems.length > 0 ? (prev - 1 + displayedItems.length) % displayedItems.length : 0));
+      setSelectedIndex((prev) =>
+        prev > 0 ? prev - 1 : displayedItems.length - 1
+      );
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (displayedItems[selectedIndex]) {
@@ -96,128 +222,146 @@ export const CommandPalette = ({
     }
   };
 
-  return (
-    <Transition appear show={open} as={Fragment}>
-      <Dialog as="div" className="relative z-50" onClose={onClose}>
-        {/* Backdrop */}
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-150"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-100"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm transition-opacity" />
-        </Transition.Child>
+  if (typeof document === 'undefined') return null;
 
-        <div className="fixed inset-0 z-10 overflow-y-auto p-4 sm:p-6 md:p-20">
-          <Transition.Child
-            as={Fragment}
-            enter="ease-out duration-150"
-            enterFrom="opacity-0 scale-95"
-            enterTo="opacity-100 scale-100"
-            leave="ease-in duration-100"
-            leaveFrom="opacity-100 scale-100"
-            leaveTo="opacity-0 scale-95"
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start justify-center p-4 sm:p-6 md:p-16">
+          <motion.div
+            key="command-palette-backdrop"
+            className="fixed inset-0 bg-ink/40 backdrop-blur-sm cursor-pointer"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
+            onClick={onClose}
+            aria-hidden="true"
+          />
+
+          <motion.div
+            ref={paletteRef}
+            key="command-palette-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Command search palette"
+            tabIndex={-1}
+            className="relative z-10 w-full max-w-xl transform rounded-2xl bg-surface border border-line shadow-pop overflow-hidden my-auto sm:my-0 text-left outline-none"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -10 }}
+            animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -10 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+            onClick={(e) => e.stopPropagation()}
           >
-            <Dialog.Panel className="mx-auto max-w-xl transform rounded-2xl bg-surface border border-line shadow-pop transition-all overflow-hidden">
-              {/* Institutional Roofline Accent Strip */}
-              <div className="h-[2.5px] w-full bg-gradient-to-r from-primary via-primary-light to-secondary shrink-0" />
+            <div className="h-[2.5px] w-full bg-gradient-to-r from-primary via-primary-light to-secondary shrink-0" />
 
-              {/* Search Header Input */}
-              <div className="relative flex items-center px-4 border-b border-line">
-                <Search className="w-5 h-5 text-ink-faint shrink-0" />
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder="Type a command or jump to page..."
-                  className="w-full h-14 bg-transparent border-0 px-3 text-sm text-ink placeholder:text-ink-faint outline-none"
-                  autoFocus
-                />
-                {query ? (
-                  <button
-                    type="button"
-                    onClick={() => setQuery('')}
-                    className="p-1 rounded-md text-ink-faint hover:text-ink transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                ) : (
-                  <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 text-[10px] font-mono text-ink-faint bg-background rounded border border-line">
-                    ESC
-                  </kbd>
-                )}
-              </div>
+            <div className="relative flex items-center px-4 border-b border-line">
+              <Search className="w-5 h-5 text-ink-faint shrink-0" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={canSearchStudents ? 'Search students, pages, or actions (e.g. dark mode)...' : 'Type a command or jump to page...'}
+                className="w-full h-14 bg-transparent border-0 px-3 text-sm text-ink placeholder:text-ink-faint outline-none"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="p-1 rounded-md text-ink-faint hover:text-ink transition-colors cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              ) : (
+                <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 text-[10px] font-mono text-ink-faint bg-background rounded border border-line">
+                  ESC
+                </kbd>
+              )}
+            </div>
 
-              {/* Results List */}
-              <div className="max-h-80 overflow-y-auto p-2 divide-y divide-line/40">
-                {displayedItems.length > 0 ? (
-                  <div>
-                    {!query.trim() && (
-                      <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-faint flex items-center gap-1.5">
-                        <Clock className="w-3 h-3" /> Recent Pages
-                      </p>
-                    )}
-                    <ul className="space-y-1">
-                      {displayedItems.map((item, idx) => {
-                        const Icon = item.icon;
-                        const isSelected = idx === selectedIndex;
+            <div className="max-h-80 overflow-y-auto p-2 divide-y divide-line/40">
+              {displayedItems.length > 0 ? (
+                <div>
+                  {!query.trim() && (
+                    <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-faint flex items-center gap-1.5">
+                      <Clock className="w-3 h-3" /> Recent & Quick Actions
+                    </p>
+                  )}
+                  <ul className="space-y-1">
+                    {displayedItems.map((item, idx) => {
+                      const Icon = item.icon || Zap;
+                      const isSelected = idx === selectedIndex;
 
-                        return (
-                          <li
-                            key={item.to}
-                            onClick={() => handleSelect(item)}
-                            onMouseEnter={() => setSelectedIndex(idx)}
-                            className={`
-                              flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium cursor-pointer transition-colors
-                              ${isSelected ? 'bg-primary-soft text-primary-ink font-semibold' : 'text-ink-soft hover:bg-primary-soft/20 hover:text-ink'}
-                            `}
-                          >
-                            <div className="flex items-center gap-2.5 truncate">
-                              {Icon && <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-primary' : 'text-ink-faint'}`} />}
-                              <span className="truncate">{item.label}</span>
+                      return (
+                        <li
+                          key={item.id || item.to}
+                          onClick={() => handleSelect(item)}
+                          onMouseEnter={() => setSelectedIndex(idx)}
+                          className={`
+                            flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-xs transition-colors
+                            ${isSelected ? 'bg-primary/10 text-primary font-semibold' : 'text-ink hover:bg-surface-subtle'}
+                          `}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <Icon
+                              className={`w-4 h-4 shrink-0 ${isSelected ? 'text-primary' : 'text-ink-muted'}`}
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate">{item.label}</p>
                               {item.group && (
-                                <span className="text-[10px] text-ink-faint font-normal">
-                                  in {item.group}
-                                </span>
+                                <p className="text-[10px] text-ink-muted/80 truncate">
+                                  {item.group}
+                                </p>
                               )}
                             </div>
-                            <div className="flex items-center gap-1 shrink-0 ml-2">
-                              {isSelected && (
-                                <CornerDownLeft className="w-3.5 h-3.5 text-primary opacity-80" />
-                              )}
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ) : (
-                  <div className="py-12 text-center text-xs text-ink-faint">
-                    No results found for &ldquo;<span className="font-semibold text-ink">{query}</span>&rdquo;
-                  </div>
-                )}
-              </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {item.type === 'action' && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-surface-subtle border border-line text-ink-muted font-mono">
+                                Action
+                              </span>
+                            )}
+                            {isSelected && (
+                              <CornerDownLeft className="w-3.5 h-3.5 text-primary opacity-80" />
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : (
+                <div className="p-8 text-center text-xs text-ink-muted">
+                  {searchingStudents ? 'Searching students & commands...' : `No pages, students, or actions found matching "${query}".`}
+                </div>
+              )}
+            </div>
 
-              {/* Footer Guidance */}
-              <div className="px-4 py-2 bg-background/60 border-t border-line flex items-center justify-between text-[11px] text-ink-faint">
+            <div className="px-4 py-2.5 border-t border-line/60 bg-surface-subtle/60 flex items-center justify-between text-[11px] text-ink-muted shrink-0">
+              <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1">
-                  Navigate with <kbd className="px-1 py-0.5 rounded bg-surface border border-line text-[9px]">↑</kbd> <kbd className="px-1 py-0.5 rounded bg-surface border border-line text-[9px]">↓</kbd>
+                  <kbd className="px-1.5 py-0.5 font-mono text-[9px] bg-surface rounded border border-line">↑</kbd>
+                  <kbd className="px-1.5 py-0.5 font-mono text-[9px] bg-surface rounded border border-line">↓</kbd>
+                  to navigate
                 </span>
                 <span className="flex items-center gap-1">
-                  Select with <kbd className="px-1.5 py-0.5 rounded bg-surface border border-line text-[9px]">↵</kbd>
+                  <kbd className="px-1.5 py-0.5 font-mono text-[9px] bg-surface rounded border border-line">↵</kbd>
+                  to select
                 </span>
               </div>
-            </Dialog.Panel>
-          </Transition.Child>
+              <span className="flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 font-mono text-[9px] bg-surface rounded border border-line">esc</kbd>
+                to close
+              </span>
+            </div>
+          </motion.div>
         </div>
-      </Dialog>
-    </Transition>
+      )}
+    </AnimatePresence>,
+    document.body
   );
 };
 

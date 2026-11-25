@@ -1,4 +1,4 @@
-// routes/billingRoutes.js
+﻿// routes/billingRoutes.js
 const express = require("express");
 const router = express.Router();
 const { authenticateToken, adminAuth } = require("../middleware/auth");
@@ -28,6 +28,7 @@ const {
   getInvoiceHistory,
   getInvoiceById,
   downloadInvoice,
+  getProrationPreview,
 
   // Payment Management
   generatePaymentLink,
@@ -146,9 +147,16 @@ router.get("/invoices/:invoiceId", getInvoiceById);
 
 /**
  * GET /api/billing/invoices/:invoiceId/download
- * Download invoice PDF
+ * Download invoice PDF (supports ?format=json or raw PDF binary)
  */
 router.get("/invoices/:invoiceId/download", downloadInvoice);
+router.get("/invoices/:invoiceId/pdf", downloadInvoice);
+
+/**
+ * POST /api/billing/proration-preview
+ * Calculate proration adjustments prior to plan changes
+ */
+router.post("/proration-preview", adminAuth, getProrationPreview);
 
 /**
  * GET /api/billing/tax-invoices
