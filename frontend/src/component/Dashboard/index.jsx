@@ -501,6 +501,7 @@ export default function StudentDashboard({ userId, userName, userEmail }) {
             attendedClasses={attendedClasses}
             absentClasses={absentClasses}
             ugcSafetyMargin={ugcSafetyMargin}
+            subjectPercentages={displaySubjects.map((s) => Number(s.percentage ?? s.attendancePercentage ?? 0)).filter((n) => !Number.isNaN(n))}
           />
         </div>
 

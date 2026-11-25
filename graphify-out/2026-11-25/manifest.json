@@ -1140,9 +1140,9 @@
     "semantic_hash": "a39392aa8b99daff581ea7543b00d699"
   },
   "frontend/src/component/Admin/ReportsManager.jsx": {
-    "mtime": 1795600955.174887,
-    "seen": 1795601078.5935566,
-    "ast_hash": "6c0e85bca63d8125d3a90a45e7bc6387",
+    "mtime": 1795604769.7519248,
+    "seen": 1795604929.7807052,
+    "ast_hash": "fb50530193cf49f41e6da5c9b14daa35",
     "semantic_hash": ""
   },
   "frontend/src/component/Admin/RoleManager.jsx": {
@@ -1152,9 +1152,9 @@
     "semantic_hash": ""
   },
   "frontend/src/component/Admin/StudentsManager.jsx": {
-    "mtime": 1795603565.1593492,
-    "seen": 1795603607.6377006,
-    "ast_hash": "a643a1ddf0c20699d88ad1252d845d93",
+    "mtime": 1795604753.114483,
+    "seen": 1795604929.7807248,
+    "ast_hash": "2752f330d901469243705c2ea593d201",
     "semantic_hash": ""
   },
   "frontend/src/component/Admin/SupportPanel.jsx": {

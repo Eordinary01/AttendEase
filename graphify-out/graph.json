@@ -3259,28 +3259,28 @@
       "source_location": "L6"
     },
     {
+      "id": "frontend_src_component_admin_feemanager_feemanager",
+      "label": "FeeManager()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 144,
+      "community_name": "PricingModal.jsx",
+      "file_type": "code",
+      "norm_label": "feemanager()",
+      "source_file": "frontend/src/component/Admin/FeeManager.jsx",
+      "source_location": "L25"
+    },
+    {
       "id": "frontend_src_component_admin_manageteachers_manageteachers",
       "label": "ManageTeachers()",
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "manageteachers()",
       "source_file": "frontend/src/component/Admin/ManageTeachers.jsx",
       "source_location": "L84"
-    },
-    {
-      "id": "frontend_src_component_admin_themepreview_themepreview",
-      "label": "ThemePreview()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "themepreview()",
-      "source_file": "frontend/src/component/Admin/ThemePreview.jsx",
-      "source_location": "L7"
     },
     {
       "id": "frontend_src_component_admin_uploadenrollments_uploadenrollments",
@@ -3288,7 +3288,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "uploadenrollments()",
       "source_file": "frontend/src/component/Admin/UploadEnrollments.jsx",
@@ -3300,7 +3300,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "downgradewarningmodal()",
       "source_file": "frontend/src/component/common/DowngradeWarningModal.jsx",
@@ -3312,7 +3312,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "clearcachedplangate()",
       "source_file": "frontend/src/component/common/PlanGate.jsx",
@@ -3324,7 +3324,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "plangate()",
       "source_file": "frontend/src/component/common/PlanGate.jsx",
@@ -3336,7 +3336,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "formatprice()",
       "source_file": "frontend/src/component/common/PricingModal.jsx",
@@ -3348,7 +3348,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "plancard()",
       "source_file": "frontend/src/component/common/PricingModal.jsx",
@@ -3360,7 +3360,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "planlimitrow()",
       "source_file": "frontend/src/component/common/PricingModal.jsx",
@@ -3372,47 +3372,11 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "pricingmodal()",
       "source_file": "frontend/src/component/common/PricingModal.jsx",
       "source_location": "L43"
-    },
-    {
-      "id": "frontend_src_component_common_themedbutton_adjustcolor",
-      "label": "adjustColor()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "adjustcolor()",
-      "source_file": "frontend/src/component/common/ThemedButton.jsx",
-      "source_location": "L64"
-    },
-    {
-      "id": "frontend_src_component_common_themedbutton_themedbutton",
-      "label": "ThemedButton()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "themedbutton()",
-      "source_file": "frontend/src/component/common/ThemedButton.jsx",
-      "source_location": "L5"
-    },
-    {
-      "id": "frontend_src_component_common_themedcard_themedcard",
-      "label": "ThemedCard()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "themedcard()",
-      "source_file": "frontend/src/component/common/ThemedCard.jsx",
-      "source_location": "L5"
     },
     {
       "id": "frontend_src_component_common_trialbanner_trialbanner",
@@ -3420,95 +3384,11 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "trialbanner()",
       "source_file": "frontend/src/component/common/TrialBanner.jsx",
       "source_location": "L8"
-    },
-    {
-      "id": "frontend_src_component_subjects_studentssubjects_studentssubjects",
-      "label": "StudentsSubjects()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "studentssubjects()",
-      "source_file": "frontend/src/component/Subjects/StudentsSubjects.jsx",
-      "source_location": "L5"
-    },
-    {
-      "id": "frontend_src_component_subjects_subjectscard_subjectcard",
-      "label": "SubjectCard()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "subjectcard()",
-      "source_file": "frontend/src/component/Subjects/SubjectsCard.jsx",
-      "source_location": "L8"
-    },
-    {
-      "id": "frontend_src_component_subjects_subjectsdetails_subjectdetails",
-      "label": "SubjectDetails()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "subjectdetails()",
-      "source_file": "frontend/src/component/Subjects/SubjectsDetails.jsx",
-      "source_location": "L8"
-    },
-    {
-      "id": "frontend_src_component_subjects_subjectsfilters_subjectfilters",
-      "label": "SubjectFilters()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "subjectfilters()",
-      "source_file": "frontend/src/component/Subjects/SubjectsFilters.jsx",
-      "source_location": "L16"
-    },
-    {
-      "id": "frontend_src_component_subjects_subjectslist_subjectslist",
-      "label": "SubjectsList()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "subjectslist()",
-      "source_file": "frontend/src/component/Subjects/SubjectsList.jsx",
-      "source_location": "L26"
-    },
-    {
-      "id": "frontend_src_component_subjects_teacherssubjects_teacherssubjects",
-      "label": "TeachersSubjects()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "teacherssubjects()",
-      "source_file": "frontend/src/component/Subjects/TeachersSubjects.jsx",
-      "source_location": "L5"
-    },
-    {
-      "id": "frontend_src_contexts_themecontexts_usetheme",
-      "label": "useTheme()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "usetheme()",
-      "source_file": "frontend/src/contexts/ThemeContexts.jsx",
-      "source_location": "L16"
     },
     {
       "id": "frontend_src_utils_billing_getrecommendedplan",
@@ -3516,7 +3396,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "getrecommendedplan()",
       "source_file": "frontend/src/utils/billing.js",
@@ -3528,7 +3408,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "getresourcelabel()",
       "source_file": "frontend/src/utils/billing.js",
@@ -3540,7 +3420,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "parseupgradeerror()",
       "source_file": "frontend/src/utils/billing.js",
@@ -3552,7 +3432,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "useupgrademodal()",
       "source_file": "frontend/src/utils/billing.js",
@@ -4207,136 +4087,52 @@
       "source_location": "L114"
     },
     {
-      "id": "frontend_src_app_protected",
-      "label": "Protected()",
+      "id": "frontend_src_component_admin_themepreview_themepreview",
+      "label": "ThemePreview()",
       "_callable": true,
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "protected()",
-      "source_file": "frontend/src/App.js",
-      "source_location": "L248"
+      "norm_label": "themepreview()",
+      "source_file": "frontend/src/component/Admin/ThemePreview.jsx",
+      "source_location": "L7"
     },
     {
-      "id": "frontend_src_component_add_tickets_index_fileuploadarea",
-      "label": "FileUploadArea()",
+      "id": "frontend_src_component_common_themedbutton_adjustcolor",
+      "label": "adjustColor()",
       "_callable": true,
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "fileuploadarea()",
-      "source_file": "frontend/src/component/add-tickets/index.jsx",
-      "source_location": "L74"
+      "norm_label": "adjustcolor()",
+      "source_file": "frontend/src/component/common/ThemedButton.jsx",
+      "source_location": "L64"
     },
     {
-      "id": "frontend_src_component_add_tickets_index_inputfield",
-      "label": "InputField()",
+      "id": "frontend_src_component_common_themedbutton_themedbutton",
+      "label": "ThemedButton()",
       "_callable": true,
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "inputfield()",
-      "source_file": "frontend/src/component/add-tickets/index.jsx",
-      "source_location": "L53"
+      "norm_label": "themedbutton()",
+      "source_file": "frontend/src/component/common/ThemedButton.jsx",
+      "source_location": "L5"
     },
     {
-      "id": "frontend_src_component_add_tickets_index_ticket",
-      "label": "Ticket()",
+      "id": "frontend_src_component_common_themedcard_themedcard",
+      "label": "ThemedCard()",
       "_callable": true,
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "ticket()",
-      "source_file": "frontend/src/component/add-tickets/index.jsx",
-      "source_location": "L184"
-    },
-    {
-      "id": "frontend_src_component_admin_examseatingengine_examseatingengine",
-      "label": "ExamSeatingEngine()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "examseatingengine()",
-      "source_file": "frontend/src/component/Admin/ExamSeatingEngine.jsx",
-      "source_location": "L40"
-    },
-    {
-      "id": "frontend_src_component_admin_leavemanagement_leavemanagement",
-      "label": "LeaveManagement()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "leavemanagement()",
-      "source_file": "frontend/src/component/Admin/LeaveManagement.jsx",
-      "source_location": "L37"
-    },
-    {
-      "id": "frontend_src_component_admin_reportsmanager_reportsmanager",
-      "label": "ReportsManager()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "reportsmanager()",
-      "source_file": "frontend/src/component/Admin/ReportsManager.jsx",
-      "source_location": "L14"
-    },
-    {
-      "id": "frontend_src_component_admin_studentsmanager_formatbranch",
-      "label": "formatBranch()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "formatbranch()",
-      "source_file": "frontend/src/component/Admin/StudentsManager.jsx",
-      "source_location": "L16"
-    },
-    {
-      "id": "frontend_src_component_admin_studentsmanager_studentsmanager",
-      "label": "StudentsManager()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "studentsmanager()",
-      "source_file": "frontend/src/component/Admin/StudentsManager.jsx",
-      "source_location": "L29"
-    },
-    {
-      "id": "frontend_src_component_attendancehistory_index_attendancehistory",
-      "label": "AttendanceHistory()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "attendancehistory()",
-      "source_file": "frontend/src/component/AttendanceHistory/index.jsx",
-      "source_location": "L34"
-    },
-    {
-      "id": "frontend_src_component_common_ui_sparkline_sparkline",
-      "label": "Sparkline()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "sparkline()",
-      "source_file": "frontend/src/component/common/ui/Sparkline.jsx",
-      "source_location": "L12"
+      "norm_label": "themedcard()",
+      "source_file": "frontend/src/component/common/ThemedCard.jsx",
+      "source_location": "L5"
     },
     {
       "id": "frontend_src_component_common_undotoast_undotoastprovider",
@@ -4344,7 +4140,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
       "norm_label": "undotoastprovider()",
       "source_file": "frontend/src/component/common/UndoToast.jsx",
@@ -4356,47 +4152,167 @@
       "_callable": true,
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
       "norm_label": "useundotoast()",
       "source_file": "frontend/src/component/common/UndoToast.jsx",
       "source_location": "L129"
     },
     {
-      "id": "frontend_src_component_parentdashboard_index_gradecolor",
-      "label": "gradeColor()",
+      "id": "frontend_src_component_profile_index_editmodal",
+      "label": "EditModal()",
       "_callable": true,
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "gradecolor()",
-      "source_file": "frontend/src/component/ParentDashboard/index.jsx",
-      "source_location": "L45"
+      "norm_label": "editmodal()",
+      "source_file": "frontend/src/component/profile/index.jsx",
+      "source_location": "L858"
     },
     {
-      "id": "frontend_src_component_parentdashboard_index_gradetone",
-      "label": "gradeTone()",
+      "id": "frontend_src_component_profile_index_errordisplay",
+      "label": "ErrorDisplay()",
       "_callable": true,
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "gradetone()",
-      "source_file": "frontend/src/component/ParentDashboard/index.jsx",
-      "source_location": "L39"
+      "norm_label": "errordisplay()",
+      "source_file": "frontend/src/component/profile/index.jsx",
+      "source_location": "L501"
     },
     {
-      "id": "frontend_src_component_parentdashboard_index_parentdashboard",
-      "label": "ParentDashboard()",
+      "id": "frontend_src_component_profile_index_infocard",
+      "label": "InfoCard()",
       "_callable": true,
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "parentdashboard()",
-      "source_file": "frontend/src/component/ParentDashboard/index.jsx",
-      "source_location": "L51"
+      "norm_label": "infocard()",
+      "source_file": "frontend/src/component/profile/index.jsx",
+      "source_location": "L705"
+    },
+    {
+      "id": "frontend_src_component_profile_index_infoitem",
+      "label": "InfoItem()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "infoitem()",
+      "source_file": "frontend/src/component/profile/index.jsx",
+      "source_location": "L845"
+    },
+    {
+      "id": "frontend_src_component_profile_index_loadingspinner",
+      "label": "LoadingSpinner()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "loadingspinner()",
+      "source_file": "frontend/src/component/profile/index.jsx",
+      "source_location": "L497"
+    },
+    {
+      "id": "frontend_src_component_profile_index_profile",
+      "label": "Profile()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "profile()",
+      "source_file": "frontend/src/component/profile/index.jsx",
+      "source_location": "L42"
+    },
+    {
+      "id": "frontend_src_component_profile_index_profilecard",
+      "label": "ProfileCard()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "profilecard()",
+      "source_file": "frontend/src/component/profile/index.jsx",
+      "source_location": "L514"
+    },
+    {
+      "id": "frontend_src_component_subjects_studentssubjects_studentssubjects",
+      "label": "StudentsSubjects()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "studentssubjects()",
+      "source_file": "frontend/src/component/Subjects/StudentsSubjects.jsx",
+      "source_location": "L5"
+    },
+    {
+      "id": "frontend_src_component_subjects_subjectscard_subjectcard",
+      "label": "SubjectCard()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "subjectcard()",
+      "source_file": "frontend/src/component/Subjects/SubjectsCard.jsx",
+      "source_location": "L8"
+    },
+    {
+      "id": "frontend_src_component_subjects_subjectsdetails_subjectdetails",
+      "label": "SubjectDetails()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "subjectdetails()",
+      "source_file": "frontend/src/component/Subjects/SubjectsDetails.jsx",
+      "source_location": "L8"
+    },
+    {
+      "id": "frontend_src_component_subjects_subjectsfilters_subjectfilters",
+      "label": "SubjectFilters()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "subjectfilters()",
+      "source_file": "frontend/src/component/Subjects/SubjectsFilters.jsx",
+      "source_location": "L16"
+    },
+    {
+      "id": "frontend_src_component_subjects_subjectslist_subjectslist",
+      "label": "SubjectsList()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "subjectslist()",
+      "source_file": "frontend/src/component/Subjects/SubjectsList.jsx",
+      "source_location": "L26"
+    },
+    {
+      "id": "frontend_src_component_subjects_teacherssubjects_teacherssubjects",
+      "label": "TeachersSubjects()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "teacherssubjects()",
+      "source_file": "frontend/src/component/Subjects/TeachersSubjects.jsx",
+      "source_location": "L5"
     },
     {
       "id": "frontend_src_component_teacherdashboard_index_hextorgbstr",
@@ -4404,7 +4320,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
       "norm_label": "hextorgbstr()",
       "source_file": "frontend/src/component/teacherDashboard/index.jsx",
@@ -4416,47 +4332,23 @@
       "_callable": true,
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
       "norm_label": "teacherdashboard()",
       "source_file": "frontend/src/component/teacherDashboard/index.jsx",
       "source_location": "L49"
     },
     {
-      "id": "frontend_src_contexts_permissionscontext_permissionsprovider",
-      "label": "PermissionsProvider()",
+      "id": "frontend_src_contexts_themecontexts_usetheme",
+      "label": "useTheme()",
       "_callable": true,
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "permissionsprovider()",
-      "source_file": "frontend/src/contexts/PermissionsContext.jsx",
-      "source_location": "L36"
-    },
-    {
-      "id": "frontend_src_contexts_permissionscontext_usepermissions",
-      "label": "usePermissions()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "usepermissions()",
-      "source_file": "frontend/src/contexts/PermissionsContext.jsx",
-      "source_location": "L102"
-    },
-    {
-      "id": "frontend_src_utils_dateutils_getlocaltodaystr",
-      "label": "getLocalTodayStr()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "getlocaltodaystr()",
-      "source_file": "frontend/src/utils/dateUtils.js",
-      "source_location": "L123"
+      "norm_label": "usetheme()",
+      "source_file": "frontend/src/contexts/ThemeContexts.jsx",
+      "source_location": "L16"
     },
     {
       "id": "backend_middleware_validate_validate",
@@ -5227,6 +5119,18 @@
       "source_location": "L3"
     },
     {
+      "id": "frontend_src_component_common_ui_panel_panel",
+      "label": "Panel()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "code",
+      "norm_label": "panel()",
+      "source_file": "frontend/src/component/common/ui/Panel.jsx",
+      "source_location": "L10"
+    },
+    {
       "id": "frontend_src_component_common_ui_popover_popover",
       "label": "Popover()",
       "_callable": true,
@@ -5261,6 +5165,18 @@
       "norm_label": "select()",
       "source_file": "frontend/src/component/common/ui/Select.jsx",
       "source_location": "L3"
+    },
+    {
+      "id": "frontend_src_component_common_ui_sparkline_sparkline",
+      "label": "Sparkline()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "code",
+      "norm_label": "sparkline()",
+      "source_file": "frontend/src/component/common/ui/Sparkline.jsx",
+      "source_location": "L12"
     },
     {
       "id": "frontend_src_component_common_ui_switch_switch",
@@ -5357,6 +5273,18 @@
       "norm_label": "studentalerts()",
       "source_file": "frontend/src/component/Student/StudentAlerts.jsx",
       "source_location": "L24"
+    },
+    {
+      "id": "frontend_src_component_superadmin_superadminmaintenancemodal_superadminmaintenancemodal",
+      "label": "SuperAdminMaintenanceModal()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "code",
+      "norm_label": "superadminmaintenancemodal()",
+      "source_file": "frontend/src/component/SuperAdmin/SuperAdminMaintenanceModal.jsx",
+      "source_location": "L26"
     },
     {
       "id": "frontend_src_component_userpopup_index_newuserpopup",
@@ -6571,6 +6499,42 @@
       "source_location": "L6"
     },
     {
+      "id": "frontend_src_component_admin_supportpanel_prioritybadge",
+      "label": "PriorityBadge()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 177,
+      "community_name": "SupportPanel.jsx",
+      "file_type": "code",
+      "norm_label": "prioritybadge()",
+      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
+      "source_location": "L64"
+    },
+    {
+      "id": "frontend_src_component_admin_supportpanel_statusbadge",
+      "label": "StatusBadge()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 177,
+      "community_name": "SupportPanel.jsx",
+      "file_type": "code",
+      "norm_label": "statusbadge()",
+      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
+      "source_location": "L59"
+    },
+    {
+      "id": "frontend_src_component_admin_supportpanel_supportpanel",
+      "label": "SupportPanel()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 177,
+      "community_name": "SupportPanel.jsx",
+      "file_type": "code",
+      "norm_label": "supportpanel()",
+      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
+      "source_location": "L76"
+    },
+    {
       "id": "frontend_src_component_admin_accreditationconsole_accreditationconsole",
       "label": "AccreditationConsole()",
       "_callable": true,
@@ -6751,6 +6715,18 @@
       "source_location": "L13"
     },
     {
+      "id": "frontend_src_component_common_ui_emptystate_emptystate",
+      "label": "EmptyState()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 178,
+      "community_name": "api",
+      "file_type": "code",
+      "norm_label": "emptystate()",
+      "source_file": "frontend/src/component/common/ui/EmptyState.jsx",
+      "source_location": "L5"
+    },
+    {
       "id": "frontend_src_component_common_ui_input_input",
       "label": "Input()",
       "_callable": true,
@@ -6871,18 +6847,6 @@
       "source_location": "L29"
     },
     {
-      "id": "frontend_src_component_library_librarymanager_librarymanager",
-      "label": "LibraryManager()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 178,
-      "community_name": "api",
-      "file_type": "code",
-      "norm_label": "librarymanager()",
-      "source_file": "frontend/src/component/Library/LibraryManager.jsx",
-      "source_location": "L39"
-    },
-    {
       "id": "frontend_src_component_library_studentlibraryview_studentlibraryview",
       "label": "StudentLibraryView()",
       "_callable": true,
@@ -6905,6 +6869,30 @@
       "norm_label": "sectionmentorcohort()",
       "source_file": "frontend/src/component/Teacher/SectionMentorCohort.jsx",
       "source_location": "L39"
+    },
+    {
+      "id": "frontend_src_component_teacher_teacheralerts_teacheralerts",
+      "label": "TeacherAlerts()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 178,
+      "community_name": "api",
+      "file_type": "code",
+      "norm_label": "teacheralerts()",
+      "source_file": "frontend/src/component/Teacher/TeacherAlerts.jsx",
+      "source_location": "L17"
+    },
+    {
+      "id": "frontend_src_contexts_toastcontext_toastprovider",
+      "label": "ToastProvider()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 178,
+      "community_name": "api",
+      "file_type": "code",
+      "norm_label": "toastprovider()",
+      "source_file": "frontend/src/contexts/ToastContext.jsx",
+      "source_location": "L38"
     },
     {
       "id": "frontend_src_contexts_toastcontext_usetoast",
@@ -7121,6 +7109,42 @@
       "norm_label": "create()",
       "source_file": "frontend/src/stores/createStore.js",
       "source_location": "L14"
+    },
+    {
+      "id": "frontend_src_component_parentdashboard_index_gradecolor",
+      "label": "gradeColor()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 182,
+      "community_name": "ParentDashboard/index.jsx",
+      "file_type": "code",
+      "norm_label": "gradecolor()",
+      "source_file": "frontend/src/component/ParentDashboard/index.jsx",
+      "source_location": "L45"
+    },
+    {
+      "id": "frontend_src_component_parentdashboard_index_gradetone",
+      "label": "gradeTone()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 182,
+      "community_name": "ParentDashboard/index.jsx",
+      "file_type": "code",
+      "norm_label": "gradetone()",
+      "source_file": "frontend/src/component/ParentDashboard/index.jsx",
+      "source_location": "L39"
+    },
+    {
+      "id": "frontend_src_component_parentdashboard_index_parentdashboard",
+      "label": "ParentDashboard()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 182,
+      "community_name": "ParentDashboard/index.jsx",
+      "file_type": "code",
+      "norm_label": "parentdashboard()",
+      "source_file": "frontend/src/component/ParentDashboard/index.jsx",
+      "source_location": "L51"
     },
     {
       "id": "backend_services_emailsequenceservice_emailsequenceservice_createsequence",
@@ -8088,7 +8112,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "academicstructure()",
       "source_file": "frontend/src/component/Admin/AcademicStructure.jsx",
@@ -8100,7 +8124,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "emptybranch()",
       "source_file": "frontend/src/component/Admin/AcademicStructure.jsx",
@@ -8112,11 +8136,35 @@
       "_callable": true,
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "emptycourseform()",
       "source_file": "frontend/src/component/Admin/AcademicStructure.jsx",
       "source_location": "L39"
+    },
+    {
+      "id": "frontend_src_component_admin_announcements_announcements",
+      "label": "Announcements()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "announcements()",
+      "source_file": "frontend/src/component/Admin/Announcements.jsx",
+      "source_location": "L22"
+    },
+    {
+      "id": "frontend_src_component_admin_examhallmanager_examhallmanager",
+      "label": "ExamHallManager()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "examhallmanager()",
+      "source_file": "frontend/src/component/Admin/ExamHallManager.jsx",
+      "source_location": "L26"
     },
     {
       "id": "frontend_src_component_admin_rolemanager_rolemanager",
@@ -8124,11 +8172,23 @@
       "_callable": true,
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "rolemanager()",
       "source_file": "frontend/src/component/Admin/RoleManager.jsx",
       "source_location": "L179"
+    },
+    {
+      "id": "frontend_src_component_admin_sladashboard_sladashboard",
+      "label": "SLADashboard()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "sladashboard()",
+      "source_file": "frontend/src/component/Admin/SLADashboard.jsx",
+      "source_location": "L31"
     },
     {
       "id": "frontend_src_component_events_eventmanager_eventmanager",
@@ -8136,11 +8196,35 @@
       "_callable": true,
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "eventmanager()",
       "source_file": "frontend/src/component/Events/EventManager.jsx",
       "source_location": "L46"
+    },
+    {
+      "id": "frontend_src_component_grademanager_grademanager",
+      "label": "GradeManager()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "grademanager()",
+      "source_file": "frontend/src/component/GradeManager.jsx",
+      "source_location": "L26"
+    },
+    {
+      "id": "frontend_src_component_library_librarymanager_librarymanager",
+      "label": "LibraryManager()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "librarymanager()",
+      "source_file": "frontend/src/component/Library/LibraryManager.jsx",
+      "source_location": "L39"
     },
     {
       "id": "frontend_src_component_lms_coursehub_coursehub",
@@ -8148,11 +8232,59 @@
       "_callable": true,
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "coursehub()",
       "source_file": "frontend/src/component/LMS/CourseHub.jsx",
       "source_location": "L54"
+    },
+    {
+      "id": "frontend_src_component_student_leaveapplication_leaveapplication",
+      "label": "LeaveApplication()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "leaveapplication()",
+      "source_file": "frontend/src/component/Student/LeaveApplication.jsx",
+      "source_location": "L55"
+    },
+    {
+      "id": "frontend_src_component_superadmin_planmanager_planmanager",
+      "label": "PlanManager()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "planmanager()",
+      "source_file": "frontend/src/component/SuperAdmin/PlanManager.jsx",
+      "source_location": "L109"
+    },
+    {
+      "id": "frontend_src_component_superadmin_superadminslaledgermodal_superadminslaledgermodal",
+      "label": "SuperAdminSLALedgerModal()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "superadminslaledgermodal()",
+      "source_file": "frontend/src/component/SuperAdmin/SuperAdminSLALedgerModal.jsx",
+      "source_location": "L30"
+    },
+    {
+      "id": "frontend_src_contexts_confirmcontext_useconfirm",
+      "label": "useConfirm()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "useconfirm()",
+      "source_file": "frontend/src/contexts/ConfirmContext.jsx",
+      "source_location": "L77"
     },
     {
       "id": "frontend_src_utils_indexeddbstorage_cleardraft",
@@ -8160,7 +8292,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "cleardraft()",
       "source_file": "frontend/src/utils/indexedDBStorage.js",
@@ -8172,7 +8304,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "getdraft()",
       "source_file": "frontend/src/utils/indexedDBStorage.js",
@@ -8184,7 +8316,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "loaddraft()",
       "source_file": "frontend/src/utils/indexedDBStorage.js",
@@ -8196,7 +8328,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "opendatabase()",
       "source_file": "frontend/src/utils/indexedDBStorage.js",
@@ -8208,7 +8340,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "savedraft()",
       "source_file": "frontend/src/utils/indexedDBStorage.js",
@@ -8220,7 +8352,7 @@
       "_callable": true,
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "useformdraft()",
       "source_file": "frontend/src/utils/useFormDraft.js",
@@ -9811,16 +9943,52 @@
       "source_location": "L195"
     },
     {
-      "id": "frontend_src_component_admin_announcements_announcements",
-      "label": "Announcements()",
+      "id": "frontend_src_app_protected",
+      "label": "Protected()",
       "_callable": true,
       "_origin": "ast",
       "community": 3,
       "community_name": "logError",
       "file_type": "code",
-      "norm_label": "announcements()",
-      "source_file": "frontend/src/component/Admin/Announcements.jsx",
-      "source_location": "L22"
+      "norm_label": "protected()",
+      "source_file": "frontend/src/App.js",
+      "source_location": "L248"
+    },
+    {
+      "id": "frontend_src_component_add_tickets_index_fileuploadarea",
+      "label": "FileUploadArea()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "fileuploadarea()",
+      "source_file": "frontend/src/component/add-tickets/index.jsx",
+      "source_location": "L74"
+    },
+    {
+      "id": "frontend_src_component_add_tickets_index_inputfield",
+      "label": "InputField()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "inputfield()",
+      "source_file": "frontend/src/component/add-tickets/index.jsx",
+      "source_location": "L53"
+    },
+    {
+      "id": "frontend_src_component_add_tickets_index_ticket",
+      "label": "Ticket()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "ticket()",
+      "source_file": "frontend/src/component/add-tickets/index.jsx",
+      "source_location": "L184"
     },
     {
       "id": "frontend_src_component_admin_assignsubjects_assignsubjects",
@@ -9835,18 +10003,6 @@
       "source_location": "L48"
     },
     {
-      "id": "frontend_src_component_admin_examhallmanager_examhallmanager",
-      "label": "ExamHallManager()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "examhallmanager()",
-      "source_file": "frontend/src/component/Admin/ExamHallManager.jsx",
-      "source_location": "L26"
-    },
-    {
       "id": "frontend_src_component_admin_exammanager_exammanager",
       "label": "ExamManager()",
       "_callable": true,
@@ -9857,6 +10013,18 @@
       "norm_label": "exammanager()",
       "source_file": "frontend/src/component/Admin/ExamManager.jsx",
       "source_location": "L60"
+    },
+    {
+      "id": "frontend_src_component_admin_examseatingengine_examseatingengine",
+      "label": "ExamSeatingEngine()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "examseatingengine()",
+      "source_file": "frontend/src/component/Admin/ExamSeatingEngine.jsx",
+      "source_location": "L40"
     },
     {
       "id": "frontend_src_component_admin_examstructureconfig_examstructureconfig",
@@ -9883,16 +10051,16 @@
       "source_location": "L12"
     },
     {
-      "id": "frontend_src_component_admin_feemanager_feemanager",
-      "label": "FeeManager()",
+      "id": "frontend_src_component_admin_leavemanagement_leavemanagement",
+      "label": "LeaveManagement()",
       "_callable": true,
       "_origin": "ast",
       "community": 3,
       "community_name": "logError",
       "file_type": "code",
-      "norm_label": "feemanager()",
-      "source_file": "frontend/src/component/Admin/FeeManager.jsx",
-      "source_location": "L25"
+      "norm_label": "leavemanagement()",
+      "source_file": "frontend/src/component/Admin/LeaveManagement.jsx",
+      "source_location": "L37"
     },
     {
       "id": "frontend_src_component_admin_managesubjects_managesubjects",
@@ -9907,16 +10075,40 @@
       "source_location": "L80"
     },
     {
-      "id": "frontend_src_component_admin_sladashboard_sladashboard",
-      "label": "SLADashboard()",
+      "id": "frontend_src_component_admin_reportsmanager_reportsmanager",
+      "label": "ReportsManager()",
       "_callable": true,
       "_origin": "ast",
       "community": 3,
       "community_name": "logError",
       "file_type": "code",
-      "norm_label": "sladashboard()",
-      "source_file": "frontend/src/component/Admin/SLADashboard.jsx",
-      "source_location": "L31"
+      "norm_label": "reportsmanager()",
+      "source_file": "frontend/src/component/Admin/ReportsManager.jsx",
+      "source_location": "L14"
+    },
+    {
+      "id": "frontend_src_component_admin_studentsmanager_formatbranch",
+      "label": "formatBranch()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "formatbranch()",
+      "source_file": "frontend/src/component/Admin/StudentsManager.jsx",
+      "source_location": "L16"
+    },
+    {
+      "id": "frontend_src_component_admin_studentsmanager_studentsmanager",
+      "label": "StudentsManager()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "studentsmanager()",
+      "source_file": "frontend/src/component/Admin/StudentsManager.jsx",
+      "source_location": "L29"
     },
     {
       "id": "frontend_src_component_admin_tenantsettings_tenantsettings",
@@ -9943,28 +10135,16 @@
       "source_location": "L66"
     },
     {
-      "id": "frontend_src_component_calendar_academiccalendar_academiccalendar",
-      "label": "AcademicCalendar()",
+      "id": "frontend_src_component_attendancehistory_index_attendancehistory",
+      "label": "AttendanceHistory()",
       "_callable": true,
       "_origin": "ast",
       "community": 3,
       "community_name": "logError",
       "file_type": "code",
-      "norm_label": "academiccalendar()",
-      "source_file": "frontend/src/component/Calendar/AcademicCalendar.jsx",
-      "source_location": "L81"
-    },
-    {
-      "id": "frontend_src_component_common_ui_panel_panel",
-      "label": "Panel()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "panel()",
-      "source_file": "frontend/src/component/common/ui/Panel.jsx",
-      "source_location": "L10"
+      "norm_label": "attendancehistory()",
+      "source_file": "frontend/src/component/AttendanceHistory/index.jsx",
+      "source_location": "L34"
     },
     {
       "id": "frontend_src_component_dashboard_index_hextorgbstr",
@@ -10015,112 +10195,16 @@
       "source_location": "L27"
     },
     {
-      "id": "frontend_src_component_grademanager_grademanager",
-      "label": "GradeManager()",
+      "id": "frontend_src_component_examschedule_examschedule",
+      "label": "ExamSchedule()",
       "_callable": true,
       "_origin": "ast",
       "community": 3,
       "community_name": "logError",
       "file_type": "code",
-      "norm_label": "grademanager()",
-      "source_file": "frontend/src/component/GradeManager.jsx",
-      "source_location": "L26"
-    },
-    {
-      "id": "frontend_src_component_profile_index_editmodal",
-      "label": "EditModal()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "editmodal()",
-      "source_file": "frontend/src/component/profile/index.jsx",
-      "source_location": "L858"
-    },
-    {
-      "id": "frontend_src_component_profile_index_errordisplay",
-      "label": "ErrorDisplay()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "errordisplay()",
-      "source_file": "frontend/src/component/profile/index.jsx",
-      "source_location": "L501"
-    },
-    {
-      "id": "frontend_src_component_profile_index_infocard",
-      "label": "InfoCard()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "infocard()",
-      "source_file": "frontend/src/component/profile/index.jsx",
-      "source_location": "L705"
-    },
-    {
-      "id": "frontend_src_component_profile_index_infoitem",
-      "label": "InfoItem()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "infoitem()",
-      "source_file": "frontend/src/component/profile/index.jsx",
-      "source_location": "L845"
-    },
-    {
-      "id": "frontend_src_component_profile_index_loadingspinner",
-      "label": "LoadingSpinner()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "loadingspinner()",
-      "source_file": "frontend/src/component/profile/index.jsx",
-      "source_location": "L497"
-    },
-    {
-      "id": "frontend_src_component_profile_index_profile",
-      "label": "Profile()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "profile()",
-      "source_file": "frontend/src/component/profile/index.jsx",
-      "source_location": "L42"
-    },
-    {
-      "id": "frontend_src_component_profile_index_profilecard",
-      "label": "ProfileCard()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "profilecard()",
-      "source_file": "frontend/src/component/profile/index.jsx",
-      "source_location": "L514"
-    },
-    {
-      "id": "frontend_src_component_student_leaveapplication_leaveapplication",
-      "label": "LeaveApplication()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "leaveapplication()",
-      "source_file": "frontend/src/component/Student/LeaveApplication.jsx",
-      "source_location": "L55"
+      "norm_label": "examschedule()",
+      "source_file": "frontend/src/component/ExamSchedule.jsx",
+      "source_location": "L12"
     },
     {
       "id": "frontend_src_component_superadmin_leadmanager_leadmanager",
@@ -10147,18 +10231,6 @@
       "source_location": "L41"
     },
     {
-      "id": "frontend_src_component_superadmin_superadminmaintenancemodal_superadminmaintenancemodal",
-      "label": "SuperAdminMaintenanceModal()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "superadminmaintenancemodal()",
-      "source_file": "frontend/src/component/SuperAdmin/SuperAdminMaintenanceModal.jsx",
-      "source_location": "L26"
-    },
-    {
       "id": "frontend_src_component_superadmin_superadminmonitoring_prettymethod",
       "label": "prettyMethod()",
       "_callable": true,
@@ -10181,18 +10253,6 @@
       "norm_label": "superadminmonitoring()",
       "source_file": "frontend/src/component/SuperAdmin/SuperAdminMonitoring.jsx",
       "source_location": "L39"
-    },
-    {
-      "id": "frontend_src_component_superadmin_superadminslaledgermodal_superadminslaledgermodal",
-      "label": "SuperAdminSLALedgerModal()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "superadminslaledgermodal()",
-      "source_file": "frontend/src/component/SuperAdmin/SuperAdminSLALedgerModal.jsx",
-      "source_location": "L30"
     },
     {
       "id": "frontend_src_component_superadmin_supportdashboard_supportdashboard",
@@ -10252,31 +10312,31 @@
       "file_type": "code",
       "norm_label": "leaveapprovalqueue()",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L37"
+      "source_location": "L39"
     },
     {
-      "id": "frontend_src_component_teacher_teacheralerts_teacheralerts",
-      "label": "TeacherAlerts()",
+      "id": "frontend_src_contexts_permissionscontext_permissionsprovider",
+      "label": "PermissionsProvider()",
       "_callable": true,
       "_origin": "ast",
       "community": 3,
       "community_name": "logError",
       "file_type": "code",
-      "norm_label": "teacheralerts()",
-      "source_file": "frontend/src/component/Teacher/TeacherAlerts.jsx",
-      "source_location": "L17"
+      "norm_label": "permissionsprovider()",
+      "source_file": "frontend/src/contexts/PermissionsContext.jsx",
+      "source_location": "L36"
     },
     {
-      "id": "frontend_src_contexts_confirmcontext_useconfirm",
-      "label": "useConfirm()",
+      "id": "frontend_src_contexts_permissionscontext_usepermissions",
+      "label": "usePermissions()",
       "_callable": true,
       "_origin": "ast",
       "community": 3,
       "community_name": "logError",
       "file_type": "code",
-      "norm_label": "useconfirm()",
-      "source_file": "frontend/src/contexts/ConfirmContext.jsx",
-      "source_location": "L77"
+      "norm_label": "usepermissions()",
+      "source_file": "frontend/src/contexts/PermissionsContext.jsx",
+      "source_location": "L102"
     },
     {
       "id": "frontend_src_utils_branchhelper_isbranchinlist",
@@ -10325,6 +10385,18 @@
       "norm_label": "formatdatetime()",
       "source_file": "frontend/src/utils/dateUtils.js",
       "source_location": "L55"
+    },
+    {
+      "id": "frontend_src_utils_dateutils_getlocaltodaystr",
+      "label": "getLocalTodayStr()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "getlocaltodaystr()",
+      "source_file": "frontend/src/utils/dateUtils.js",
+      "source_location": "L123"
     },
     {
       "id": "frontend_src_utils_dateutils_tolocaldatestr",
@@ -12643,18 +12715,6 @@
       "source_location": "L7"
     },
     {
-      "id": "frontend_src_component_superadmin_planmanager_planmanager",
-      "label": "PlanManager()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 48,
-      "community_name": "App.js",
-      "file_type": "code",
-      "norm_label": "planmanager()",
-      "source_file": "frontend/src/component/SuperAdmin/PlanManager.jsx",
-      "source_location": "L109"
-    },
-    {
       "id": "frontend_src_component_timetableview_parsegrouped",
       "label": "parseGrouped()",
       "_callable": true,
@@ -12689,18 +12749,6 @@
       "norm_label": "confirmprovider()",
       "source_file": "frontend/src/contexts/ConfirmContext.jsx",
       "source_location": "L10"
-    },
-    {
-      "id": "frontend_src_contexts_toastcontext_toastprovider",
-      "label": "ToastProvider()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 48,
-      "community_name": "App.js",
-      "file_type": "code",
-      "norm_label": "toastprovider()",
-      "source_file": "frontend/src/contexts/ToastContext.jsx",
-      "source_location": "L38"
     },
     {
       "id": "frontend_src_hooks_usemaintenance_usemaintenance",
@@ -14479,42 +14527,6 @@
       "source_location": "L6"
     },
     {
-      "id": "frontend_src_component_admin_supportpanel_prioritybadge",
-      "label": "PriorityBadge()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "prioritybadge()",
-      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
-      "source_location": "L64"
-    },
-    {
-      "id": "frontend_src_component_admin_supportpanel_statusbadge",
-      "label": "StatusBadge()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "statusbadge()",
-      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
-      "source_location": "L59"
-    },
-    {
-      "id": "frontend_src_component_admin_supportpanel_supportpanel",
-      "label": "SupportPanel()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "supportpanel()",
-      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
-      "source_location": "L76"
-    },
-    {
       "id": "frontend_src_component_attendancedetailmodal_index_attendancedetailmodal",
       "label": "AttendanceDetailModal()",
       "_callable": true,
@@ -14561,6 +14573,18 @@
       "norm_label": "safeformatdate()",
       "source_file": "frontend/src/component/AttendanceTable/index.jsx",
       "source_location": "L53"
+    },
+    {
+      "id": "frontend_src_component_calendar_academiccalendar_academiccalendar",
+      "label": "AcademicCalendar()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 65,
+      "community_name": "lucide-react",
+      "file_type": "code",
+      "norm_label": "academiccalendar()",
+      "source_file": "frontend/src/component/Calendar/AcademicCalendar.jsx",
+      "source_location": "L81"
     },
     {
       "id": "frontend_src_component_campusaccess_studentturnstilepass_studentturnstilepass",
@@ -14657,18 +14681,6 @@
       "norm_label": "routetransition()",
       "source_file": "frontend/src/component/common/RouteTransition.jsx",
       "source_location": "L6"
-    },
-    {
-      "id": "frontend_src_component_common_ui_emptystate_emptystate",
-      "label": "EmptyState()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "emptystate()",
-      "source_file": "frontend/src/component/common/ui/EmptyState.jsx",
-      "source_location": "L5"
     },
     {
       "id": "frontend_src_component_common_ui_stattile_stattile",
@@ -14789,18 +14801,6 @@
       "norm_label": "ugccompliancegauge()",
       "source_file": "frontend/src/component/Dashboard/UGCComplianceGauge.jsx",
       "source_location": "L8"
-    },
-    {
-      "id": "frontend_src_component_examschedule_examschedule",
-      "label": "ExamSchedule()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "examschedule()",
-      "source_file": "frontend/src/component/ExamSchedule.jsx",
-      "source_location": "L12"
     },
     {
       "id": "frontend_src_component_feeportal_feeportal",
@@ -22325,12 +22325,12 @@
     },
     {
       "id": "backend_tests_institutionalidentitysuite_test_normalizetoken_normalizedomain_compilepattern_generateinstitutionalemail_reserved_usernames",
-      "label": "{\n  normalizeToken,\n  normalizeDomain,\n  compilePattern,\n  generateInstitutionalEmail,\n  RESERVED_USERNAMES,\n}",
+      "label": "{\r\n  normalizeToken,\r\n  normalizeDomain,\r\n  compilePattern,\r\n  generateInstitutionalEmail,\r\n  RESERVED_USERNAMES,\r\n}",
       "_origin": "ast",
       "community": 131,
       "community_name": "identityProvisioningService.js",
       "file_type": "code",
-      "norm_label": "{\n  normalizetoken,\n  normalizedomain,\n  compilepattern,\n  generateinstitutionalemail,\n  reserved_usernames,\n}",
+      "norm_label": "{\r\n  normalizetoken,\r\n  normalizedomain,\r\n  compilepattern,\r\n  generateinstitutionalemail,\r\n  reserved_usernames,\r\n}",
       "source_file": "backend/tests/institutionalIdentitySuite.test.js",
       "source_location": "L2"
     },
@@ -24403,44 +24403,11 @@
       "source_location": "L32"
     },
     {
-      "id": "frontend_src_app_studentsubjects",
-      "label": "StudentSubjects",
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "studentsubjects",
-      "source_file": "frontend/src/App.js",
-      "source_location": "L44"
-    },
-    {
-      "id": "frontend_src_app_subjectlist",
-      "label": "SubjectList",
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "subjectlist",
-      "source_file": "frontend/src/App.js",
-      "source_location": "L43"
-    },
-    {
-      "id": "frontend_src_app_teachersubjects",
-      "label": "TeacherSubjects",
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "teachersubjects",
-      "source_file": "frontend/src/App.js",
-      "source_location": "L45"
-    },
-    {
       "id": "frontend_src_app_uploadenrollments",
       "label": "UploadEnrollments",
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "uploadenrollments",
       "source_file": "frontend/src/App.js",
@@ -24451,7 +24418,7 @@
       "label": "UploadEnrollments.jsx",
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "uploadenrollments.jsx",
       "source_file": "frontend/src/component/Admin/UploadEnrollments.jsx",
@@ -24462,7 +24429,7 @@
       "label": "DowngradeWarningModal.jsx",
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "downgradewarningmodal.jsx",
       "source_file": "frontend/src/component/common/DowngradeWarningModal.jsx",
@@ -24473,7 +24440,7 @@
       "label": "moduleLabels",
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "modulelabels",
       "source_file": "frontend/src/component/common/DowngradeWarningModal.jsx",
@@ -24484,7 +24451,7 @@
       "label": "ZOMATO_EMOTIONAL_QUOTES",
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "zomato_emotional_quotes",
       "source_file": "frontend/src/component/common/DowngradeWarningModal.jsx",
@@ -24495,7 +24462,7 @@
       "label": "PlanGate.jsx",
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "plangate.jsx",
       "source_file": "frontend/src/component/common/PlanGate.jsx",
@@ -24506,7 +24473,7 @@
       "label": "moduleLabels",
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "modulelabels",
       "source_file": "frontend/src/component/common/PlanGate.jsx",
@@ -24517,32 +24484,10 @@
       "label": "PricingModal.jsx",
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "pricingmodal.jsx",
       "source_file": "frontend/src/component/common/PricingModal.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_common_themedbutton",
-      "label": "ThemedButton.jsx",
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "themedbutton.jsx",
-      "source_file": "frontend/src/component/common/ThemedButton.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_common_themedcard",
-      "label": "ThemedCard.jsx",
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "themedcard.jsx",
-      "source_file": "frontend/src/component/common/ThemedCard.jsx",
       "source_location": "L1"
     },
     {
@@ -24550,87 +24495,10 @@
       "label": "TrialBanner.jsx",
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "trialbanner.jsx",
       "source_file": "frontend/src/component/common/TrialBanner.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_subjects_studentssubjects",
-      "label": "StudentsSubjects.jsx",
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "studentssubjects.jsx",
-      "source_file": "frontend/src/component/Subjects/StudentsSubjects.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_subjects_subjectscard",
-      "label": "SubjectsCard.jsx",
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "subjectscard.jsx",
-      "source_file": "frontend/src/component/Subjects/SubjectsCard.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_subjects_subjectsdetails",
-      "label": "SubjectsDetails.jsx",
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "subjectsdetails.jsx",
-      "source_file": "frontend/src/component/Subjects/SubjectsDetails.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_subjects_subjectsfilters",
-      "label": "SubjectsFilters.jsx",
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "subjectsfilters.jsx",
-      "source_file": "frontend/src/component/Subjects/SubjectsFilters.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_subjects_subjectslist",
-      "label": "SubjectsList.jsx",
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "subjectslist.jsx",
-      "source_file": "frontend/src/component/Subjects/SubjectsList.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_subjects_teacherssubjects",
-      "label": "TeachersSubjects.jsx",
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "teacherssubjects.jsx",
-      "source_file": "frontend/src/component/Subjects/TeachersSubjects.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_contexts_themecontexts",
-      "label": "ThemeContexts.jsx",
-      "_origin": "ast",
-      "community": 144,
-      "community_name": "useTheme",
-      "file_type": "code",
-      "norm_label": "themecontexts.jsx",
-      "source_file": "frontend/src/contexts/ThemeContexts.jsx",
       "source_location": "L1"
     },
     {
@@ -24638,7 +24506,7 @@
       "label": "utils/billing.js",
       "_origin": "ast",
       "community": 144,
-      "community_name": "useTheme",
+      "community_name": "PricingModal.jsx",
       "file_type": "code",
       "norm_label": "utils/billing.js",
       "source_file": "frontend/src/utils/billing.js",
@@ -25635,143 +25503,88 @@
       "source_location": "L93"
     },
     {
-      "id": "frontend_src_app_attendancehistory",
-      "label": "AttendanceHistory",
+      "id": "frontend_src_app_profile",
+      "label": "Profile",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "attendancehistory",
+      "norm_label": "profile",
       "source_file": "frontend/src/App.js",
-      "source_location": "L38"
+      "source_location": "L36"
     },
     {
-      "id": "frontend_src_app_parentdashboard",
-      "label": "ParentDashboard",
+      "id": "frontend_src_app_studentsubjects",
+      "label": "StudentSubjects",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "parentdashboard",
+      "norm_label": "studentsubjects",
       "source_file": "frontend/src/App.js",
-      "source_location": "L69"
+      "source_location": "L44"
     },
     {
-      "id": "frontend_src_app_reportsmanager",
-      "label": "ReportsManager",
+      "id": "frontend_src_app_subjectlist",
+      "label": "SubjectList",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "reportsmanager",
+      "norm_label": "subjectlist",
       "source_file": "frontend/src/App.js",
-      "source_location": "L89"
+      "source_location": "L43"
     },
     {
       "id": "frontend_src_app_teacherdashboard",
       "label": "TeacherDashboard",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
       "norm_label": "teacherdashboard",
       "source_file": "frontend/src/App.js",
       "source_location": "L33"
     },
     {
-      "id": "frontend_src_app_ticket",
-      "label": "Ticket",
+      "id": "frontend_src_app_teachersubjects",
+      "label": "TeacherSubjects",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "ticket",
+      "norm_label": "teachersubjects",
       "source_file": "frontend/src/App.js",
-      "source_location": "L32"
+      "source_location": "L45"
     },
     {
-      "id": "frontend_src_component_add_tickets_index",
-      "label": "add-tickets/index.jsx",
+      "id": "frontend_src_component_common_themedbutton",
+      "label": "ThemedButton.jsx",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "add-tickets/index.jsx",
-      "source_file": "frontend/src/component/add-tickets/index.jsx",
+      "norm_label": "themedbutton.jsx",
+      "source_file": "frontend/src/component/common/ThemedButton.jsx",
       "source_location": "L1"
     },
     {
-      "id": "frontend_src_component_add_tickets_index_allowed_file_types",
-      "label": "ALLOWED_FILE_TYPES",
+      "id": "frontend_src_component_common_themedcard",
+      "label": "ThemedCard.jsx",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "allowed_file_types",
-      "source_file": "frontend/src/component/add-tickets/index.jsx",
-      "source_location": "L35"
-    },
-    {
-      "id": "frontend_src_component_add_tickets_index_reason_options",
-      "label": "REASON_OPTIONS",
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "reason_options",
-      "source_file": "frontend/src/component/add-tickets/index.jsx",
-      "source_location": "L44"
-    },
-    {
-      "id": "frontend_src_component_admin_reportsmanager",
-      "label": "ReportsManager.jsx",
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "reportsmanager.jsx",
-      "source_file": "frontend/src/component/Admin/ReportsManager.jsx",
+      "norm_label": "themedcard.jsx",
+      "source_file": "frontend/src/component/common/ThemedCard.jsx",
       "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_attendancehistory_index",
-      "label": "AttendanceHistory/index.jsx",
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "attendancehistory/index.jsx",
-      "source_file": "frontend/src/component/AttendanceHistory/index.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_common_ui_sparkline",
-      "label": "Sparkline.jsx",
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "sparkline.jsx",
-      "source_file": "frontend/src/component/common/ui/Sparkline.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_common_ui_sparkline_colormap",
-      "label": "colorMap",
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "colormap",
-      "source_file": "frontend/src/component/common/ui/Sparkline.jsx",
-      "source_location": "L4"
     },
     {
       "id": "frontend_src_component_common_undotoast",
       "label": "UndoToast.jsx",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
       "norm_label": "undotoast.jsx",
       "source_file": "frontend/src/component/common/UndoToast.jsx",
@@ -25782,88 +25595,110 @@
       "label": "UndoToastContext",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
       "norm_label": "undotoastcontext",
       "source_file": "frontend/src/component/common/UndoToast.jsx",
       "source_location": "L3"
     },
     {
-      "id": "frontend_src_component_parentdashboard_index",
-      "label": "ParentDashboard/index.jsx",
+      "id": "frontend_src_component_profile_index",
+      "label": "profile/index.jsx",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "parentdashboard/index.jsx",
-      "source_file": "frontend/src/component/ParentDashboard/index.jsx",
+      "norm_label": "profile/index.jsx",
+      "source_file": "frontend/src/component/profile/index.jsx",
       "source_location": "L1"
     },
     {
-      "id": "frontend_src_component_parentdashboard_index_colors",
-      "label": "COLORS",
+      "id": "frontend_src_component_subjects_studentssubjects",
+      "label": "StudentsSubjects.jsx",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "colors",
-      "source_file": "frontend/src/component/ParentDashboard/index.jsx",
-      "source_location": "L37"
+      "norm_label": "studentssubjects.jsx",
+      "source_file": "frontend/src/component/Subjects/StudentsSubjects.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_subjects_subjectscard",
+      "label": "SubjectsCard.jsx",
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "subjectscard.jsx",
+      "source_file": "frontend/src/component/Subjects/SubjectsCard.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_subjects_subjectsdetails",
+      "label": "SubjectsDetails.jsx",
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "subjectsdetails.jsx",
+      "source_file": "frontend/src/component/Subjects/SubjectsDetails.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_subjects_subjectsfilters",
+      "label": "SubjectsFilters.jsx",
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "subjectsfilters.jsx",
+      "source_file": "frontend/src/component/Subjects/SubjectsFilters.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_subjects_subjectslist",
+      "label": "SubjectsList.jsx",
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "subjectslist.jsx",
+      "source_file": "frontend/src/component/Subjects/SubjectsList.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_subjects_teacherssubjects",
+      "label": "TeachersSubjects.jsx",
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "useTheme",
+      "file_type": "code",
+      "norm_label": "teacherssubjects.jsx",
+      "source_file": "frontend/src/component/Subjects/TeachersSubjects.jsx",
+      "source_location": "L1"
     },
     {
       "id": "frontend_src_component_teacherdashboard_index",
       "label": "teacherDashboard/index.jsx",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
       "norm_label": "teacherdashboard/index.jsx",
       "source_file": "frontend/src/component/teacherDashboard/index.jsx",
       "source_location": "L1"
     },
     {
-      "id": "frontend_src_contexts_permissionscontext",
-      "label": "PermissionsContext.jsx",
+      "id": "frontend_src_contexts_themecontexts",
+      "label": "ThemeContexts.jsx",
       "_origin": "ast",
       "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
+      "community_name": "useTheme",
       "file_type": "code",
-      "norm_label": "permissionscontext.jsx",
-      "source_file": "frontend/src/contexts/PermissionsContext.jsx",
+      "norm_label": "themecontexts.jsx",
+      "source_file": "frontend/src/contexts/ThemeContexts.jsx",
       "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_contexts_permissionscontext_baseline_permissions",
-      "label": "BASELINE_PERMISSIONS",
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "baseline_permissions",
-      "source_file": "frontend/src/contexts/PermissionsContext.jsx",
-      "source_location": "L7"
-    },
-    {
-      "id": "frontend_src_contexts_permissionscontext_permissionscontext",
-      "label": "PermissionsContext",
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "code",
-      "norm_label": "permissionscontext",
-      "source_file": "frontend/src/contexts/PermissionsContext.jsx",
-      "source_location": "L27"
-    },
-    {
-      "id": "ref_recharts",
-      "label": "recharts",
-      "_origin": "ast",
-      "community": 152,
-      "community_name": "AttendanceHistory/index.jsx",
-      "file_type": "concept",
-      "norm_label": "recharts",
-      "source_file": "frontend/package.json",
-      "source_location": "L28"
     },
     {
       "id": "backend_middleware_validate",
@@ -26241,12 +26076,12 @@
     },
     {
       "id": "backend_routes_accreditationroutes_getnaacsummary_getnirfdata_getaccreditationauditproof_updateaccreditationconfig_exportaccreditationreport",
-      "label": "{\n  getNAACSummary,\n  getNIRFData,\n  getAccreditationAuditProof,\n  updateAccreditationConfig,\n  exportAccreditationReport,\n}",
+      "label": "{\r\n  getNAACSummary,\r\n  getNIRFData,\r\n  getAccreditationAuditProof,\r\n  updateAccreditationConfig,\r\n  exportAccreditationReport,\r\n}",
       "_origin": "ast",
       "community": 155,
       "community_name": "accreditationController.js",
       "file_type": "code",
-      "norm_label": "{\n  getnaacsummary,\n  getnirfdata,\n  getaccreditationauditproof,\n  updateaccreditationconfig,\n  exportaccreditationreport,\n}",
+      "norm_label": "{\r\n  getnaacsummary,\r\n  getnirfdata,\r\n  getaccreditationauditproof,\r\n  updateaccreditationconfig,\r\n  exportaccreditationreport,\r\n}",
       "source_file": "backend/routes/accreditationRoutes.js",
       "source_location": "L4"
     },
@@ -27153,17 +26988,6 @@
       "source_location": "L2"
     },
     {
-      "id": "frontend_src_app_campusgatescanner",
-      "label": "CampusGateScanner",
-      "_origin": "ast",
-      "community": 161,
-      "community_name": "react",
-      "file_type": "code",
-      "norm_label": "campusgatescanner",
-      "source_file": "frontend/src/App.js",
-      "source_location": "L83"
-    },
-    {
       "id": "frontend_src_app_eventscanner",
       "label": "EventScanner",
       "_origin": "ast",
@@ -27197,6 +27021,17 @@
       "source_location": "L47"
     },
     {
+      "id": "frontend_src_app_superadmindashboard",
+      "label": "SuperAdminDashboard",
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "code",
+      "norm_label": "superadmindashboard",
+      "source_file": "frontend/src/App.js",
+      "source_location": "L55"
+    },
+    {
       "id": "frontend_src_app_tenantlist",
       "label": "TenantList",
       "_origin": "ast",
@@ -27216,17 +27051,6 @@
       "file_type": "code",
       "norm_label": "common/card.jsx",
       "source_file": "frontend/src/component/Admin/common/Card.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_campusaccess_campusgatescanner",
-      "label": "CampusGateScanner.jsx",
-      "_origin": "ast",
-      "community": 161,
-      "community_name": "react",
-      "file_type": "code",
-      "norm_label": "campusgatescanner.jsx",
-      "source_file": "frontend/src/component/CampusAccess/CampusGateScanner.jsx",
       "source_location": "L1"
     },
     {
@@ -27417,6 +27241,28 @@
       "source_location": "L1"
     },
     {
+      "id": "frontend_src_component_common_ui_panel",
+      "label": "Panel.jsx",
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "code",
+      "norm_label": "panel.jsx",
+      "source_file": "frontend/src/component/common/ui/Panel.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_common_ui_panel_paddingstyles",
+      "label": "paddingStyles",
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "code",
+      "norm_label": "paddingstyles",
+      "source_file": "frontend/src/component/common/ui/Panel.jsx",
+      "source_location": "L3"
+    },
+    {
       "id": "frontend_src_component_common_ui_popover",
       "label": "Popover.jsx",
       "_origin": "ast",
@@ -27459,6 +27305,28 @@
       "norm_label": "select.jsx",
       "source_file": "frontend/src/component/common/ui/Select.jsx",
       "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_common_ui_sparkline",
+      "label": "Sparkline.jsx",
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "code",
+      "norm_label": "sparkline.jsx",
+      "source_file": "frontend/src/component/common/ui/Sparkline.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_common_ui_sparkline_colormap",
+      "label": "colorMap",
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "code",
+      "norm_label": "colormap",
+      "source_file": "frontend/src/component/common/ui/Sparkline.jsx",
+      "source_location": "L4"
     },
     {
       "id": "frontend_src_component_common_ui_switch",
@@ -27549,6 +27417,28 @@
       "source_location": "L1"
     },
     {
+      "id": "frontend_src_component_superadmin_superadmindashboard",
+      "label": "SuperAdminDashboard.jsx",
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "code",
+      "norm_label": "superadmindashboard.jsx",
+      "source_file": "frontend/src/component/SuperAdmin/SuperAdminDashboard.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_superadmin_superadminmaintenancemodal",
+      "label": "SuperAdminMaintenanceModal.jsx",
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "code",
+      "norm_label": "superadminmaintenancemodal.jsx",
+      "source_file": "frontend/src/component/SuperAdmin/SuperAdminMaintenanceModal.jsx",
+      "source_location": "L1"
+    },
+    {
       "id": "frontend_src_component_superadmin_tenantlist",
       "label": "TenantList.jsx",
       "_origin": "ast",
@@ -27626,6 +27516,28 @@
       "source_location": "L1"
     },
     {
+      "id": "frontend_src_utils_logger",
+      "label": "src/utils/logger.js",
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "code",
+      "norm_label": "src/utils/logger.js",
+      "source_file": "frontend/src/utils/logger.js",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_utils_logger_logger",
+      "label": "logger",
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "code",
+      "norm_label": "logger",
+      "source_file": "frontend/src/utils/logger.js",
+      "source_location": "L12"
+    },
+    {
       "id": "ref_headlessui_react",
       "label": "@headlessui/react",
       "_origin": "ast",
@@ -27637,17 +27549,6 @@
       "source_location": "L6"
     },
     {
-      "id": "ref_html5_qrcode",
-      "label": "html5-qrcode",
-      "_origin": "ast",
-      "community": 161,
-      "community_name": "react",
-      "file_type": "concept",
-      "norm_label": "html5-qrcode",
-      "source_file": "frontend/package.json",
-      "source_location": "L16"
-    },
-    {
       "id": "ref_react",
       "label": "react",
       "_origin": "ast",
@@ -27657,6 +27558,17 @@
       "norm_label": "react",
       "source_file": "frontend/package.json",
       "source_location": "L19"
+    },
+    {
+      "id": "ref_recharts",
+      "label": "recharts",
+      "_origin": "ast",
+      "community": 161,
+      "community_name": "react",
+      "file_type": "concept",
+      "norm_label": "recharts",
+      "source_file": "frontend/package.json",
+      "source_location": "L28"
     },
     {
       "id": "backend_middleware_endpointratelimiter",
@@ -29166,15 +29078,70 @@
       "source_location": "L4"
     },
     {
-      "id": "frontend_src_app_exammanager",
-      "label": "ExamManager",
+      "id": "frontend_src_app_supportpanel",
+      "label": "SupportPanel",
       "_origin": "ast",
-      "community": 178,
-      "community_name": "api",
+      "community": 177,
+      "community_name": "SupportPanel.jsx",
       "file_type": "code",
-      "norm_label": "exammanager",
+      "norm_label": "supportpanel",
       "source_file": "frontend/src/App.js",
-      "source_location": "L77"
+      "source_location": "L59"
+    },
+    {
+      "id": "frontend_src_component_admin_supportpanel",
+      "label": "SupportPanel.jsx",
+      "_origin": "ast",
+      "community": 177,
+      "community_name": "SupportPanel.jsx",
+      "file_type": "code",
+      "norm_label": "supportpanel.jsx",
+      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_admin_supportpanel_categories",
+      "label": "CATEGORIES",
+      "_origin": "ast",
+      "community": 177,
+      "community_name": "SupportPanel.jsx",
+      "file_type": "code",
+      "norm_label": "categories",
+      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
+      "source_location": "L33"
+    },
+    {
+      "id": "frontend_src_component_admin_supportpanel_priorities",
+      "label": "PRIORITIES",
+      "_origin": "ast",
+      "community": 177,
+      "community_name": "SupportPanel.jsx",
+      "file_type": "code",
+      "norm_label": "priorities",
+      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
+      "source_location": "L41"
+    },
+    {
+      "id": "frontend_src_component_admin_supportpanel_priority_tones",
+      "label": "PRIORITY_TONES",
+      "_origin": "ast",
+      "community": 177,
+      "community_name": "SupportPanel.jsx",
+      "file_type": "code",
+      "norm_label": "priority_tones",
+      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
+      "source_location": "L55"
+    },
+    {
+      "id": "frontend_src_component_admin_supportpanel_status_config",
+      "label": "STATUS_CONFIG",
+      "_origin": "ast",
+      "community": 177,
+      "community_name": "SupportPanel.jsx",
+      "file_type": "code",
+      "norm_label": "status_config",
+      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
+      "source_location": "L48"
     },
     {
       "id": "frontend_src_app_feemanager",
@@ -29188,26 +29155,15 @@
       "source_location": "L72"
     },
     {
-      "id": "frontend_src_app_grademanager",
-      "label": "GradeManager",
+      "id": "frontend_src_app_studentsmanager",
+      "label": "StudentsManager",
       "_origin": "ast",
       "community": 178,
       "community_name": "api",
       "file_type": "code",
-      "norm_label": "grademanager",
+      "norm_label": "studentsmanager",
       "source_file": "frontend/src/App.js",
-      "source_location": "L75"
-    },
-    {
-      "id": "frontend_src_app_managesubjects",
-      "label": "ManageSubjects",
-      "_origin": "ast",
-      "community": 178,
-      "community_name": "api",
-      "file_type": "code",
-      "norm_label": "managesubjects",
-      "source_file": "frontend/src/App.js",
-      "source_location": "L41"
+      "source_location": "L88"
     },
     {
       "id": "frontend_src_component_admin_academicstructure",
@@ -29606,6 +29562,17 @@
       "source_location": "L1"
     },
     {
+      "id": "frontend_src_component_campusaccess_campusgatescanner",
+      "label": "CampusGateScanner.jsx",
+      "_origin": "ast",
+      "community": 178,
+      "community_name": "api",
+      "file_type": "code",
+      "norm_label": "campusgatescanner.jsx",
+      "source_file": "frontend/src/component/CampusAccess/CampusGateScanner.jsx",
+      "source_location": "L1"
+    },
+    {
       "id": "frontend_src_component_campusaccess_studentturnstilepass",
       "label": "StudentTurnstilePass.jsx",
       "_origin": "ast",
@@ -29749,6 +29716,17 @@
       "source_location": "L1"
     },
     {
+      "id": "frontend_src_component_common_ui_emptystate",
+      "label": "EmptyState.jsx",
+      "_origin": "ast",
+      "community": 178,
+      "community_name": "api",
+      "file_type": "code",
+      "norm_label": "emptystate.jsx",
+      "source_file": "frontend/src/component/common/ui/EmptyState.jsx",
+      "source_location": "L1"
+    },
+    {
       "id": "frontend_src_component_common_ui_input",
       "label": "Input.jsx",
       "_origin": "ast",
@@ -29889,6 +29867,17 @@
       "file_type": "code",
       "norm_label": "studenthallticket.jsx",
       "source_file": "frontend/src/component/exam/StudentHallTicket.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_examschedule",
+      "label": "ExamSchedule.jsx",
+      "_origin": "ast",
+      "community": 178,
+      "community_name": "api",
+      "file_type": "code",
+      "norm_label": "examschedule.jsx",
+      "source_file": "frontend/src/component/ExamSchedule.jsx",
       "source_location": "L1"
     },
     {
@@ -30099,6 +30088,17 @@
       "norm_label": "api",
       "source_file": "frontend/src/utils/api.js",
       "source_location": "L34"
+    },
+    {
+      "id": "ref_html5_qrcode",
+      "label": "html5-qrcode",
+      "_origin": "ast",
+      "community": 178,
+      "community_name": "api",
+      "file_type": "concept",
+      "norm_label": "html5-qrcode",
+      "source_file": "frontend/package.json",
+      "source_location": "L16"
     },
     {
       "id": "ref_qrcode_react",
@@ -30385,6 +30385,39 @@
       "norm_label": "@testing-library/react",
       "source_file": "frontend/package.json",
       "source_location": "L10"
+    },
+    {
+      "id": "frontend_src_app_parentdashboard",
+      "label": "ParentDashboard",
+      "_origin": "ast",
+      "community": 182,
+      "community_name": "ParentDashboard/index.jsx",
+      "file_type": "code",
+      "norm_label": "parentdashboard",
+      "source_file": "frontend/src/App.js",
+      "source_location": "L69"
+    },
+    {
+      "id": "frontend_src_component_parentdashboard_index",
+      "label": "ParentDashboard/index.jsx",
+      "_origin": "ast",
+      "community": 182,
+      "community_name": "ParentDashboard/index.jsx",
+      "file_type": "code",
+      "norm_label": "parentdashboard/index.jsx",
+      "source_file": "frontend/src/component/ParentDashboard/index.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_parentdashboard_index_colors",
+      "label": "COLORS",
+      "_origin": "ast",
+      "community": 182,
+      "community_name": "ParentDashboard/index.jsx",
+      "file_type": "code",
+      "norm_label": "colors",
+      "source_file": "frontend/src/component/ParentDashboard/index.jsx",
+      "source_location": "L37"
     },
     {
       "id": "backend_services_emailsequenceservice_emailsequence",
@@ -31407,11 +31440,110 @@
       "source_location": "L1"
     },
     {
+      "id": "frontend_src_app_planmanager",
+      "label": "PlanManager",
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "planmanager",
+      "source_file": "frontend/src/App.js",
+      "source_location": "L62"
+    },
+    {
+      "id": "frontend_src_app_sladashboard",
+      "label": "SLADashboard",
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "sladashboard",
+      "source_file": "frontend/src/App.js",
+      "source_location": "L108"
+    },
+    {
+      "id": "frontend_src_component_admin_sladashboard",
+      "label": "SLADashboard.jsx",
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "sladashboard.jsx",
+      "source_file": "frontend/src/component/Admin/SLADashboard.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_superadmin_planmanager",
+      "label": "PlanManager.jsx",
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "planmanager.jsx",
+      "source_file": "frontend/src/component/SuperAdmin/PlanManager.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_superadmin_planmanager_flat_module_lookup",
+      "label": "FLAT_MODULE_LOOKUP",
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "flat_module_lookup",
+      "source_file": "frontend/src/component/SuperAdmin/PlanManager.jsx",
+      "source_location": "L102"
+    },
+    {
+      "id": "frontend_src_component_superadmin_planmanager_system_module_categories",
+      "label": "SYSTEM_MODULE_CATEGORIES",
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "system_module_categories",
+      "source_file": "frontend/src/component/SuperAdmin/PlanManager.jsx",
+      "source_location": "L34"
+    },
+    {
+      "id": "frontend_src_component_superadmin_superadminslaledgermodal",
+      "label": "SuperAdminSLALedgerModal.jsx",
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "superadminslaledgermodal.jsx",
+      "source_file": "frontend/src/component/SuperAdmin/SuperAdminSLALedgerModal.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_services_slaservice",
+      "label": "src/services/slaService.js",
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "src/services/slaservice.js",
+      "source_file": "frontend/src/services/slaService.js",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_services_slaservice_slaservice",
+      "label": "slaService",
+      "_origin": "ast",
+      "community": 205,
+      "community_name": "useConfirm",
+      "file_type": "code",
+      "norm_label": "slaservice",
+      "source_file": "frontend/src/services/slaService.js",
+      "source_location": "L6"
+    },
+    {
       "id": "frontend_src_utils_indexeddbstorage",
       "label": "indexedDBStorage.js",
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "indexeddbstorage.js",
       "source_file": "frontend/src/utils/indexedDBStorage.js",
@@ -31422,7 +31554,7 @@
       "label": "useFormDraft.js",
       "_origin": "ast",
       "community": 205,
-      "community_name": "useFormDraft",
+      "community_name": "useConfirm",
       "file_type": "code",
       "norm_label": "useformdraft.js",
       "source_file": "frontend/src/utils/useFormDraft.js",
@@ -32772,12 +32904,12 @@
     },
     {
       "id": "backend_controllers_alertcontroller_publishalertcreated_publishalertupdated_publishalertexpired",
-      "label": "{\n  publishAlertCreated,\n  publishAlertUpdated,\n  publishAlertExpired,\n}",
+      "label": "{\r\n  publishAlertCreated,\r\n  publishAlertUpdated,\r\n  publishAlertExpired,\r\n}",
       "_origin": "ast",
       "community": 23,
       "community_name": "alertRoute.js",
       "file_type": "code",
-      "norm_label": "{\n  publishalertcreated,\n  publishalertupdated,\n  publishalertexpired,\n}",
+      "norm_label": "{\r\n  publishalertcreated,\r\n  publishalertupdated,\r\n  publishalertexpired,\r\n}",
       "source_file": "backend/controllers/alertController.js",
       "source_location": "L8"
     },
@@ -32882,12 +33014,12 @@
     },
     {
       "id": "backend_routes_alertroute_markattendancefromalert_createalert_getalerts_updatealert_deletealert_getalertstats_markalertasread_markallalertsasread_getautomatedalerts_resolvealert_testtriggerautomatedalert_getactioncounts",
-      "label": "{\n  markAttendanceFromAlert,\n  createAlert,\n  getAlerts,\n  updateAlert,\n  deleteAlert,\n  getAlertStats,\n  markAlertAsRead,\n  markAllAlertsAsRead,\n  getAutomatedAlerts,\n  resolveAlert,\n  testTriggerAutomatedAlert,\n  getActionCounts\n}",
+      "label": "{\r\n  markAttendanceFromAlert,\r\n  createAlert,\r\n  getAlerts,\r\n  updateAlert,\r\n  deleteAlert,\r\n  getAlertStats,\r\n  markAlertAsRead,\r\n  markAllAlertsAsRead,\r\n  getAutomatedAlerts,\r\n  resolveAlert,\r\n  testTriggerAutomatedAlert,\r\n  getActionCounts\r\n}",
       "_origin": "ast",
       "community": 23,
       "community_name": "alertRoute.js",
       "file_type": "code",
-      "norm_label": "{\n  markattendancefromalert,\n  createalert,\n  getalerts,\n  updatealert,\n  deletealert,\n  getalertstats,\n  markalertasread,\n  markallalertsasread,\n  getautomatedalerts,\n  resolvealert,\n  testtriggerautomatedalert,\n  getactioncounts\n}",
+      "norm_label": "{\r\n  markattendancefromalert,\r\n  createalert,\r\n  getalerts,\r\n  updatealert,\r\n  deletealert,\r\n  getalertstats,\r\n  markalertasread,\r\n  markallalertsasread,\r\n  getautomatedalerts,\r\n  resolvealert,\r\n  testtriggerautomatedalert,\r\n  getactioncounts\r\n}",
       "source_file": "backend/routes/alertRoute.js",
       "source_location": "L8"
     },
@@ -34124,6 +34256,17 @@
       "source_location": "L42"
     },
     {
+      "id": "frontend_src_app_attendancehistory",
+      "label": "AttendanceHistory",
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "attendancehistory",
+      "source_file": "frontend/src/App.js",
+      "source_location": "L38"
+    },
+    {
       "id": "frontend_src_app_examstructureconfig",
       "label": "ExamStructureConfig",
       "_origin": "ast",
@@ -34135,37 +34278,15 @@
       "source_location": "L78"
     },
     {
-      "id": "frontend_src_app_profile",
-      "label": "Profile",
+      "id": "frontend_src_app_reportsmanager",
+      "label": "ReportsManager",
       "_origin": "ast",
       "community": 3,
       "community_name": "logError",
       "file_type": "code",
-      "norm_label": "profile",
+      "norm_label": "reportsmanager",
       "source_file": "frontend/src/App.js",
-      "source_location": "L36"
-    },
-    {
-      "id": "frontend_src_app_sladashboard",
-      "label": "SLADashboard",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "sladashboard",
-      "source_file": "frontend/src/App.js",
-      "source_location": "L108"
-    },
-    {
-      "id": "frontend_src_app_superadmindashboard",
-      "label": "SuperAdminDashboard",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "superadmindashboard",
-      "source_file": "frontend/src/App.js",
-      "source_location": "L55"
+      "source_location": "L89"
     },
     {
       "id": "frontend_src_app_superadminmonitoring",
@@ -34201,6 +34322,50 @@
       "source_location": "L58"
     },
     {
+      "id": "frontend_src_app_ticket",
+      "label": "Ticket",
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "ticket",
+      "source_file": "frontend/src/App.js",
+      "source_location": "L32"
+    },
+    {
+      "id": "frontend_src_component_add_tickets_index",
+      "label": "add-tickets/index.jsx",
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "add-tickets/index.jsx",
+      "source_file": "frontend/src/component/add-tickets/index.jsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "frontend_src_component_add_tickets_index_allowed_file_types",
+      "label": "ALLOWED_FILE_TYPES",
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "allowed_file_types",
+      "source_file": "frontend/src/component/add-tickets/index.jsx",
+      "source_location": "L35"
+    },
+    {
+      "id": "frontend_src_component_add_tickets_index_reason_options",
+      "label": "REASON_OPTIONS",
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "reason_options",
+      "source_file": "frontend/src/component/add-tickets/index.jsx",
+      "source_location": "L44"
+    },
+    {
       "id": "frontend_src_component_admin_assignsubjects",
       "label": "AssignSubjects.jsx",
       "_origin": "ast",
@@ -34223,69 +34388,25 @@
       "source_location": "L1"
     },
     {
-      "id": "frontend_src_component_admin_sladashboard",
-      "label": "SLADashboard.jsx",
+      "id": "frontend_src_component_admin_reportsmanager",
+      "label": "ReportsManager.jsx",
       "_origin": "ast",
       "community": 3,
       "community_name": "logError",
       "file_type": "code",
-      "norm_label": "sladashboard.jsx",
-      "source_file": "frontend/src/component/Admin/SLADashboard.jsx",
+      "norm_label": "reportsmanager.jsx",
+      "source_file": "frontend/src/component/Admin/ReportsManager.jsx",
       "source_location": "L1"
     },
     {
-      "id": "frontend_src_component_common_ui_panel",
-      "label": "Panel.jsx",
+      "id": "frontend_src_component_attendancehistory_index",
+      "label": "AttendanceHistory/index.jsx",
       "_origin": "ast",
       "community": 3,
       "community_name": "logError",
       "file_type": "code",
-      "norm_label": "panel.jsx",
-      "source_file": "frontend/src/component/common/ui/Panel.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_common_ui_panel_paddingstyles",
-      "label": "paddingStyles",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "paddingstyles",
-      "source_file": "frontend/src/component/common/ui/Panel.jsx",
-      "source_location": "L3"
-    },
-    {
-      "id": "frontend_src_component_profile_index",
-      "label": "profile/index.jsx",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "profile/index.jsx",
-      "source_file": "frontend/src/component/profile/index.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_superadmin_superadmindashboard",
-      "label": "SuperAdminDashboard.jsx",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "superadmindashboard.jsx",
-      "source_file": "frontend/src/component/SuperAdmin/SuperAdminDashboard.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_superadmin_superadminmaintenancemodal",
-      "label": "SuperAdminMaintenanceModal.jsx",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "superadminmaintenancemodal.jsx",
-      "source_file": "frontend/src/component/SuperAdmin/SuperAdminMaintenanceModal.jsx",
+      "norm_label": "attendancehistory/index.jsx",
+      "source_file": "frontend/src/component/AttendanceHistory/index.jsx",
       "source_location": "L1"
     },
     {
@@ -34297,17 +34418,6 @@
       "file_type": "code",
       "norm_label": "superadminmonitoring.jsx",
       "source_file": "frontend/src/component/SuperAdmin/SuperAdminMonitoring.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_superadmin_superadminslaledgermodal",
-      "label": "SuperAdminSLALedgerModal.jsx",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "superadminslaledgermodal.jsx",
-      "source_file": "frontend/src/component/SuperAdmin/SuperAdminSLALedgerModal.jsx",
       "source_location": "L1"
     },
     {
@@ -34366,26 +34476,37 @@
       "source_location": "L1"
     },
     {
-      "id": "frontend_src_services_slaservice",
-      "label": "src/services/slaService.js",
+      "id": "frontend_src_contexts_permissionscontext",
+      "label": "PermissionsContext.jsx",
       "_origin": "ast",
       "community": 3,
       "community_name": "logError",
       "file_type": "code",
-      "norm_label": "src/services/slaservice.js",
-      "source_file": "frontend/src/services/slaService.js",
+      "norm_label": "permissionscontext.jsx",
+      "source_file": "frontend/src/contexts/PermissionsContext.jsx",
       "source_location": "L1"
     },
     {
-      "id": "frontend_src_services_slaservice_slaservice",
-      "label": "slaService",
+      "id": "frontend_src_contexts_permissionscontext_baseline_permissions",
+      "label": "BASELINE_PERMISSIONS",
       "_origin": "ast",
       "community": 3,
       "community_name": "logError",
       "file_type": "code",
-      "norm_label": "slaservice",
-      "source_file": "frontend/src/services/slaService.js",
-      "source_location": "L6"
+      "norm_label": "baseline_permissions",
+      "source_file": "frontend/src/contexts/PermissionsContext.jsx",
+      "source_location": "L7"
+    },
+    {
+      "id": "frontend_src_contexts_permissionscontext_permissionscontext",
+      "label": "PermissionsContext",
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "logError",
+      "file_type": "code",
+      "norm_label": "permissionscontext",
+      "source_file": "frontend/src/contexts/PermissionsContext.jsx",
+      "source_location": "L27"
     },
     {
       "id": "frontend_src_utils_branchhelper",
@@ -34397,28 +34518,6 @@
       "norm_label": "branchhelper.js",
       "source_file": "frontend/src/utils/branchHelper.js",
       "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_utils_logger",
-      "label": "src/utils/logger.js",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "src/utils/logger.js",
-      "source_file": "frontend/src/utils/logger.js",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_utils_logger_logger",
-      "label": "logger",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "logError",
-      "file_type": "code",
-      "norm_label": "logger",
-      "source_file": "frontend/src/utils/logger.js",
-      "source_location": "L12"
     },
     {
       "id": "frontend_package_dependencies",
@@ -37360,12 +37459,12 @@
     },
     {
       "id": "backend_routes_admissionroutes_submitapplication_getapplications_calculatemeritlist_convertapplicanttostudent_autoonboardmeritlist_stageadmissionbatch_getstagingbatches_getstagingbatchdetails_getstagedbatchdetails_executestagedenrollment",
-      "label": "{\n  submitApplication,\n  getApplications,\n  calculateMeritList,\n  convertApplicantToStudent,\n  autoOnboardMeritList,\n  stageAdmissionBatch,\n  getStagingBatches,\n  getStagingBatchDetails,\n  getStagedBatchDetails,\n  executeStagedEnrollment,\n}",
+      "label": "{\r\n  submitApplication,\r\n  getApplications,\r\n  calculateMeritList,\r\n  convertApplicantToStudent,\r\n  autoOnboardMeritList,\r\n  stageAdmissionBatch,\r\n  getStagingBatches,\r\n  getStagingBatchDetails,\r\n  getStagedBatchDetails,\r\n  executeStagedEnrollment,\r\n}",
       "_origin": "ast",
       "community": 43,
       "community_name": "admissionController.js",
       "file_type": "code",
-      "norm_label": "{\n  submitapplication,\n  getapplications,\n  calculatemeritlist,\n  convertapplicanttostudent,\n  autoonboardmeritlist,\n  stageadmissionbatch,\n  getstagingbatches,\n  getstagingbatchdetails,\n  getstagedbatchdetails,\n  executestagedenrollment,\n}",
+      "norm_label": "{\r\n  submitapplication,\r\n  getapplications,\r\n  calculatemeritlist,\r\n  convertapplicanttostudent,\r\n  autoonboardmeritlist,\r\n  stageadmissionbatch,\r\n  getstagingbatches,\r\n  getstagingbatchdetails,\r\n  getstagedbatchdetails,\r\n  executestagedenrollment,\r\n}",
       "source_file": "backend/routes/admissionRoutes.js",
       "source_location": "L4"
     },
@@ -38338,6 +38437,17 @@
       "source_location": "L84"
     },
     {
+      "id": "frontend_src_app_campusgatescanner",
+      "label": "CampusGateScanner",
+      "_origin": "ast",
+      "community": 48,
+      "community_name": "App.js",
+      "file_type": "code",
+      "norm_label": "campusgatescanner",
+      "source_file": "frontend/src/App.js",
+      "source_location": "L83"
+    },
+    {
       "id": "frontend_src_app_coursehub",
       "label": "CourseHub",
       "_origin": "ast",
@@ -38393,6 +38503,17 @@
       "source_location": "L79"
     },
     {
+      "id": "frontend_src_app_exammanager",
+      "label": "ExamManager",
+      "_origin": "ast",
+      "community": 48,
+      "community_name": "App.js",
+      "file_type": "code",
+      "norm_label": "exammanager",
+      "source_file": "frontend/src/App.js",
+      "source_location": "L77"
+    },
+    {
       "id": "frontend_src_app_examschedule",
       "label": "ExamSchedule",
       "_origin": "ast",
@@ -38435,6 +38556,17 @@
       "norm_label": "forgotpassword",
       "source_file": "frontend/src/App.js",
       "source_location": "L92"
+    },
+    {
+      "id": "frontend_src_app_grademanager",
+      "label": "GradeManager",
+      "_origin": "ast",
+      "community": 48,
+      "community_name": "App.js",
+      "file_type": "code",
+      "norm_label": "grademanager",
+      "source_file": "frontend/src/App.js",
+      "source_location": "L75"
     },
     {
       "id": "frontend_src_app_institutionalidentityconsole",
@@ -38514,6 +38646,17 @@
       "source_location": "L110"
     },
     {
+      "id": "frontend_src_app_managesubjects",
+      "label": "ManageSubjects",
+      "_origin": "ast",
+      "community": 48,
+      "community_name": "App.js",
+      "file_type": "code",
+      "norm_label": "managesubjects",
+      "source_file": "frontend/src/App.js",
+      "source_location": "L41"
+    },
+    {
       "id": "frontend_src_app_manageteachers",
       "label": "ManageTeachers",
       "_origin": "ast",
@@ -38578,17 +38721,6 @@
       "norm_label": "payrollmanager",
       "source_file": "frontend/src/App.js",
       "source_location": "L104"
-    },
-    {
-      "id": "frontend_src_app_planmanager",
-      "label": "PlanManager",
-      "_origin": "ast",
-      "community": 48,
-      "community_name": "App.js",
-      "file_type": "code",
-      "norm_label": "planmanager",
-      "source_file": "frontend/src/App.js",
-      "source_location": "L62"
     },
     {
       "id": "frontend_src_app_privacypolicy",
@@ -38721,17 +38853,6 @@
       "norm_label": "studentlibraryview",
       "source_file": "frontend/src/App.js",
       "source_location": "L101"
-    },
-    {
-      "id": "frontend_src_app_studentsmanager",
-      "label": "StudentsManager",
-      "_origin": "ast",
-      "community": 48,
-      "community_name": "App.js",
-      "file_type": "code",
-      "norm_label": "studentsmanager",
-      "source_file": "frontend/src/App.js",
-      "source_location": "L88"
     },
     {
       "id": "frontend_src_app_teacheralerts",
@@ -39095,39 +39216,6 @@
       "norm_label": "pwainstallprompt.jsx",
       "source_file": "frontend/src/component/PWA/PWAInstallPrompt.jsx",
       "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_superadmin_planmanager",
-      "label": "PlanManager.jsx",
-      "_origin": "ast",
-      "community": 48,
-      "community_name": "App.js",
-      "file_type": "code",
-      "norm_label": "planmanager.jsx",
-      "source_file": "frontend/src/component/SuperAdmin/PlanManager.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_superadmin_planmanager_flat_module_lookup",
-      "label": "FLAT_MODULE_LOOKUP",
-      "_origin": "ast",
-      "community": 48,
-      "community_name": "App.js",
-      "file_type": "code",
-      "norm_label": "flat_module_lookup",
-      "source_file": "frontend/src/component/SuperAdmin/PlanManager.jsx",
-      "source_location": "L102"
-    },
-    {
-      "id": "frontend_src_component_superadmin_planmanager_system_module_categories",
-      "label": "SYSTEM_MODULE_CATEGORIES",
-      "_origin": "ast",
-      "community": 48,
-      "community_name": "App.js",
-      "file_type": "code",
-      "norm_label": "system_module_categories",
-      "source_file": "frontend/src/component/SuperAdmin/PlanManager.jsx",
-      "source_location": "L34"
     },
     {
       "id": "frontend_src_component_timetableview",
@@ -40418,12 +40506,12 @@
     },
     {
       "id": "backend_routes_libraryroutes_lookupisbn_searchopenlibrarytitle_getbooks_createbook_bulkcreatebooks_updatebook_deletebook_issuebookqr_returnbookqr_getstudentborrowedbooks_getlibrarystats_getlibraryloans_lookupborrower_addbookcopies",
-      "label": "{\n  lookupISBN,\n  searchOpenLibraryTitle,\n  getBooks,\n  createBook,\n  bulkCreateBooks,\n  updateBook,\n  deleteBook,\n  issueBookQR,\n  returnBookQR,\n  getStudentBorrowedBooks,\n  getLibraryStats,\n  getLibraryLoans,\n  lookupBorrower,\n  addBookCopies,\n}",
+      "label": "{\r\n  lookupISBN,\r\n  searchOpenLibraryTitle,\r\n  getBooks,\r\n  createBook,\r\n  bulkCreateBooks,\r\n  updateBook,\r\n  deleteBook,\r\n  issueBookQR,\r\n  returnBookQR,\r\n  getStudentBorrowedBooks,\r\n  getLibraryStats,\r\n  getLibraryLoans,\r\n  lookupBorrower,\r\n  addBookCopies,\r\n}",
       "_origin": "ast",
       "community": 54,
       "community_name": "libraryController.js",
       "file_type": "code",
-      "norm_label": "{\n  lookupisbn,\n  searchopenlibrarytitle,\n  getbooks,\n  createbook,\n  bulkcreatebooks,\n  updatebook,\n  deletebook,\n  issuebookqr,\n  returnbookqr,\n  getstudentborrowedbooks,\n  getlibrarystats,\n  getlibraryloans,\n  lookupborrower,\n  addbookcopies,\n}",
+      "norm_label": "{\r\n  lookupisbn,\r\n  searchopenlibrarytitle,\r\n  getbooks,\r\n  createbook,\r\n  bulkcreatebooks,\r\n  updatebook,\r\n  deletebook,\r\n  issuebookqr,\r\n  returnbookqr,\r\n  getstudentborrowedbooks,\r\n  getlibrarystats,\r\n  getlibraryloans,\r\n  lookupborrower,\r\n  addbookcopies,\r\n}",
       "source_file": "backend/routes/libraryRoutes.js",
       "source_location": "L5"
     },
@@ -42360,17 +42448,6 @@
       "source_location": "L2"
     },
     {
-      "id": "frontend_src_app_supportpanel",
-      "label": "SupportPanel",
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "supportpanel",
-      "source_file": "frontend/src/App.js",
-      "source_location": "L59"
-    },
-    {
       "id": "frontend_src_component_admin_common_modal",
       "label": "common/Modal.jsx",
       "_origin": "ast",
@@ -42391,61 +42468,6 @@
       "norm_label": "common/table.jsx",
       "source_file": "frontend/src/component/Admin/common/Table.jsx",
       "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_admin_supportpanel",
-      "label": "SupportPanel.jsx",
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "supportpanel.jsx",
-      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_admin_supportpanel_categories",
-      "label": "CATEGORIES",
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "categories",
-      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
-      "source_location": "L33"
-    },
-    {
-      "id": "frontend_src_component_admin_supportpanel_priorities",
-      "label": "PRIORITIES",
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "priorities",
-      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
-      "source_location": "L41"
-    },
-    {
-      "id": "frontend_src_component_admin_supportpanel_priority_tones",
-      "label": "PRIORITY_TONES",
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "priority_tones",
-      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
-      "source_location": "L55"
-    },
-    {
-      "id": "frontend_src_component_admin_supportpanel_status_config",
-      "label": "STATUS_CONFIG",
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "status_config",
-      "source_file": "frontend/src/component/Admin/SupportPanel.jsx",
-      "source_location": "L48"
     },
     {
       "id": "frontend_src_component_attendancedetailmodal_index",
@@ -42580,17 +42602,6 @@
       "source_location": "L1"
     },
     {
-      "id": "frontend_src_component_common_ui_emptystate",
-      "label": "EmptyState.jsx",
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "emptystate.jsx",
-      "source_file": "frontend/src/component/common/ui/EmptyState.jsx",
-      "source_location": "L1"
-    },
-    {
       "id": "frontend_src_component_common_ui_stattile",
       "label": "StatTile.jsx",
       "_origin": "ast",
@@ -42709,17 +42720,6 @@
       "file_type": "code",
       "norm_label": "ugccompliancegauge.jsx",
       "source_file": "frontend/src/component/Dashboard/UGCComplianceGauge.jsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "frontend_src_component_examschedule",
-      "label": "ExamSchedule.jsx",
-      "_origin": "ast",
-      "community": 65,
-      "community_name": "lucide-react",
-      "file_type": "code",
-      "norm_label": "examschedule.jsx",
-      "source_file": "frontend/src/component/ExamSchedule.jsx",
       "source_location": "L1"
     },
     {
@@ -43593,12 +43593,12 @@
     },
     {
       "id": "backend_routes_tenantroutes_gettenantinfo_updatetenantsettings_updatetenantsettingsctrl_gettenantusage_uploadbrandingimage_getsetupstatus_getsetupstatusctrl_completesetupstep_completesetupstepctrl_getdashboardstats_getpublictenantportal_updatelandingpageconfig_uploadcmsasset_gettenantcmsassets_deletetenantcmsasset",
-      "label": "{\n  getTenantInfo,\n  updateTenantSettings: updateTenantSettingsCtrl,\n  getTenantUsage,\n  uploadBrandingImage,\n  getSetupStatus: getSetupStatusCtrl,\n  completeSetupStep: completeSetupStepCtrl,\n  getDashboardStats,\n  getPublicTenantPortal,\n  updateLandingPageConfig,\n  uploadCmsAsset,\n  getTenantCmsAssets,\n  deleteTenantCmsAsset,\n}",
+      "label": "{\r\n  getTenantInfo,\r\n  updateTenantSettings: updateTenantSettingsCtrl,\r\n  getTenantUsage,\r\n  uploadBrandingImage,\r\n  getSetupStatus: getSetupStatusCtrl,\r\n  completeSetupStep: completeSetupStepCtrl,\r\n  getDashboardStats,\r\n  getPublicTenantPortal,\r\n  updateLandingPageConfig,\r\n  uploadCmsAsset,\r\n  getTenantCmsAssets,\r\n  deleteTenantCmsAsset,\r\n}",
       "_origin": "ast",
       "community": 7,
       "community_name": "tenantRoutes.js",
       "file_type": "code",
-      "norm_label": "{\n  gettenantinfo,\n  updatetenantsettings: updatetenantsettingsctrl,\n  gettenantusage,\n  uploadbrandingimage,\n  getsetupstatus: getsetupstatusctrl,\n  completesetupstep: completesetupstepctrl,\n  getdashboardstats,\n  getpublictenantportal,\n  updatelandingpageconfig,\n  uploadcmsasset,\n  gettenantcmsassets,\n  deletetenantcmsasset,\n}",
+      "norm_label": "{\r\n  gettenantinfo,\r\n  updatetenantsettings: updatetenantsettingsctrl,\r\n  gettenantusage,\r\n  uploadbrandingimage,\r\n  getsetupstatus: getsetupstatusctrl,\r\n  completesetupstep: completesetupstepctrl,\r\n  getdashboardstats,\r\n  getpublictenantportal,\r\n  updatelandingpageconfig,\r\n  uploadcmsasset,\r\n  gettenantcmsassets,\r\n  deletetenantcmsasset,\r\n}",
       "source_file": "backend/routes/tenantRoutes.js",
       "source_location": "L14"
     },
@@ -43626,12 +43626,12 @@
     },
     {
       "id": "backend_routes_tenantroutes_updatetenantsettings_completesetupstep_getsetupstatus",
-      "label": "{\n  updateTenantSettings,\n  completeSetupStep,\n  getSetupStatus,\n}",
+      "label": "{\r\n  updateTenantSettings,\r\n  completeSetupStep,\r\n  getSetupStatus,\r\n}",
       "_origin": "ast",
       "community": 7,
       "community_name": "tenantRoutes.js",
       "file_type": "code",
-      "norm_label": "{\n  updatetenantsettings,\n  completesetupstep,\n  getsetupstatus,\n}",
+      "norm_label": "{\r\n  updatetenantsettings,\r\n  completesetupstep,\r\n  getsetupstatus,\r\n}",
       "source_file": "backend/routes/tenantRoutes.js",
       "source_location": "L9"
     },
@@ -44682,12 +44682,12 @@
     },
     {
       "id": "backend_routes_lmsroutes_uploadmaterial_getmaterials_updatematerial_deletematerial_createassignment_getassignments_updateassignment_deleteassignment_submitassignment_gradesubmission",
-      "label": "{\n  uploadMaterial,\n  getMaterials,\n  updateMaterial,\n  deleteMaterial,\n  createAssignment,\n  getAssignments,\n  updateAssignment,\n  deleteAssignment,\n  submitAssignment,\n  gradeSubmission,\n}",
+      "label": "{\r\n  uploadMaterial,\r\n  getMaterials,\r\n  updateMaterial,\r\n  deleteMaterial,\r\n  createAssignment,\r\n  getAssignments,\r\n  updateAssignment,\r\n  deleteAssignment,\r\n  submitAssignment,\r\n  gradeSubmission,\r\n}",
       "_origin": "ast",
       "community": 79,
       "community_name": "lmsController.js",
       "file_type": "code",
-      "norm_label": "{\n  uploadmaterial,\n  getmaterials,\n  updatematerial,\n  deletematerial,\n  createassignment,\n  getassignments,\n  updateassignment,\n  deleteassignment,\n  submitassignment,\n  gradesubmission,\n}",
+      "norm_label": "{\r\n  uploadmaterial,\r\n  getmaterials,\r\n  updatematerial,\r\n  deletematerial,\r\n  createassignment,\r\n  getassignments,\r\n  updateassignment,\r\n  deleteassignment,\r\n  submitassignment,\r\n  gradesubmission,\r\n}",
       "source_file": "backend/routes/lmsRoutes.js",
       "source_location": "L6"
     },
@@ -46596,12 +46596,12 @@
     },
     {
       "id": "backend_controllers_admincontroller_getactivetenantsections_invalidatetenantsectionscache_validatesectionsexist_getteacherassignedsections",
-      "label": "{\n  getActiveTenantSections,\n  invalidateTenantSectionsCache,\n  validateSectionsExist,\n  getTeacherAssignedSections,\n}",
+      "label": "{\r\n  getActiveTenantSections,\r\n  invalidateTenantSectionsCache,\r\n  validateSectionsExist,\r\n  getTeacherAssignedSections,\r\n}",
       "_origin": "ast",
       "community": 9,
       "community_name": "adminController.js",
       "file_type": "code",
-      "norm_label": "{\n  getactivetenantsections,\n  invalidatetenantsectionscache,\n  validatesectionsexist,\n  getteacherassignedsections,\n}",
+      "norm_label": "{\r\n  getactivetenantsections,\r\n  invalidatetenantsectionscache,\r\n  validatesectionsexist,\r\n  getteacherassignedsections,\r\n}",
       "source_file": "backend/controllers/adminController.js",
       "source_location": "L26"
     },
@@ -47916,12 +47916,12 @@
     },
     {
       "id": "backend_routes_payrollroutes_generatemonthlypayroll_getpayrollrecords_markpayrollpaid_getmysalaryslips_getteachercompensation_updateteachercompensation_getfacultyconductionaudit_importbiometriclogs",
-      "label": "{\n  generateMonthlyPayroll,\n  getPayrollRecords,\n  markPayrollPaid,\n  getMySalarySlips,\n  getTeacherCompensation,\n  updateTeacherCompensation,\n  getFacultyConductionAudit,\n  importBiometricLogs,\n}",
+      "label": "{\r\n  generateMonthlyPayroll,\r\n  getPayrollRecords,\r\n  markPayrollPaid,\r\n  getMySalarySlips,\r\n  getTeacherCompensation,\r\n  updateTeacherCompensation,\r\n  getFacultyConductionAudit,\r\n  importBiometricLogs,\r\n}",
       "_origin": "ast",
       "community": 95,
       "community_name": "payrollController.js",
       "file_type": "code",
-      "norm_label": "{\n  generatemonthlypayroll,\n  getpayrollrecords,\n  markpayrollpaid,\n  getmysalaryslips,\n  getteachercompensation,\n  updateteachercompensation,\n  getfacultyconductionaudit,\n  importbiometriclogs,\n}",
+      "norm_label": "{\r\n  generatemonthlypayroll,\r\n  getpayrollrecords,\r\n  markpayrollpaid,\r\n  getmysalaryslips,\r\n  getteachercompensation,\r\n  updateteachercompensation,\r\n  getfacultyconductionaudit,\r\n  importbiometriclogs,\r\n}",
       "source_file": "backend/routes/payrollRoutes.js",
       "source_location": "L5"
     },
@@ -63262,7 +63262,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/component/Dashboard/index.jsx",
-      "source_location": "L619",
+      "source_location": "L620",
       "weight": 1.0
     },
     {
@@ -64954,7 +64954,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L39",
+      "source_location": "L41",
       "weight": 1.0
     },
     {
@@ -64966,7 +64966,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L507",
+      "source_location": "L509",
       "weight": 1.0
     },
     {
@@ -64978,7 +64978,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L769",
+      "source_location": "L771",
       "weight": 1.0
     },
     {
@@ -92507,7 +92507,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L25",
+      "source_location": "L27",
       "weight": 1.0
     },
     {
@@ -92519,7 +92519,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L26",
+      "source_location": "L28",
       "weight": 1.0
     },
     {
@@ -92531,7 +92531,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L26",
+      "source_location": "L28",
       "weight": 1.0
     },
     {
@@ -92543,7 +92543,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L27",
+      "source_location": "L29",
       "weight": 1.0
     },
     {
@@ -92555,7 +92555,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L28",
+      "source_location": "L30",
       "weight": 1.0
     },
     {
@@ -92567,7 +92567,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L29",
+      "source_location": "L31",
       "weight": 1.0
     },
     {
@@ -92579,7 +92579,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L30",
+      "source_location": "L32",
       "weight": 1.0
     },
     {
@@ -92591,7 +92591,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L31",
+      "source_location": "L33",
       "weight": 1.0
     },
     {
@@ -92603,7 +92603,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L31",
+      "source_location": "L33",
       "weight": 1.0
     },
     {
@@ -92615,7 +92615,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L31",
+      "source_location": "L33",
       "weight": 1.0
     },
     {
@@ -92627,7 +92627,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L32",
+      "source_location": "L34",
       "weight": 1.0
     },
     {
@@ -92639,19 +92639,19 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L33",
+      "source_location": "L35",
       "weight": 1.0
     },
     {
       "source": "frontend_src_component_teacher_leaveapprovalqueue",
-      "target": "frontend_src_component_common_ui_modal_modal",
+      "target": "frontend_src_component_common_ui_drawer_drawer",
       "relation": "imports",
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L34",
+      "source_location": "L36",
       "weight": 1.0
     },
     {
@@ -92663,7 +92663,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L35",
+      "source_location": "L37",
       "weight": 1.0
     },
     {
@@ -128423,7 +128423,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L25",
+      "source_location": "L27",
       "weight": 1.0
     },
     {
@@ -128435,36 +128435,12 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L26",
-      "weight": 1.0
-    },
-    {
-      "source": "frontend_src_component_teacher_leaveapprovalqueue",
-      "target": "frontend_src_component_common_ui_button",
-      "relation": "imports_from",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "import",
-      "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L27",
-      "weight": 1.0
-    },
-    {
-      "source": "frontend_src_component_teacher_leaveapprovalqueue",
-      "target": "frontend_src_component_common_ui_card",
-      "relation": "imports_from",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "import",
-      "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
       "source_location": "L28",
       "weight": 1.0
     },
     {
       "source": "frontend_src_component_teacher_leaveapprovalqueue",
-      "target": "frontend_src_component_common_ui_badge",
+      "target": "frontend_src_component_common_ui_button",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -128488,7 +128464,7 @@
     },
     {
       "source": "frontend_src_component_teacher_leaveapprovalqueue",
-      "target": "frontend_src_component_common_ui_dashboardheader",
+      "target": "frontend_src_component_common_ui_card",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -128500,7 +128476,7 @@
     },
     {
       "source": "frontend_src_component_teacher_leaveapprovalqueue",
-      "target": "frontend_src_component_common_ui_input",
+      "target": "frontend_src_component_common_ui_badge",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -128512,7 +128488,7 @@
     },
     {
       "source": "frontend_src_component_teacher_leaveapprovalqueue",
-      "target": "frontend_src_component_common_ui_universalspinner",
+      "target": "frontend_src_component_common_ui_dashboardheader",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -128524,7 +128500,7 @@
     },
     {
       "source": "frontend_src_component_teacher_leaveapprovalqueue",
-      "target": "frontend_src_component_common_ui_emptystate",
+      "target": "frontend_src_component_common_ui_input",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -128536,7 +128512,7 @@
     },
     {
       "source": "frontend_src_component_teacher_leaveapprovalqueue",
-      "target": "frontend_src_component_common_ui_modal",
+      "target": "frontend_src_component_common_ui_universalspinner",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -128548,7 +128524,7 @@
     },
     {
       "source": "frontend_src_component_teacher_leaveapprovalqueue",
-      "target": "frontend_src_contexts_permissionscontext",
+      "target": "frontend_src_component_common_ui_emptystate",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -128556,6 +128532,30 @@
       "context": "import",
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
       "source_location": "L35",
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_src_component_teacher_leaveapprovalqueue",
+      "target": "frontend_src_component_common_ui_drawer",
+      "relation": "imports_from",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
+      "source_location": "L36",
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_src_component_teacher_leaveapprovalqueue",
+      "target": "frontend_src_contexts_permissionscontext",
+      "relation": "imports_from",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
+      "source_location": "L37",
       "weight": 1.0
     },
     {
@@ -158294,7 +158294,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "frontend/src/component/Teacher/LeaveApprovalQueue.jsx",
-      "source_location": "L37",
+      "source_location": "L39",
       "weight": 1.0
     },
     {
@@ -170929,5 +170929,5 @@
       "source_file": "ARCHITECTURE.md"
     }
   ],
-  "built_at_commit": "af2b0a5b8a63aeb84f6cb2e6cd118b972d68086a"
+  "built_at_commit": "23e3fb11004be8b2449039c1ca8976ed197f02f2"
 }

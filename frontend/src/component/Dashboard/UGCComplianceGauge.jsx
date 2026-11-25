@@ -12,6 +12,7 @@ export default function UGCComplianceGauge({
   attendedClasses,
   absentClasses,
   ugcSafetyMargin,
+  subjectPercentages = [],
 }) {
   return (
     <motion.div
@@ -61,6 +62,14 @@ export default function UGCComplianceGauge({
               ? 'green'
               : 'red'
           }
+          sparklineData={subjectPercentages.length > 1 ? subjectPercentages : undefined}
+          sparklineColor={
+            totalClasses === 0 || overallPercent === null
+              ? 'primary'
+              : overallPercent >= 75
+              ? 'green'
+              : 'red'
+          }
           variant="hero"
           accent
         />
@@ -72,7 +81,7 @@ export default function UGCComplianceGauge({
               ? 'bg-status-success-bg border-status-success-border text-status-success-text'
               : ugcSafetyMargin.status === 'deficit'
               ? 'bg-status-error-bg border-status-error-border text-status-error-text'
-              : 'bg-primary/10 border-primary/20 text-primary-dark'
+              : 'bg-primary/10 border-primary/20 text-ink'
           }`}
         >
           {ugcSafetyMargin.status === 'safe' ? (

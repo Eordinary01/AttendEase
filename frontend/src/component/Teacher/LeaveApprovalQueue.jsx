@@ -21,6 +21,8 @@ import {
   RefreshCw,
   Users,
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import api from "../../utils/api";
 import { formatDateDMY, formatDateTime } from "../../utils/dateUtils";
@@ -31,7 +33,7 @@ import DashboardHeader from "../common/ui/DashboardHeader";
 import { Select, Textarea, Input } from "../common/ui/Input";
 import UniversalSpinner from "../common/ui/UniversalSpinner";
 import EmptyState from "../common/ui/EmptyState";
-import Modal from "../common/ui/Modal";
+import Drawer from "../common/ui/Drawer";
 import { usePermissions } from "../../contexts/PermissionsContext";
 
 export default function LeaveApprovalQueue() {
@@ -866,10 +868,12 @@ export default function LeaveApprovalQueue() {
         </div>
       )}
 
-      {/* Action Confirmation Modal */}
-      <Modal
-        isOpen={actionModalOpen}
+      {/* Action Slide-Over Drawer with Prev/Next Stepping */}
+      <Drawer
+        open={actionModalOpen}
         onClose={() => setActionModalOpen(false)}
+        side="right"
+        size="md"
         title={
           modalAction === "approve"
             ? "Approve Leave & Reconcile Attendance"
@@ -881,10 +885,43 @@ export default function LeaveApprovalQueue() {
                   ? "Forward / Escalate Leave to Dean"
                   : "Request More Information"
         }
+        subtitle={currentLeave?.student?.name ? `${currentLeave.student.name} • ${currentLeave.leaveType?.toUpperCase() || "LEAVE"}` : undefined}
+        footer={(() => {
+          const idx = currentLeave ? filteredLeaves.findIndex((l) => l._id === currentLeave._id) : -1;
+          const prevLeave = idx > 0 ? filteredLeaves[idx - 1] : null;
+          const nextLeave = idx >= 0 && idx < filteredLeaves.length - 1 ? filteredLeaves[idx + 1] : null;
+          return (
+            <div className="flex items-center justify-between w-full gap-2">
+              <div className="flex items-center gap-1.5">
+                <Button
+                  size="xs"
+                  variant="outline"
+                  leftIcon={ChevronLeft}
+                  disabled={!prevLeave || actionLoading}
+                  onClick={() => prevLeave && openActionModal(prevLeave, modalAction)}
+                >
+                  Prev
+                </Button>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  rightIcon={ChevronRight}
+                  disabled={!nextLeave || actionLoading}
+                  onClick={() => nextLeave && openActionModal(nextLeave, modalAction)}
+                >
+                  Next
+                </Button>
+              </div>
+              <Button size="xs" variant="ghost" onClick={() => setActionModalOpen(false)} disabled={actionLoading}>
+                Close
+              </Button>
+            </div>
+          );
+        })()}
       >
         {actionResult ? (
           <div className="space-y-4 py-2">
-            <div className="flex items-center gap-2 text-emerald-600 font-bold text-sm">
+            <div className="flex items-center gap-2 text-status-success-text font-bold text-sm">
               <CheckCircle2 className="h-5 w-5" />
               <span>{actionResult.message}</span>
             </div>
@@ -909,7 +946,7 @@ export default function LeaveApprovalQueue() {
         ) : (
           <form onSubmit={handleActionSubmit} className="space-y-4 py-2">
             {actionError && (
-              <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300">
+              <div className="p-3 rounded-lg bg-status-error-bg border border-status-error-border text-xs text-status-error-text">
                 {actionError}
               </div>
             )}
@@ -922,6 +959,9 @@ export default function LeaveApprovalQueue() {
                   ` to ${formatDateDMY(currentLeave?.toDate)}`}
               </p>
               <p className="text-ink-soft">Category: {currentLeave?.leaveType?.toUpperCase()}</p>
+              {currentLeave?.reasonDescription && (
+                <p className="text-ink-muted pt-1 border-t border-line/60 mt-1">{currentLeave.reasonDescription}</p>
+              )}
             </div>
 
             {modalAction === "approve" && (
@@ -942,7 +982,7 @@ export default function LeaveApprovalQueue() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-ink-soft mb-1.5">
-                Remarks {modalAction === "reject" ? <span className="text-red-500">* (Mandatory)</span> : "(Optional)"}
+                Remarks {modalAction === "reject" ? <span className="text-status-error-text">* (Mandatory)</span> : "(Optional)"}
               </label>
               <Textarea
                 placeholder={
@@ -989,7 +1029,7 @@ export default function LeaveApprovalQueue() {
             </div>
           </form>
         )}
-      </Modal>
+      </Drawer>
     </div>
   );
 }
