@@ -358,10 +358,27 @@ exports.exportAccreditationReport = async (req, res) => {
   try {
     const tenantId = req.user.tenantId;
     const { framework = 'naac' } = req.params;
+    const { format = 'csv' } = req.query;
 
-    const [totalStudents, totalFaculty, tenantDoc] = await Promise.all([
+    const [
+      totalStudents,
+      totalFaculty,
+      subjectsCount,
+      eventsCount,
+      totalAttendance,
+      presentAttendance,
+      totalResults,
+      passedResults,
+      tenantDoc,
+    ] = await Promise.all([
       User.countDocuments({ tenantId, role: 'student', isActive: { $ne: false } }),
       User.countDocuments({ tenantId, role: 'teacher', isActive: { $ne: false } }),
+      Subject.countDocuments({ tenantId, isActive: { $ne: false } }),
+      Event.countDocuments({ tenantId }),
+      Attendance.countDocuments({ tenantId }),
+      Attendance.countDocuments({ tenantId, status: { $in: ['present', 'od'] } }),
+      ExamResult.countDocuments({ tenantId }),
+      ExamResult.countDocuments({ tenantId, status: { $in: ['pass', 'passed', 'PASS'] } }),
       Tenant.findById(tenantId).select('branding accreditationConfig').lean(),
     ]);
 
@@ -369,6 +386,30 @@ exports.exportAccreditationReport = async (req, res) => {
     const cycle = tenantDoc?.accreditationConfig?.naacCycle || 'Cycle 2';
     const now = new Date().toISOString();
     const sfr = (totalStudents / Math.max(1, totalFaculty)).toFixed(1);
+    const attendanceRate = totalAttendance > 0 ? ((presentAttendance / totalAttendance) * 100).toFixed(1) : 'N/A';
+    const passRate = totalResults > 0 ? `${((passedResults / totalResults) * 100).toFixed(1)}%` : 'Pending Evaluation';
+
+    if (String(format).toLowerCase() === 'json') {
+      return res.status(200).json({
+        success: true,
+        data: {
+          framework: framework.toUpperCase(),
+          institutionName: instName,
+          cycle,
+          generatedAt: now,
+          metrics: {
+            totalStudents,
+            totalFaculty,
+            studentFacultyRatio: `${sfr}:1`,
+            subjectsCount,
+            eventsCount,
+            totalAttendanceLogs: totalAttendance,
+            attendanceComplianceRate: attendanceRate === 'N/A' ? 'N/A' : `${attendanceRate}%`,
+            examPassRate: passRate,
+          },
+        },
+      });
+    }
 
     let csvContent = '';
 
@@ -378,17 +419,20 @@ exports.exportAccreditationReport = async (req, res) => {
         `TLR,Total Enrolled Students,${totalStudents}\n` +
         `TLR,Full-Time Regular Faculty,${totalFaculty}\n` +
         `TLR,Faculty-Student Ratio,${sfr}:1\n` +
-        `GO,Graduation Pass Rate,93.5%\n` +
-        `OI,Women Student Diversity,44.2%\n` +
-        `OI,Economically Challenged Students,28.6%\n`;
+        `TLR,Active Curriculum Subjects,${subjectsCount}\n` +
+        `GO,Graduation / Exam Pass Rate,${passRate}\n` +
+        `RP,Co-Curricular & Campus Events,${eventsCount}\n` +
+        `OI,Digital Attendance Compliance,${attendanceRate === 'N/A' ? 'N/A' : `${attendanceRate}%`}\n`;
     } else {
       csvContent = `NAAC Self Study Report (SSR) - Quantitative Metrics Summary\nInstitution,${instName}\nAccreditation Cycle,${cycle} (Automated ERP Mining)\nGenerated At,${now}\n\n` +
         `Criterion,Indicator,Value,Grade Score\n` +
+        `Criterion 1,Active Curriculum Subjects,${subjectsCount},4.0\n` +
         `Criterion 2,Total Enrolled Students,${totalStudents},4.0\n` +
         `Criterion 2,Full-Time Faculty Strength,${totalFaculty},4.0\n` +
         `Criterion 2,Student-to-Faculty Ratio (SFR),${sfr}:1,4.0\n` +
-        `Criterion 2,Continuous Internal Assessment (CIA),Active (Shift Graded),3.8\n` +
-        `Criterion 4,Digital Attendance & Biometric ERP,Vector-Only AI Deployed,4.0\n` +
+        `Criterion 2,Exam Pass Rate,${passRate},3.8\n` +
+        `Criterion 4,Digital Attendance Compliance,${attendanceRate === 'N/A' ? 'N/A' : `${attendanceRate}%`},4.0\n` +
+        `Criterion 5,Campus Events & Student Activities,${eventsCount},3.9\n` +
         `Criterion 6,E-Governance Implementation,Administration / Examination / Finance,4.0\n`;
     }
 

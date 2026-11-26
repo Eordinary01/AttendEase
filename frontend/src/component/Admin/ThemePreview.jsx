@@ -1,8 +1,6 @@
 import React from 'react';
 import { useTheme } from '../../contexts/ThemeContexts';
 import Card from '../common/ui/Card';
-import Badge from '../common/ui/Badge';
-import Button from '../common/ui/Button';
 
 const ThemePreview = () => {
   const { colors } = useTheme();

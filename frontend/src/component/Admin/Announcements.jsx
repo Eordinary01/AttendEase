@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useNavigate } from "react-router-dom";
-import { Bell, Plus, Trash2, Megaphone, Clock, Filter, Users, Sliders } from "lucide-react";
+import { Bell, Plus, Trash2, Megaphone, Clock, Users, Sliders } from "lucide-react";
 import api from "../../utils/api";
 import { formatDateDMY } from "../../utils/dateUtils";
 import { useToast } from "../../contexts/ToastContext";

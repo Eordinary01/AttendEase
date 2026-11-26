@@ -5,24 +5,18 @@ import {
   UserCheck,
   ShieldAlert,
   Search,
-  Filter,
   RefreshCw,
   Bell,
   CheckCircle,
-  XCircle,
   User,
-  Calendar,
   Clock,
   Check,
   X,
   Eye,
-  Sliders,
   Lock,
   Send,
   Mail,
   FileText,
-  Phone,
-  MessageSquare,
 } from "lucide-react";
 import api from "../../utils/api";
 import { useAuthStore } from "../../stores/authStore";
@@ -43,12 +37,15 @@ const SectionMentorCohort = () => {
 
   const currentUserId = useAuthStore((state) => state.userId) || (typeof localStorage !== "undefined" ? localStorage.getItem("userId") : null);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const isMentorOfStudent = (mentor) => {
     if (!mentor) return false;
     const mentorId = mentor._id || mentor.id || mentor.teacherId?._id || mentor.teacherId;
     return Boolean(currentUserId && mentorId && String(mentorId) === String(currentUserId));
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const canDispatchAlerts =
     role === "admin" ||
     role === "super_admin" ||
@@ -61,7 +58,7 @@ const SectionMentorCohort = () => {
     can("campus_access:manage");
 
   const [isAssignedMentor, setIsAssignedMentor] = useState(true);
-  const [mentorMessage, setMentorMessage] = useState("");
+  const [, setMentorMessage] = useState("");
 
   const tabParam = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState(tabParam === "photos" ? "photos" : "truancy");

@@ -1,16 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Check,
   CheckCircle2,
-  Clock,
   Shield,
-  Users,
-  BookOpen,
   Calendar,
   Lock,
-  ChevronRight,
   ChevronDown,
   ChevronUp,
   ArrowRight,
@@ -22,17 +18,13 @@ import {
   Send,
   Loader2,
   AlertCircle,
-  Activity,
   Scan,
   RefreshCw,
-  Palette,
   Layers,
   Database,
   Cpu,
-  Fingerprint,
   School,
   Copy,
-  ExternalLink
 } from 'lucide-react';
 import RoleSelectorModal from './RoleSelectorModal';
 import WelcomeEntrance from './WelcomeEntrance';
@@ -44,7 +36,6 @@ import {
   setActiveTenant as persistActiveTenant,
   clearActiveTenant,
   removeRecentTenant,
-  getTenantLoginUrl,
   getTenantPortalUrl,
   getFullTenantUrl
 } from '../../utils/activeTenant';
@@ -198,48 +189,6 @@ const CANONICAL_PLANS = [
   }
 ];
 
-// Smooth counting hook for institutional ledger proof points
-const useCountUp = (target, decimals = 0, duration = 1600) => {
-  const [val, setVal] = useState(0);
-  const [started, setStarted] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !started) {
-          setStarted(true);
-        }
-      },
-      { threshold: 0.25 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [started]);
-
-  useEffect(() => {
-    if (!started) return;
-    let startTimestamp = null;
-    let animationFrame;
-    const step = (timestamp) => {
-      if (!startTimestamp) startTimestamp = timestamp;
-      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-      // Ease out cubic
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setVal(eased * target);
-      if (progress < 1) {
-        animationFrame = window.requestAnimationFrame(step);
-      }
-    };
-    animationFrame = window.requestAnimationFrame(step);
-    return () => window.cancelAnimationFrame(animationFrame);
-  }, [started, target, duration]);
-
-  return [val.toFixed(decimals), ref];
-};
-
 export const LandingPage = () => {
   const navigate = useNavigate();
   const { openRoleModal } = useDemo();
@@ -383,12 +332,6 @@ export const LandingPage = () => {
     }, 800);
   };
 
-  // Proof Metric Tickers
-  const [complianceRate, complianceRef] = useCountUp(99.8, 1, 1400);
-  const [authSpeed, authSpeedRef] = useCountUp(182, 0, 1200);
-  const [activeRecords, recordsRef] = useCountUp(124, 0, 1600);
-  const [uptimeSla, uptimeRef] = useCountUp(99.99, 2, 1500);
-
   // Inbound Lead Form State
   const [leadForm, setLeadForm] = useState({
     name: '',
@@ -442,7 +385,7 @@ export const LandingPage = () => {
   const [plans, setPlans] = useState(CANONICAL_PLANS);
   const [billingCycle, setBillingCycle] = useState('monthly');
   const [showFullMatrix, setShowFullMatrix] = useState(false);
-  const [plansLoading, setPlansLoading] = useState(false);
+  const [, setPlansLoading] = useState(false);
 
   useEffect(() => {
     let isMounted = true;

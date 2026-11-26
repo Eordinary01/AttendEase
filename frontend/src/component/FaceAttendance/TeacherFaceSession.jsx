@@ -7,20 +7,13 @@ import {
   Loader,
   Users,
   BookOpen,
-  Calendar,
   Sparkles,
-  Info,
-  UserCheck,
   UserPlus,
   ShieldCheck,
   Zap,
   Check,
   X,
   Search,
-  RefreshCw,
-  Layers,
-  ArrowRight,
-  UserX,
   RotateCcw,
 } from "lucide-react";
 import api from "../../utils/api";
@@ -53,7 +46,7 @@ const TeacherFaceSession = () => {
   const [enrolledStudents, setEnrolledStudents] = useState([]);
   const [knownDescriptors, setKnownDescriptors] = useState([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
-  const [loadingDescriptors, setLoadingDescriptors] = useState(false);
+  const [, setLoadingDescriptors] = useState(false);
   const [markedIds, setMarkedIds] = useState(new Set());
   const [marking, setMarking] = useState(false);
   const [autoMark, setAutoMark] = useState(true); // 5-Second Continuous multi-face auto-mark
@@ -339,13 +332,16 @@ const TeacherFaceSession = () => {
         setSelectedSection("all");
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [availableSections, selectedSubject]);
 
   // Timetable slots matching the selected subject & section
   const filteredSlots = useMemo(() => {
     let baseSlots = allTeacherSlots;
 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     if (selectedSubject) {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       const sub = currentSubjectObj;
       const subIdStr = String(selectedSubject);
       const subCodeStr = String(sub?.subjectCode || "").trim().toUpperCase();
@@ -636,13 +632,16 @@ const TeacherFaceSession = () => {
     };
 
     fetchRosterAndDescriptors();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSection, selectedSubject, selectedSlot, currentSlot, currentSubjectObj]);
 
   // Automatically start / stop detection loop with camera
   useEffect(() => {
     if (cameraActive) {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       startLoop();
     } else {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       stopLoop();
     }
   }, [cameraActive, startLoop, stopLoop]);

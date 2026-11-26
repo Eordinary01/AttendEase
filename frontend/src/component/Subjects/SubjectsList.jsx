@@ -43,6 +43,8 @@ const SubjectsList = ({ role, userId, userName, userEmail }) => {
 
   useEffect(() => {
     fetchSubjects();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role]);
 
   // Group subjects by subject ID for teacher view

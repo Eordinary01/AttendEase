@@ -1,11 +1,9 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   FolderGit2,
   FileText,
   Upload,
-  Calendar,
-  CheckCircle2,
   Clock,
   Plus,
   BookOpen,
@@ -13,21 +11,14 @@ import {
   Loader2,
   Trash2,
   AlertCircle,
-  Sparkles,
   Paperclip,
   Check,
-  FileCode,
   Users,
   Eye,
   Award,
   Search,
-  MessageSquare,
-  CheckCircle,
-  ExternalLink,
-  RotateCcw,
   Pencil,
   ArrowLeft,
-  Save,
 } from 'lucide-react';
 import api from '../../utils/api';
 import Card from '../common/ui/Card';

@@ -1,13 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   CreditCard,
-  DollarSign,
   Calendar,
   CheckCircle2,
-  Clock,
   Sparkles,
-  QrCode,
-  AlertCircle,
   Loader2,
   Search,
   Settings,
@@ -15,8 +11,6 @@ import {
   Upload,
   Eye,
   ShieldCheck,
-  UserCheck,
-  Building,
   X,
   AlertTriangle,
 } from 'lucide-react';

@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Send,
-  Clock,
   CheckCircle2,
   AlertCircle,
   User,
@@ -14,11 +13,9 @@ import {
   FileText,
   X,
   Info,
-  Loader2,
   GraduationCap,
   Calendar,
   ShieldCheck,
-  HelpCircle,
   ArrowLeft
 } from "lucide-react";
 import api from "../../utils/api";

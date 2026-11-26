@@ -2,12 +2,10 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   GraduationCap,
-  TrendingUp,
   BookOpen,
   Award,
   AlertCircle,
   CheckCircle2,
-  XCircle,
   Mail,
   Phone,
   User,
@@ -16,16 +14,11 @@ import {
   Clock,
   CreditCard,
   Download,
-  Sparkles,
-  MapPin,
   RefreshCw,
-  Building2,
-  FileText,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis } from "recharts";
 import api from "../../utils/api";
-import { formatDateDMY } from "../../utils/dateUtils";
 import Card from "../common/ui/Card";
 import Badge from "../common/ui/Badge";
 import Button from "../common/ui/Button";
@@ -56,6 +49,7 @@ export default function ParentDashboard() {
   const [selectedWardIdx, setSelectedWardIdx] = useState(0);
   const [selectedSemester, setSelectedSemester] = useState(null);
   const [feeData, setFeeData] = useState(null);
+  const [wardTruancy, setWardTruancy] = useState([]);
 
   const studentName = localStorage.getItem("studentName") || "Student";
 
@@ -66,13 +60,14 @@ export default function ParentDashboard() {
       setError(null);
 
       const semParam = sem ? `?semester=${sem}` : "";
-      const [dashboardRes, statsRes, teachersRes, resultsRes, feeRes] =
+      const [dashboardRes, statsRes, teachersRes, resultsRes, feeRes, truancyRes] =
         await Promise.allSettled([
           api.get(`/parent/dashboard${semParam}`),
           api.get(`/parent/attendance/stats${semParam}`),
           api.get("/parent/teachers"),
           api.get("/exams/my-results").catch(() => ({ data: { data: [] } })),
           api.get("/fees/my-fees").catch(() => null),
+          api.get("/campus-access/truancy-alerts").catch(() => null),
         ]);
 
       const dashboard = dashboardRes.status === "fulfilled" ? dashboardRes.value.data?.data || {} : {};
@@ -82,6 +77,9 @@ export default function ParentDashboard() {
 
       if (feeRes.status === "fulfilled" && feeRes.value?.data?.data) {
         setFeeData(feeRes.value.data.data);
+      }
+      if (truancyRes.status === "fulfilled" && Array.isArray(truancyRes.value?.data?.data)) {
+        setWardTruancy(truancyRes.value.data.data);
       }
 
       setData({
@@ -347,6 +345,21 @@ export default function ParentDashboard() {
                 <p className="text-[11px] text-ink-soft">{ingress.departureGateOut?.note || "Automatic notification on egress."}</p>
               </div>
             </div>
+
+            {wardTruancy.length > 0 && (
+              <div className="p-3.5 rounded-xl border border-status-warning-border bg-status-warning-bg/40 flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-status-warning-text shrink-0 mt-0.5" />
+                <div className="text-xs space-y-0.5">
+                  <div className="font-bold text-status-warning-text">
+                    On Campus, Missing Lecture ({wardTruancy.length})
+                  </div>
+                  <p className="text-ink-muted text-[11px]">
+                    {wardTruancy[0].studentName} scanned IN at {wardTruancy[0].gateId} but was marked absent in{" "}
+                    <strong className="text-ink">{wardTruancy[0].subjectName}</strong>.
+                  </p>
+                </div>
+              </div>
+            )}
           </motion.div>
         );
       })()}

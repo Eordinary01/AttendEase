@@ -20,6 +20,7 @@ const useThemeColors = () => {
       adjustColor,
       hexToRgbTriplet,
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [branding.primary, branding.secondary]);
 
   return colors;

@@ -5,7 +5,7 @@ const permissionList = [
   "exam:create", "exam:grade", "exam:read", "exam:publish", "exam:update", "exam:delete",
   "fee:collect", "fee:read", "fee:waive",
   "students:read", "students:write",
-  "timetable:read", "timetable:write",
+  "timetable:read", "timetable:write", "timetable:substitute",
   "subjects:read", "subjects:write",
   "reports:view", "reports:export",
   "alerts:create", "alerts:manage",

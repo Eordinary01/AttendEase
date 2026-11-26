@@ -1,4 +1,4 @@
-﻿import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import api from '../utils/api';
 
 export const useMigration = () => {
@@ -17,43 +17,6 @@ export const useMigration = () => {
   const selectSource = (sourceKey) => {
     setSelectedSource(sourceKey);
     setStep(2);
-  };
-
-  // Step 2: Upload file and inspect headers
-  const uploadAndInspect = async (uploadedFile) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const formData = new FormData();
-      formData.append('file', uploadedFile);
-
-      const res = await api.post('/migration/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-
-      if (res.data?.success) {
-        const data = res.data.data;
-        setFile(uploadedFile);
-        setInspection(data);
-
-        // Pre-fill mapping
-        setFieldMapping(data.suggestedMapping || {});
-        if (data.detectedSource && data.detectedSource !== 'generic') {
-          setSelectedSource(data.detectedSource);
-        }
-
-        setStep(3);
-        return data;
-      } else {
-        throw new Error(res.data?.message || 'Failed to inspect file');
-      }
-    } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'File upload failed';
-      setError(msg);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
   };
 
   // Step 3: Update field mapping

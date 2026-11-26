@@ -5,16 +5,13 @@ import {
   Building2,
   Search,
   X,
-  ExternalLink,
   Clock,
   ArrowRight,
   ShieldCheck,
-  Sparkles,
   Check,
   Link2,
   School,
   Trash2,
-  GraduationCap,
   ChevronRight
 } from 'lucide-react';
 import api from '../../utils/api';

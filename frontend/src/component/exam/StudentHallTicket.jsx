@@ -1,16 +1,11 @@
 import React, { useState, useEffect } from "react";
 import {
-  Award,
   Calendar,
   Printer,
   ShieldCheck,
-  AlertTriangle,
   FileCheck2,
   Lock,
   Layers,
-  Clock,
-  MapPin,
-  CheckCircle2,
   Ban,
   Info,
 } from "lucide-react";

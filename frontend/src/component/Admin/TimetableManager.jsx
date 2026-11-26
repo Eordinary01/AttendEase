@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { motion } from "framer-motion";
-import { Calendar, Plus, X, Edit, Trash2, Save, AlertCircle, Check, ChevronDown, ClipboardList, Coffee, GraduationCap } from "lucide-react";
+import { Calendar, Plus, Edit, Trash2, Save, AlertCircle, Check, ClipboardList, Coffee, GraduationCap } from "lucide-react";
 import api from "../../utils/api";
 import Modal from "../common/ui/Modal";
 import Button from "../common/ui/Button";
@@ -74,7 +73,7 @@ const TimetableManager = ({ role = "admin", userId, userName }) => {
   const [subjects, setSubjects] = useState([]);
   const [teacherAssignments, setTeacherAssignments] = useState({});
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const [, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -88,14 +87,19 @@ const TimetableManager = ({ role = "admin", userId, userName }) => {
     subjectId: "", teacherId: "", section: "", room: "", isNoClass: false,
     courseId: "", courseCode: "", semester: "",
   });
-  const [selectedCell, setSelectedCell] = useState(null);
   const [showBulk, setShowBulk] = useState(false);
+// eslint-disable-next-line react-hooks/exhaustive-deps
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { fetchInitialData(); }, []);
+// eslint-disable-next-line react-hooks/exhaustive-deps
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (selectedSection) fetchEntries();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSection, filterCourse, filterBranch, filterSemester]);
+// eslint-disable-next-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (error || success) {
@@ -538,18 +542,6 @@ const TimetableManager = ({ role = "admin", userId, userName }) => {
 
   const getEntry = (day, time) => entries.find(e => e.day === day && e.startTime === time);
 
-  const teacherMap = useMemo(() => {
-    const m = {};
-    teachers.forEach(t => { m[t._id] = t; });
-    return m;
-  }, [teachers]);
-
-  const subjectMap = useMemo(() => {
-    const m = {};
-    subjects.forEach(s => { m[s._id] = s; });
-    return m;
-  }, [subjects]);
-
   // Section is derived from the subject's assignment, not picked up front.
   // Returns the section(s) where the given teacher teaches the given subject.
   const getSectionsForSubjectTeacher = useCallback((subjectId, teacherId) => {
@@ -576,18 +568,6 @@ const TimetableManager = ({ role = "admin", userId, userName }) => {
     }
     return [...new Set(found)];
   }, [teacherAssignments, teachers]);
-
-  const handleTeacherChange = (e) => {
-    const tid = e.target.value;
-    setFormData(p => {
-      const sectionsFor = p.subjectId && tid ? getSectionsForSubjectTeacher(p.subjectId, tid) : [];
-      return {
-        ...p,
-        teacherId: tid,
-        section: sectionsFor.length ? sectionsFor[0] : p.section,
-      };
-    });
-  };
 
   if (loading && entries.length === 0) {
     return (
@@ -710,7 +690,7 @@ const TimetableManager = ({ role = "admin", userId, userName }) => {
                   key={code}
                   type="button"
                   onClick={() => setFilterCourse(code)}
-                  className="px-5 py-3.5 rounded-xl border-2 border-primary/30 bg-primary-soft hover:border-primary hover:bg-primary hover:text-white transition text-primary font-bold flex items-center gap-2"
+                  className="px-5 py-3.5 rounded-xl border-2 border-primary/30 bg-primary/10 hover:border-primary hover:bg-primary hover:text-white transition text-primary font-bold flex items-center gap-2"
                 >
                   <GraduationCap className="w-5 h-5" />
                   {code}
@@ -918,7 +898,7 @@ const TimetableManager = ({ role = "admin", userId, userName }) => {
 
                   // Strategy 1: Check teacherAssignments map (by ID, Code, or Name)
                   for (const [tid, secMap] of Object.entries(teacherAssignments || {})) {
-                    for (const [sec, subList] of Object.entries(secMap || {})) {
+                    for (const subList of Object.values(secMap || {})) {
                       if (Array.isArray(subList)) {
                         const match = subList.some(item => {
                           const itemSubId = getSubIdStr(item.subjectId || item);

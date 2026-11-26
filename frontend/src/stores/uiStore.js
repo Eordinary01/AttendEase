@@ -1,4 +1,4 @@
-﻿/**
+/**
  * UI State Reactive Store
  * Manages modal visibility, mobile drawers, active toasts, and user preferences.
  */

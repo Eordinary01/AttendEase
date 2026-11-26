@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { ShieldCheck, CheckCircle2, AlertTriangle, Building2, Calendar, Award } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Building2 } from 'lucide-react';
 import axios from 'axios';
 import { getApiBaseUrl } from '../../utils/api';
 import UniversalSpinner from '../common/ui/UniversalSpinner';

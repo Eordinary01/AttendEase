@@ -1,22 +1,16 @@
 // src/components/SuperAdmin/LeadManager.jsx
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
-import { formatDateDMY, formatDateTime } from '../../utils/dateUtils';
+import { formatDateTime } from '../../utils/dateUtils';
 import { logError } from '../../utils/logger';
 import {
   MessageSquare,
-  Users,
-  Calendar,
-  AlertCircle,
   RefreshCw,
   Trash2,
   Phone,
   Building2,
   Mail,
-  CheckCircle,
   Clock,
-  ArrowUpDown,
 } from 'lucide-react';
 import Button from '../common/ui/Button';
 import Badge from '../common/ui/Badge';
@@ -28,8 +22,6 @@ import Modal from '../common/ui/Modal';
 import ErrorState from '../common/ui/ErrorState';
 
 const LeadManager = () => {
-  const navigate = useNavigate();
-
   const [leads, setLeads] = useState([]);
   const [leadStats, setLeadStats] = useState({
     total: 0,
@@ -42,7 +34,7 @@ const LeadManager = () => {
   const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(15);
+  const [limit] = useState(15);
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 15,

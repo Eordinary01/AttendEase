@@ -1,22 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar,
   Clock,
   FileText,
   CheckCircle2,
   XCircle,
-  AlertCircle,
-  ExternalLink,
   Search,
-  Filter,
-  RefreshCw,
-  ShieldCheck,
-  RotateCw,
-  Layers,
   ChevronRight,
   ChevronDown,
-  TrendingUp,
   Download,
   ShieldAlert,
   Users,
@@ -32,6 +23,7 @@ import { Select, Textarea } from "../common/ui/Input";
 import UniversalSpinner from "../common/ui/UniversalSpinner";
 import EmptyState from "../common/ui/EmptyState";
 import Modal from "../common/ui/Modal";
+import Drawer from "../common/ui/Drawer";
 import { usePermissions } from "../../contexts/PermissionsContext";
 
 export default function LeaveManagement() {
@@ -44,22 +36,10 @@ export default function LeaveManagement() {
     can("leaves:faculty_approve") ||
     can("leaves:manage");
 
-  const canApproveStudent =
-    userRole === "admin" ||
-    userRole === "super_admin" ||
-    can("leaves:manage");
-
-  const canViewFaculty =
-    userRole === "admin" ||
-    userRole === "super_admin" ||
-    can("leaves:faculty_manage") ||
-    can("leaves:faculty_approve");
-
-  const canViewStudent =
-    userRole === "admin" ||
-    userRole === "super_admin" ||
-    can("leaves:read") ||
-    can("leaves:manage");
+  const canAssignSubstitutes =
+    canApproveFaculty ||
+    can("timetable:write") ||
+    can("timetable:substitute");
 
   const [scopeTab, setScopeTab] = useState(() => {
     if (userRole === "teacher") {
@@ -89,6 +69,71 @@ export default function LeaveManagement() {
   // Reconcile trigger
   const [reconcilingId, setReconcilingId] = useState(null);
 
+  // Faculty Substitute Assignment Drawer
+  const [subDrawerOpen, setSubDrawerOpen] = useState(false);
+  const [subLeave, setSubLeave] = useState(null);
+  const [subLoading, setSubLoading] = useState(false);
+  const [subSlots, setSubSlots] = useState([]);
+  const [subSelections, setSubSelections] = useState({});
+  const [subSaving, setSubSaving] = useState(false);
+
+  const openSubstituteDrawer = async (leave) => {
+    setSubLeave(leave);
+    setSubDrawerOpen(true);
+    setSubLoading(true);
+    setSubSlots([]);
+    setSubSelections({});
+    try {
+      const res = await api.get(`/leaves/admin/faculty/${leave._id}/substitution-suggestions`);
+      const slots = res.data?.data?.impactedSlots || [];
+      setSubSlots(slots);
+      const initial = {};
+      slots.forEach((slot) => {
+        const key = `${slot.date}_${slot.timetableSlotId}`;
+        if (slot.currentSubstitution?.substituteTeacherId) {
+          initial[key] = slot.currentSubstitution.substituteTeacherId;
+        } else if (slot.availableSubstitutes?.length > 0) {
+          initial[key] = slot.availableSubstitutes[0]._id;
+        }
+      });
+      setSubSelections(initial);
+    } catch (err) {
+      window.notifyToast?.(err.response?.data?.message || "Failed to load substitute suggestions", "error");
+    } finally {
+      setSubLoading(false);
+    }
+  };
+
+  const handleSaveSubstitutes = async () => {
+    if (!subLeave) return;
+    const assignments = subSlots
+      .map((slot) => {
+        const key = `${slot.date}_${slot.timetableSlotId}`;
+        const substituteTeacherId = subSelections[key];
+        if (!substituteTeacherId) return null;
+        return { date: slot.date, timetableSlotId: slot.timetableSlotId, substituteTeacherId };
+      })
+      .filter(Boolean);
+
+    if (assignments.length === 0) {
+      window.notifyToast?.("Select at least one substitute faculty member.", "warning");
+      return;
+    }
+
+    try {
+      setSubSaving(true);
+      const res = await api.post(`/leaves/admin/faculty/${subLeave._id}/assign-substitutes`, { assignments });
+      if (res.data?.success) {
+        window.notifyToast?.(res.data.message || "Substitutes assigned & notified!", "success");
+        setSubDrawerOpen(false);
+      }
+    } catch (err) {
+      window.notifyToast?.(err.response?.data?.message || "Failed to assign substitutes", "error");
+    } finally {
+      setSubSaving(false);
+    }
+  };
+
   const fetchLeaves = async () => {
     try {
       setLoading(true);
@@ -116,6 +161,7 @@ export default function LeaveManagement() {
 
   useEffect(() => {
     fetchLeaves();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scopeTab, selectedSection, selectedStatus, selectedType, selectedFlow]);
 
 
@@ -125,6 +171,7 @@ export default function LeaveManagement() {
     try {
       const params = new URLSearchParams();
       if (selectedSection !== "all") params.append("section", selectedSection);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       if (selectedStatus !== "all") params.append("status", selectedStatus);
       if (selectedType !== "all") params.append("leaveType", selectedType);
       if (selectedFlow !== "all") params.append("flowType", selectedFlow);
@@ -243,7 +290,7 @@ export default function LeaveManagement() {
   const rejectedCount = leaves.filter((l) => l.status === "rejected").length;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12 px-4 sm:px-6 lg:px-8 py-6 font-sans antialiased text-slate-800">
+    <div className="space-y-6 max-w-7xl mx-auto pb-12 px-4 sm:px-6 lg:px-8 py-6 font-sans antialiased text-ink">
       <DashboardHeader
         greeting="Institutional Leave Management & Reconciliation"
         badge={`${pendingCount} Pending Review`}
@@ -506,18 +553,31 @@ export default function LeaveManagement() {
                                 <span className="text-[11px] text-ink-faint font-medium">Read-Only Delegate</span>
                               )
                             ) : leave.status === "approved" ? (
-                              canApproveFaculty ? (
-                                <Button
-                                  variant="outline"
-                                  size="xs"
-                                  onClick={() => openActionModal(leave, "cancel")}
-                                  className="text-[11px] text-rose-600 hover:bg-rose-50 border-rose-200"
-                                >
-                                  Cancel & Revert
-                                </Button>
-                              ) : (
-                                <span className="text-[11px] text-ink-faint font-medium">Decision Finalized</span>
-                              )
+                              <div className="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                                {canAssignSubstitutes && (
+                                  <Button
+                                    variant="primary"
+                                    size="xs"
+                                    onClick={() => openSubstituteDrawer(leave)}
+                                    className="text-[11px]"
+                                  >
+                                    Assign Substitutes
+                                  </Button>
+                                )}
+                                {canApproveFaculty && (
+                                  <Button
+                                    variant="outline"
+                                    size="xs"
+                                    onClick={() => openActionModal(leave, "cancel")}
+                                    className="text-[11px] text-status-error-text hover:bg-status-error-bg border-status-error-border"
+                                  >
+                                    Cancel & Revert
+                                  </Button>
+                                )}
+                                {!canAssignSubstitutes && !canApproveFaculty && (
+                                  <span className="text-[11px] text-ink-faint font-medium">Decision Finalized</span>
+                                )}
+                              </div>
                             ) : (
                               <span className="text-[11px] text-ink-faint font-medium">Decision Finalized</span>
                             )}
@@ -655,9 +715,9 @@ export default function LeaveManagement() {
                     </tr>
 
                     {expandedLeaveId === leave._id && (
-                      <tr className="bg-slate-50/80 border-b border-line">
+                      <tr className="bg-surface-subtle/60 border-b border-line">
                         <td colSpan={7} className="p-4">
-                          <div className="bg-white rounded-xl border border-line p-4 space-y-4 shadow-xs">
+                          <div className="bg-surface rounded-xl border border-line p-4 space-y-4 shadow-xs">
                             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
                               <div>
                                 <div className="text-xs font-bold text-ink">
@@ -713,7 +773,7 @@ export default function LeaveManagement() {
                                   Full Justification & Reason
                                 </span>
                                 <div className="font-bold text-ink">{leave.reason}</div>
-                                <p className="text-[11px] text-ink-soft leading-relaxed whitespace-pre-line bg-slate-50 p-2.5 rounded-lg border border-line/60">
+                                <p className="text-[11px] text-ink-soft leading-relaxed whitespace-pre-line bg-surface-subtle p-2.5 rounded-lg border border-line/60">
                                   {leave.reasonDescription || leave.reason}
                                 </p>
                               </div>
@@ -737,7 +797,6 @@ export default function LeaveManagement() {
                                     .map((step, idx) => {
                                       const isApproved = step.status === "approved";
                                       const isRejected = step.status === "rejected";
-                                      const isPending = step.status === "pending";
 
                                       const formattedTime = (step.decisionAt || step.actedAt)
                                         ? formatDateTime(step.decisionAt || step.actedAt)
@@ -755,11 +814,11 @@ export default function LeaveManagement() {
                                         <div key={idx} className="flex items-start gap-2.5 text-xs bg-surface-alt/40 p-2.5 rounded-lg border border-line/50">
                                           <div className="mt-0.5">
                                             {isApproved ? (
-                                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                                              <CheckCircle2 className="w-4 h-4 text-status-success-text" />
                                             ) : isRejected ? (
-                                              <XCircle className="w-4 h-4 text-rose-600" />
+                                              <XCircle className="w-4 h-4 text-status-error-text" />
                                             ) : (
-                                              <Clock className="w-4 h-4 text-amber-500" />
+                                              <Clock className="w-4 h-4 text-status-warning-text" />
                                             )}
                                           </div>
                                           <div className="flex-1 min-w-0">
@@ -767,12 +826,12 @@ export default function LeaveManagement() {
                                               <span className="font-bold text-ink capitalize">
                                                 {step.role || "Reviewer"} — {step.approverName || (isApproved || isRejected ? "Administrator" : "Pending Reviewer")}
                                               </span>
-                                              <span className={`text-[10px] font-mono ${isApproved ? 'text-emerald-600 font-semibold' : isRejected ? 'text-rose-600 font-semibold' : 'text-amber-600'}`}>
+                                              <span className={`text-[10px] font-mono ${isApproved ? 'text-status-success-text font-semibold' : isRejected ? 'text-status-error-text font-semibold' : 'text-status-warning-text'}`}>
                                                 {timeLabel}
                                               </span>
                                             </div>
                                             {step.remarks && (
-                                              <p className="text-[11px] text-ink-soft mt-1 italic bg-white/60 p-1.5 rounded border border-line/40">
+                                              <p className="text-[11px] text-ink-soft mt-1 italic bg-surface-subtle p-1.5 rounded border border-line/40">
                                                 "{step.remarks}"
                                               </p>
                                             )}
@@ -809,7 +868,7 @@ export default function LeaveManagement() {
       >
         {actionResult ? (
           <div className="space-y-4 py-3">
-            <div className="flex items-center gap-2 text-emerald-600 font-bold text-sm">
+            <div className="flex items-center gap-2 text-status-success-text font-bold text-sm">
               <CheckCircle2 className="h-5 w-5" />
               <span>{actionResult.message}</span>
             </div>
@@ -914,6 +973,113 @@ export default function LeaveManagement() {
           </form>
         )}
       </Modal>
+
+      {/* Faculty Substitute Assignment Drawer */}
+      <Drawer
+        open={subDrawerOpen}
+        onClose={() => !subSaving && setSubDrawerOpen(false)}
+        title="Assign Timetable Substitutes"
+        subtitle={
+          subLeave
+            ? `${subLeave.teacher?.name || subLeave.teacherId?.name || "Faculty"} • ${formatDateDMY(subLeave.fromDate)} to ${formatDateDMY(subLeave.toDate)}`
+            : ""
+        }
+        side="right"
+        size="lg"
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setSubDrawerOpen(false)} disabled={subSaving}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSaveSubstitutes}
+              loading={subSaving}
+              disabled={subLoading || subSlots.length === 0}
+            >
+              Confirm & Notify Substitutes
+            </Button>
+          </>
+        }
+      >
+        {subLoading ? (
+          <div className="py-12 flex justify-center">
+            <UniversalSpinner size="md" label="Checking timetable & faculty availability..." />
+          </div>
+        ) : subSlots.length === 0 ? (
+          <EmptyState
+            icon={Calendar}
+            title="No Impacted Timetable Slots"
+            description="No active classes were found on this faculty member's timetable during the leave dates."
+          />
+        ) : (
+          <div className="space-y-3">
+            <p className="text-xs text-ink-muted">
+              Select a clash-free substitute for each impacted period. Assigned substitutes automatically unlock roll-call & Face Attendance for that date.
+            </p>
+            {subSlots.map((slot) => {
+              const key = `${slot.date}_${slot.timetableSlotId}`;
+              const toMins = (t) => {
+                const [h, m] = String(t || "00:00").split(":").map(Number);
+                return (h || 0) * 60 + (m || 0);
+              };
+              const busyInOtherSelectedSlot = new Set(
+                subSlots
+                  .filter((other) => {
+                    const otherKey = `${other.date}_${other.timetableSlotId}`;
+                    if (otherKey === key || other.date !== slot.date) return false;
+                    return (
+                      toMins(other.startTime) < toMins(slot.endTime) &&
+                      toMins(slot.startTime) < toMins(other.endTime)
+                    );
+                  })
+                  .map((other) => subSelections[`${other.date}_${other.timetableSlotId}`])
+                  .filter(Boolean)
+              );
+              const visibleSubstitutes = (slot.availableSubstitutes || []).filter(
+                (fac) => !busyInOtherSelectedSlot.has(fac._id)
+              );
+              return (
+                <div key={key} className="p-3.5 rounded-xl border border-line bg-surface-subtle/50 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-ink truncate">
+                        {slot.subjectName} {slot.subjectCode ? `(${slot.subjectCode})` : ""}
+                      </div>
+                      <div className="text-[11px] font-mono text-ink-muted mt-0.5">
+                        {slot.date} ({slot.day}) • {slot.startTime}–{slot.endTime} • Sec {slot.section}
+                        {slot.room ? ` • Room ${slot.room}` : ""}
+                      </div>
+                    </div>
+                    {slot.currentSubstitution && (
+                      <Badge tone="success" size="sm">Assigned</Badge>
+                    )}
+                  </div>
+
+                  {visibleSubstitutes.length === 0 ? (
+                    <div className="text-[11px] text-status-error-text font-medium">
+                      No free faculty available at {slot.startTime}–{slot.endTime} on {slot.day}.
+                    </div>
+                  ) : (
+                    <Select
+                      value={subSelections[key] || ""}
+                      onChange={(e) => setSubSelections((prev) => ({ ...prev, [key]: e.target.value }))}
+                    >
+                      <option value="">— Leave Unassigned —</option>
+                      {visibleSubstitutes.map((fac) => (
+                        <option key={fac._id} value={fac._id}>
+                          {fac.teachesSameSubject ? "★ " : ""}{fac.name}{fac.department ? ` (${fac.department})` : ""}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Drawer>
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
-  Grid,
   Calendar,
   Sparkles,
   Printer,
@@ -14,7 +13,6 @@ import {
   FileSpreadsheet,
   Download,
   Upload,
-  FileText,
   Check,
 } from "lucide-react";
 import * as XLSX from "xlsx";
@@ -22,7 +20,6 @@ import api from "../../utils/api";
 import { logError } from "../../utils/logger";
 import Button from "../common/ui/Button";
 import Card from "../common/ui/Card";
-import Badge from "../common/ui/Badge";
 import Modal from "../common/ui/Modal";
 import DashboardHeader from "../common/ui/DashboardHeader";
 import { formatDateDMY, getLocalTodayStr } from "../../utils/dateUtils";
@@ -38,7 +35,7 @@ const BRANCH_COLORS = [
 ];
 
 const ExamSeatingEngine = () => {
-  const { can, role } = usePermissions();
+  const { can } = usePermissions();
   const canGenerate = can("exam", "create");
 
   const [examDate, setExamDate] = useState(getLocalTodayStr());

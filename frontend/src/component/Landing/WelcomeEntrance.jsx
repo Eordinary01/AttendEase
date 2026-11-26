@@ -76,6 +76,8 @@ export const WelcomeEntrance = ({ onFinish }) => {
       window.removeEventListener('keydown', handleKeyDown);
       ctx.revert();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

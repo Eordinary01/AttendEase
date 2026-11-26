@@ -1,6 +1,7 @@
 const LeaveRequest = require('../models/LeaveRequest');
 const Attendance = require('../models/Attendance');
 const Timetable = require('../models/Timetable');
+const TimetableSubstitution = require('../models/TimetableSubstitution');
 const Subject = require('../models/Subject');
 const User = require('../models/User');
 const Exam = require('../models/Exam');
@@ -2214,6 +2215,367 @@ const reviewFacultyLeaveAdmin = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/leaves/admin/faculty/:id/substitution-suggestions
+ * Suggests available substitute teachers for each timetable slot impacted by a faculty leave
+ */
+const getFacultySubstitutionSuggestions = async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const { id } = req.params;
+
+    const leave = await LeaveRequest.findOne({
+      _id: id,
+      tenantId,
+      applicantRole: 'teacher',
+    }).lean();
+
+    if (!leave) {
+      return res.status(404).json({ success: false, message: 'Faculty leave request not found' });
+    }
+
+    const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const start = new Date(leave.fromDate);
+    const end = new Date(leave.toDate);
+    const dateEntries = [];
+    const cursor = new Date(start);
+    cursor.setUTCHours(0, 0, 0, 0);
+    const endNorm = new Date(end);
+    endNorm.setUTCHours(0, 0, 0, 0);
+
+    while (cursor <= endNorm && dateEntries.length < 14) {
+      const dateStr = cursor.toISOString().slice(0, 10);
+      const dayName = WEEKDAYS[cursor.getUTCDay()];
+      dateEntries.push({ date: dateStr, day: dayName });
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+
+    const daysNeeded = [...new Set(dateEntries.map((d) => d.day))];
+    const dateStrs = dateEntries.map((d) => d.date);
+
+    const [teacherSlots, allFaculty, allDaySlots, overlappingLeaves, existingSubs] = await Promise.all([
+      Timetable.find({
+        tenantId,
+        teacherId: leave.teacherId,
+        day: { $in: daysNeeded },
+        isActive: true,
+        isNoClass: { $ne: true },
+      })
+        .populate('subjectId', 'subjectName subjectCode')
+        .lean(),
+      User.find({
+        tenantId,
+        role: 'teacher',
+        isActive: { $ne: false },
+        _id: { $ne: leave.teacherId },
+      })
+        .select('name email department assignedSubjects')
+        .lean(),
+      Timetable.find({
+        tenantId,
+        day: { $in: daysNeeded },
+        isActive: true,
+        isNoClass: { $ne: true },
+      })
+        .select('teacherId day startTime endTime')
+        .lean(),
+      LeaveRequest.find({
+        tenantId,
+        applicantRole: 'teacher',
+        status: 'approved',
+        fromDate: { $lte: endNorm },
+        toDate: { $gte: start },
+      })
+        .select('teacherId fromDate toDate')
+        .lean(),
+      TimetableSubstitution.find({
+        tenantId,
+        date: { $in: dateStrs },
+        status: 'assigned',
+      }).lean(),
+    ]);
+
+    const toMinutes = (t) => {
+      const [h, m] = String(t || '00:00').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    };
+    const overlaps = (s1, e1, s2, e2) => toMinutes(s1) < toMinutes(e2) && toMinutes(s2) < toMinutes(e1);
+
+    const impactedSlots = [];
+    for (const { date, day } of dateEntries) {
+      const slotsForDay = teacherSlots.filter((s) => s.day === day);
+      for (const slot of slotsForDay) {
+        const subId = slot.subjectId?._id ? String(slot.subjectId._id) : String(slot.subjectId || '');
+        const existingSub = existingSubs.find(
+          (ex) => ex.date === date && String(ex.timetableSlotId) === String(slot._id)
+        );
+
+        const availableSubstitutes = allFaculty
+          .filter((fac) => {
+            const facId = String(fac._id);
+            const onLeave = overlappingLeaves.some((ol) => {
+              if (String(ol.teacherId) !== facId) return false;
+              const f = new Date(ol.fromDate).toISOString().slice(0, 10);
+              const t = new Date(ol.toDate).toISOString().slice(0, 10);
+              return date >= f && date <= t;
+            });
+            if (onLeave) return false;
+
+            const hasClassConflict = allDaySlots.some(
+              (ds) =>
+                String(ds.teacherId) === facId &&
+                ds.day === day &&
+                overlaps(ds.startTime, ds.endTime, slot.startTime, slot.endTime)
+            );
+            if (hasClassConflict) return false;
+
+            const hasSubConflict = existingSubs.some(
+              (ex) =>
+                ex.date === date &&
+                String(ex.substituteTeacherId) === facId &&
+                String(ex.timetableSlotId) !== String(slot._id) &&
+                overlaps(ex.startTime, ex.endTime, slot.startTime, slot.endTime)
+            );
+            return !hasSubConflict;
+          })
+          .map((fac) => ({
+            _id: fac._id,
+            name: fac.name,
+            email: fac.email,
+            department: fac.department || '',
+            teachesSameSubject: (fac.assignedSubjects || []).some(
+              (a) => String(a.subjectId) === subId
+            ),
+          }))
+          .sort((a, b) => Number(b.teachesSameSubject) - Number(a.teachesSameSubject));
+
+        impactedSlots.push({
+          date,
+          day,
+          timetableSlotId: slot._id,
+          subjectId: subId,
+          subjectName: slot.subjectId?.subjectName || slot.subjectName || 'Subject',
+          subjectCode: slot.subjectId?.subjectCode || slot.subjectCode || '',
+          section: slot.section,
+          room: slot.room || '',
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          currentSubstitution: existingSub
+            ? {
+                _id: existingSub._id,
+                substituteTeacherId: existingSub.substituteTeacherId,
+                substituteTeacherName: existingSub.substituteTeacherName,
+              }
+            : null,
+          availableSubstitutes,
+        });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        leaveId: leave._id,
+        facultyName: leave.teacherName || 'Faculty',
+        fromDate: leave.fromDate,
+        toDate: leave.toDate,
+        impactedSlots,
+      },
+    });
+  } catch (error) {
+    logger.error('Error generating substitution suggestions', { error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to load substitution suggestions' });
+  }
+};
+
+/**
+ * POST /api/leaves/admin/faculty/:id/assign-substitutes
+ * Assigns date-scoped substitute teachers for impacted timetable slots & notifies them
+ */
+const assignFacultySubstitutes = async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const { id } = req.params;
+    const { assignments = [] } = req.body;
+
+    if (!Array.isArray(assignments) || assignments.length === 0) {
+      return res.status(400).json({ success: false, message: 'assignments array is required' });
+    }
+
+    const leave = await LeaveRequest.findOne({
+      _id: id,
+      tenantId,
+      applicantRole: 'teacher',
+    }).lean();
+
+    if (!leave) {
+      return res.status(404).json({ success: false, message: 'Faculty leave request not found' });
+    }
+
+    const slotIds = assignments.map((a) => a.timetableSlotId).filter(Boolean);
+    const subTeacherIds = assignments.map((a) => a.substituteTeacherId).filter(Boolean);
+
+    const [slots, subTeachers, originalTeacher] = await Promise.all([
+      Timetable.find({ _id: { $in: slotIds }, tenantId })
+        .populate('subjectId', 'subjectName subjectCode')
+        .lean(),
+      User.find({ _id: { $in: subTeacherIds }, tenantId, role: 'teacher' })
+        .select('name email')
+        .lean(),
+      User.findById(leave.teacherId).select('name').lean(),
+    ]);
+
+    const slotMap = new Map(slots.map((s) => [String(s._id), s]));
+    const teacherMap = new Map(subTeachers.map((t) => [String(t._id), t]));
+
+    const datesNeeded = [...new Set(assignments.map((a) => a.date).filter(Boolean))];
+    const daysNeeded = [...new Set(slots.map((s) => s.day).filter(Boolean))];
+
+    const [subTimetableSlots, subLeaves, existingSubsForDates] = await Promise.all([
+      Timetable.find({
+        tenantId,
+        teacherId: { $in: subTeacherIds },
+        day: { $in: daysNeeded },
+        isActive: true,
+        isNoClass: { $ne: true },
+      }).lean(),
+      LeaveRequest.find({
+        tenantId,
+        applicantRole: 'teacher',
+        teacherId: { $in: subTeacherIds },
+        status: 'approved',
+      })
+        .select('teacherId fromDate toDate')
+        .lean(),
+      TimetableSubstitution.find({
+        tenantId,
+        date: { $in: datesNeeded },
+        substituteTeacherId: { $in: subTeacherIds },
+        status: 'assigned',
+      }).lean(),
+    ]);
+
+    const toMinutes = (t) => {
+      const [h, m] = String(t || '00:00').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    };
+    const overlaps = (s1, e1, s2, e2) => toMinutes(s1) < toMinutes(e2) && toMinutes(s2) < toMinutes(e1);
+
+    // Server-side validation: reject any busy, on-leave, or double-booked substitute
+    const batchAssigned = [];
+    for (const item of assignments) {
+      const slot = slotMap.get(String(item.timetableSlotId));
+      const subTeacher = teacherMap.get(String(item.substituteTeacherId));
+      if (!slot || !subTeacher || !item.date) continue;
+
+      const subIdStr = String(subTeacher._id);
+      const isOnLeave = subLeaves.some((ol) => {
+        if (String(ol.teacherId) !== subIdStr) return false;
+        const f = new Date(ol.fromDate).toISOString().slice(0, 10);
+        const t = new Date(ol.toDate).toISOString().slice(0, 10);
+        return item.date >= f && item.date <= t;
+      });
+      if (isOnLeave) {
+        return res.status(409).json({
+          success: false,
+          message: `${subTeacher.name} has an approved leave on ${item.date} and cannot be assigned as a substitute.`,
+        });
+      }
+
+      const busySlot = subTimetableSlots.find(
+        (ts) =>
+          String(ts.teacherId) === subIdStr &&
+          ts.day === slot.day &&
+          overlaps(ts.startTime, ts.endTime, slot.startTime, slot.endTime)
+      );
+      if (busySlot) {
+        return res.status(409).json({
+          success: false,
+          message: `${subTeacher.name} is already teaching ${busySlot.subjectName || 'a class'} (${busySlot.startTime}-${busySlot.endTime}) on ${slot.day}.`,
+        });
+      }
+
+      const existingSubConflict = [...existingSubsForDates, ...batchAssigned].find(
+        (ex) =>
+          ex.date === item.date &&
+          String(ex.substituteTeacherId) === subIdStr &&
+          String(ex.timetableSlotId) !== String(slot._id) &&
+          overlaps(ex.startTime, ex.endTime, slot.startTime, slot.endTime)
+      );
+      if (existingSubConflict) {
+        return res.status(409).json({
+          success: false,
+          message: `${subTeacher.name} is already covering another class during ${slot.startTime}-${slot.endTime} on ${item.date}.`,
+        });
+      }
+
+      batchAssigned.push({
+        date: item.date,
+        timetableSlotId: slot._id,
+        substituteTeacherId: subTeacher._id,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+      });
+    }
+
+    const savedSubs = [];
+    for (const item of assignments) {
+      const slot = slotMap.get(String(item.timetableSlotId));
+      const subTeacher = teacherMap.get(String(item.substituteTeacherId));
+      if (!slot || !subTeacher || !item.date) continue;
+
+      const subDoc = await TimetableSubstitution.findOneAndUpdate(
+        { tenantId, date: item.date, timetableSlotId: slot._id },
+        {
+          $set: {
+            day: slot.day,
+            leaveRequestId: leave._id,
+            originalTeacherId: leave.teacherId,
+            originalTeacherName: originalTeacher?.name || leave.teacherName || 'Faculty',
+            substituteTeacherId: subTeacher._id,
+            substituteTeacherName: subTeacher.name,
+            subjectId: slot.subjectId?._id || slot.subjectId,
+            subjectName: slot.subjectId?.subjectName || slot.subjectName || 'Subject',
+            subjectCode: slot.subjectId?.subjectCode || slot.subjectCode || '',
+            section: slot.section,
+            room: slot.room || '',
+            startTime: slot.startTime,
+            endTime: slot.endTime,
+            status: 'assigned',
+            assignedBy: req.user._id,
+          },
+        },
+        { upsert: true, new: true }
+      );
+      savedSubs.push(subDoc);
+
+      Alert.create({
+        title: `Substitute Class Assigned: ${subDoc.subjectName} (Sec ${subDoc.section})`,
+        message: `You have been assigned to cover ${subDoc.subjectName} for ${subDoc.originalTeacherName} on ${subDoc.date} (${subDoc.startTime} - ${subDoc.endTime}, Room ${subDoc.room || 'TBA'}). Attendance roll call is automatically unlocked on your dashboard.`,
+        type: 'system',
+        priority: 'high',
+        targetRoles: ['teacher'],
+        targetUsers: [subTeacher._id],
+        tenantId,
+        createdBy: req.user._id,
+        actionUrl: '/dashboard',
+        actionLabel: "View Today's Classes",
+      })
+        .then((doc) => publishAlertCreated(tenantId, doc))
+        .catch(() => {});
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `${savedSubs.length} substitute assignment(s) saved`,
+      data: savedSubs,
+    });
+  } catch (error) {
+    logger.error('Error assigning faculty substitutes', { error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to assign substitutes' });
+  }
+};
+
 module.exports = {
   getScheduledSlotsPreview,
   createLeaveRequest,
@@ -2238,4 +2600,6 @@ module.exports = {
   getTeacherMyLeaves,
   getFacultyLeavesAdmin,
   reviewFacultyLeaveAdmin,
+  getFacultySubstitutionSuggestions,
+  assignFacultySubstitutes,
 };

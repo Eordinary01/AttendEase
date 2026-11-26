@@ -8,7 +8,6 @@ import {
   DEFAULT_PRIMARY,
   DEFAULT_SECONDARY,
   DEFAULT_CANVAS,
-  DEFAULT_SURFACE,
 } from '../utils/theme';
 
 const ThemeContext = createContext();

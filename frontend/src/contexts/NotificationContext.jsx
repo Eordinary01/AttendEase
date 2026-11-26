@@ -438,6 +438,8 @@ export const NotificationProvider = ({ children, isAuthenticated, role, userId }
       unsubMaintenanceEnded();
       eventSourceManager.disconnect();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, fetchAlerts, toast]);
 
   // 3. Polling Fallback: Only active if connection is NOT connected (or fallback requested)

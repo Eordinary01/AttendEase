@@ -16,7 +16,6 @@ import {
   GraduationCap,
   HardDrive,
   Star,
-  Loader,
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContexts";
 import UniversalSpinner from "./ui/UniversalSpinner";

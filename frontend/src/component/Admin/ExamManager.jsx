@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { motion } from "framer-motion";
-import { FileText, Plus, Edit, Trash2, Eye, ClipboardList, Clock, Filter, Settings, GraduationCap, AlertCircle, Shield, Building2, Grid } from "lucide-react";
+import { FileText, Plus, Edit, Trash2, Eye, ClipboardList, Clock, Settings, AlertCircle, Shield, Building2, Grid } from "lucide-react";
 import { Link } from "react-router-dom";
 import api from "../../utils/api";
 import { logError } from "../../utils/logger";
@@ -104,7 +103,10 @@ const ExamManager = () => {
   useEffect(() => {
     setPage(1);
     fetchExams(selectedSection, selectedSemester, selectedCourse, selectedBranch, 1);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCourse, selectedBranch, selectedSemester, selectedSection]);
+// eslint-disable-next-line react-hooks/exhaustive-deps
+// eslint-disable-next-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (error || success) {

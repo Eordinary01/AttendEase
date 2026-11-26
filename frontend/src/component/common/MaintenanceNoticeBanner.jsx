@@ -1,5 +1,5 @@
-﻿import React, { useState } from 'react';
-import { AlertTriangle, Clock, ChevronDown, ChevronUp, ShieldAlert, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertTriangle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { useMaintenance } from '../../hooks/useMaintenance';
 
 /**

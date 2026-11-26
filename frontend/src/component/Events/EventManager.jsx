@@ -1,28 +1,20 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   Calendar,
   Clock,
   MapPin,
-  Users,
   Award,
   Shield,
   Plus,
   Search,
-  Filter,
   CheckCircle2,
-  XCircle,
   AlertTriangle,
-  QrCode,
   Scan,
-  UserCheck,
-  ChevronRight,
   ExternalLink,
   Edit2,
   Trash2,
-  Sparkles,
   RefreshCw,
-  Lock,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -30,10 +22,8 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import Card from '../common/ui/Card';
 import Button from '../common/ui/Button';
-import Badge from '../common/ui/Badge';
 import Modal from '../common/ui/Modal';
-import Input, { Select, Textarea } from '../common/ui/Input';
-import Table from '../common/ui/Table';
+import Input, { Textarea } from '../common/ui/Input';
 import EmptyState from '../common/ui/EmptyState';
 import UniversalSpinner from '../common/ui/UniversalSpinner';
 import Pagination from '../common/ui/Pagination';
@@ -101,7 +91,7 @@ export default function EventManager() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
+  const [successMsg] = useState('');
   const [hasDraft, setHasDraft] = useState(false);
   const [draftRestoredTime, setDraftRestoredTime] = useState('');
 

@@ -1,5 +1,5 @@
 // src/components/SuperAdmin/SuperAdminDashboard.jsx
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
 import { formatDateDMY, formatDateTime } from "../../utils/dateUtils";
@@ -10,22 +10,13 @@ import {
   Users,
   UserCog,
   BookOpen,
-  ClipboardCheck,
-  Ticket,
   ChevronRight,
   RefreshCw,
   Activity,
-  AlertCircle,
   Shield,
-  Eye,
   Mail,
-  Phone,
-  Globe,
   MessageSquare,
   Package,
-  Headphones,
-  Clock,
-  CheckCircle,
   Wrench,
   ShieldCheck,
 } from "lucide-react";
@@ -48,7 +39,7 @@ const SuperAdminDashboard = ({ role, userId, userName, userEmail }) => {
     content: { subjects: 0, attendanceRecords: 0, tickets: 0 },
   });
   const [tenants, setTenants] = useState([]);
-  const [leads, setLeads] = useState([]);
+  const [, setLeads] = useState([]);
   const [leadStats, setLeadStats] = useState({
     total: 0,
     byType: {},

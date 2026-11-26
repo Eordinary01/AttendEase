@@ -1,27 +1,16 @@
 // src/components/Admin/ManageSubjects.jsx
-import { useConfirm } from '../../contexts/ConfirmContext';
 import React, { useState, useEffect, useMemo } from "react";
 import {
-  Users,
   BookOpen,
   Plus,
   Search,
   Filter,
-  Edit,
-  Trash2,
-  Eye,
   Check,
-  X,
-  Calendar,
-  Award,
-  Code,
   Layers,
-  ChevronDown,
   Download,
   Upload,
   Building2,
   AlertCircle,
-  Loader2,
   GraduationCap
 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -80,12 +69,11 @@ const BULK_SUBJECTS_COLUMNS = [
 const ManageSubjects = () => {
   const { colors } = useTheme();
   const { success: toastSuccess, error: toastError } = useToast();
-  const confirm = useConfirm();
   const [subjects, setSubjects] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
-  const [selectedSubject, setSelectedSubject] = useState(null);
+  const [selectedSubject] = useState(null);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -124,6 +112,7 @@ const ManageSubjects = () => {
     fetchTenantInfo();
     fetchSubjects();
     fetchCourses();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchCourses = async () => {
@@ -134,6 +123,8 @@ const ManageSubjects = () => {
       /* courses optional */
     }
   };
+// eslint-disable-next-line react-hooks/exhaustive-deps
+// eslint-disable-next-line react-hooks/exhaustive-deps
 
 
   useEffect(() => {
@@ -409,36 +400,6 @@ const ManageSubjects = () => {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleDelete = async (subjectId) => {
-    if (!(await confirm({ title: "Delete Subject", description: "Are you sure you want to delete this subject?", confirmLabel: "Delete" }))) return;
-
-    try {
-      const response = await api.delete(`/subjects/${subjectId}`);
-
-      if (response.data.success) {
-        setSubjects(prev => prev.filter(s => s._id !== subjectId));
-        const msg = "Subject deleted successfully!";
-        setSuccessMessage(msg);
-        toastSuccess(msg);
-        setTimeout(() => setSuccessMessage(null), 3000);
-      }
-    } catch (err) {
-      const msg = err.response?.data?.message || "Failed to delete subject";
-      setError(msg);
-      toastError(msg);
-      setTimeout(() => setError(null), 3000);
-    }
-  };
-
-  const viewSubjectDetails = (subject) => {
-    setSelectedSubject(subject);
-    setShowDetails(true);
-  };
-
-  const getTeacherCount = (subject) => {
-    return subject.assignments?.length || 0;
   };
 
   const exportSubjects = () => {

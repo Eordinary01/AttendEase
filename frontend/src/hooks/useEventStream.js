@@ -37,6 +37,7 @@ export function useEventStream(events, callback) {
       unsubStatus();
       unsubs.forEach((unsub) => unsub());
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Array.isArray(events) ? events.join(',') : events]);
 
   return {

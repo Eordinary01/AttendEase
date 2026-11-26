@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Settings, Plus, Trash2, Save, Layers, Clock, CalendarRange } from "lucide-react";
+import { Plus, Trash2, Save, Layers, Clock, CalendarRange } from "lucide-react";
 import api from "../../utils/api";
 import { logError } from "../../utils/logger";
 import { toLocalDateStr } from "../../utils/dateUtils";

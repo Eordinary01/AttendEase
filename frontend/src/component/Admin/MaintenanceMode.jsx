@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import {
   Wrench,
   Clock,
@@ -7,7 +7,6 @@ import {
   KeyRound,
   ArrowRight,
   X,
-  Server,
   ShieldCheck,
 } from 'lucide-react';
 import { useMaintenance } from '../../hooks/useMaintenance';

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Authentication & Session Reactive Store
  * Eliminates top-level context re-renders by providing granular slice selectors.
  */

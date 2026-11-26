@@ -10,7 +10,6 @@ import {
   Calendar,
   Sparkles,
   ArrowRight,
-  ExternalLink,
 } from 'lucide-react';
 import DashboardHeader from '../common/ui/DashboardHeader';
 import Card from '../common/ui/Card';

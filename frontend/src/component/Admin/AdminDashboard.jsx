@@ -45,7 +45,7 @@ import AdminTriageDock from "./AdminTriageDock";
 
 export default function AdminDashboard({ role, userId, userName, userEmail }) {
   const navigate = useNavigate();
-  const { colors, applyThemeColors } = useTheme();
+  const { applyThemeColors } = useTheme();
 
   const [stats, setStats] = useState({
     totalTeachers: 0,

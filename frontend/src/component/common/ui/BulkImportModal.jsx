@@ -71,6 +71,8 @@ const BulkImportModal = ({
         })
         .catch(() => {});
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   // Parse sample data from example / columns prop

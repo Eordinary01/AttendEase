@@ -3,23 +3,16 @@
 // Real-time Platform Monitoring, Cluster Latency Telemetry, and Cryptographic Log Streaming
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { formatDateTime } from "../../utils/dateUtils";
 import {
   Activity,
   RefreshCw,
   Radio,
   AlertCircle,
-  Clock,
   Users,
   Building2,
   Search,
   Eraser,
   Zap,
-  Globe,
-  Server,
-  Cpu,
-  ShieldCheck,
-  Filter,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -32,7 +25,6 @@ import {
 } from "recharts";
 import api from "../../utils/api";
 import { logError } from "../../utils/logger";
-import EmptyState from "../common/ui/EmptyState";
 
 const prettyMethod = (m) => (m === "ACTION" ? "EVENT" : m);
 

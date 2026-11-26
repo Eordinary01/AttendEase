@@ -12,21 +12,16 @@ import {
   ArrowLeft,
   Users,
   Sparkles,
-  ExternalLink,
   Scan,
-  UserCheck,
-  Lock,
   ArrowRight,
   Share2,
   Copy,
   Printer,
-  Download,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import api from '../../utils/api';
 import Card from '../common/ui/Card';
 import Button from '../common/ui/Button';
-import Badge from '../common/ui/Badge';
 import Modal from '../common/ui/Modal';
 import UniversalSpinner from '../common/ui/UniversalSpinner';
 import EmptyState from '../common/ui/EmptyState';
@@ -163,8 +158,6 @@ export default function EventDetailView() {
   const isAdmin = userRole === 'admin' || userRole === 'super_admin';
   const perms = event.myRole?.permissions || [];
   const canScan = isAdmin || perms.includes('events:scan_entry') || perms.includes('events:scan_exit');
-  const canManage = isAdmin || perms.includes('events:manage');
-  const isLeadOrAdmin = Boolean(event.myRole?.permissions?.length);
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-16">

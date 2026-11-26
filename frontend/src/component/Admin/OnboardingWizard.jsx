@@ -6,13 +6,11 @@ import api from "../../utils/api";
 import { logError } from "../../utils/logger";
 import {
   CheckCircle,
-  Circle,
   Users,
   BookOpen,
   Upload,
   Building2,
   ArrowRight,
-  ArrowLeft,
   ChevronRight,
   Award,
   Link2,

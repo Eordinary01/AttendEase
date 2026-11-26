@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo } from "react";
 import {
   Grid,
   Search,
-  Filter,
   BookOpen,
   Users,
   Award,
@@ -23,10 +22,7 @@ import {
   Download,
   Eye,
   Layers,
-  ChevronRight,
-  ChevronLeft,
   Building2,
-  Loader2,
   GraduationCap
 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -100,11 +96,6 @@ const AssignSubjects = () => {
     subjectId: "",
   });
 
-  const themeColors = {
-    primary: colors?.primary || '#7c3aed',
-    secondary: colors?.secondary || '#06b6d4',
-  };
-
   useEffect(() => {
     fetchTenantInfo();
     fetchData();
@@ -123,10 +114,13 @@ const AssignSubjects = () => {
 
   useEffect(() => {
     filterAndSortGroups();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchTerm, filterCourse, filterBranch, filterTeacher, filterSubject, filterSemester, filterYear, selectedSectionFilter, sortBy, sortOrder, assignments, courses]);
 
   const fetchTenantInfo = async () => {
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     try {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       const response = await api.get('/auth/tenant-info');
       if (response.data.success) {
         setTenantInfo(response.data.data?.tenant);
@@ -1455,22 +1449,21 @@ const AssignSubjects = () => {
                           isOtherTeacher
                             ? `Already assigned to ${existingAss.teacherName}`
                             : isSameTeacher
-                            ? `Already assigned to selected teacher`
-                            : `Click to select Section ${sec}`
+                              ? `Already assigned to selected teacher`
+                              : `Click to select Section ${sec}`
                         }
-                        className={`text-xs px-2.5 py-1 rounded-md border font-medium transition ${
-                          isOtherTeacher
-                            ? "bg-amber-50 border-amber-300 text-amber-800 cursor-not-allowed opacity-80"
-                            : isSelected
+                        className={`text-xs px-2.5 py-1 rounded-md border font-medium transition ${isOtherTeacher
+                          ? "bg-amber-50 border-amber-300 text-amber-800 cursor-not-allowed opacity-80"
+                          : isSelected
                             ? "bg-primary text-white border-primary shadow-xs"
                             : "bg-background border-line text-ink hover:border-primary"
-                        }`}
+                          }`}
                       >
                         {isOtherTeacher
                           ? `🔒 Sec ${sec} (${existingAss.teacherName})`
                           : isSelected
-                          ? `✓ Section ${sec}`
-                          : `+ Section ${sec}`}
+                            ? `✓ Section ${sec}`
+                            : `+ Section ${sec}`}
                       </button>
                     );
                   })}

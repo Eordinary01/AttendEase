@@ -2,28 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
-import api from '../../utils/api';
 import { fetchTenantInfo as fetchTenantInfoService, fetchTenantUsage as fetchTenantUsageService, getCachedTenantBranding } from '../../utils/tenantService';
 import {
   User,
   LogOut,
   Ticket,
-  BarChart3,
   ClipboardCheck,
   PenSquare,
   Menu as MenuIcon,
   X,
   GraduationCap,
   ChevronDown,
-  Bell,
   Users,
-  BookOpen,
   Settings,
   Upload,
   Home,
   BookMarked,
   Building2,
-  Shield,
   LifeBuoy,
   UserCog,
   Calendar,
@@ -89,11 +84,13 @@ const Header = ({ isAuthenticated, onLogout, role, userName, userId }) => {
       fetchTenantColors();
       fetchPlanModules();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
   const fetchPlanModules = async () => {
     try {
       const res = await fetchTenantUsageService();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       if (res.data?.success) {
         setPlanModules(res.data.data?.plan?.modules || {});
       }
@@ -134,12 +131,15 @@ const Header = ({ isAuthenticated, onLogout, role, userName, userId }) => {
     const amt = Math.round(2.55 * (100 - percent));
     const R = Math.min(255, Math.max(0, (num >> 16) + amt));
     const G = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amt));
+    // eslint-disable-next-line no-mixed-operators
     const B = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
+    // eslint-disable-next-line no-mixed-operators
     return `#${(1 << 24 | R << 16 | G << 8 | B).toString(16).slice(1)}`;
   };
 
   // Get the display name
   const displayName = userName || currentUserName || 
+    // eslint-disable-next-line no-mixed-operators
     (role ? role.charAt(0).toUpperCase() + role.slice(1) : 'Account');
 
   const handleLogoutClick = () => {

@@ -1,9 +1,8 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
   AlertTriangle,
-  XCircle,
   Clock,
   ShieldCheck,
   RefreshCw,
@@ -15,7 +14,6 @@ import {
   FileText,
   ArrowLeft,
   ChevronRight,
-  ExternalLink,
   Award,
 } from 'lucide-react';
 import statusService from '../services/statusService';
@@ -24,7 +22,7 @@ const StatusPage = () => {
   const navigate = useNavigate();
   const [statusData, setStatusData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [, setError] = useState(null);
   const [lastRefreshed, setLastRefreshed] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -129,11 +127,10 @@ const StatusPage = () => {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setAutoRefresh(!autoRefresh)}
-              className={`text-xs px-2.5 py-1.5 rounded-lg border transition-all ${
-                autoRefresh
-                  ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-400'
-                  : 'border-slate-700 text-slate-400 hover:text-slate-200'
-              }`}
+              className={`text-xs px-2.5 py-1.5 rounded-lg border transition-all ${autoRefresh
+                ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-400'
+                : 'border-slate-700 text-slate-400 hover:text-slate-200'
+                }`}
             >
               Auto-refresh {autoRefresh ? 'ON' : 'OFF'}
             </button>
@@ -227,13 +224,12 @@ const StatusPage = () => {
                       key={day.date || idx}
                       onMouseEnter={() => setSelectedDay(day)}
                       onMouseLeave={() => setSelectedDay(null)}
-                      className={`flex-1 min-w-[6px] h-full rounded-sm transition-all cursor-pointer hover:scale-y-125 ${
-                        isOutage
-                          ? 'bg-rose-500 hover:bg-rose-400'
-                          : isDegraded
+                      className={`flex-1 min-w-[6px] h-full rounded-sm transition-all cursor-pointer hover:scale-y-125 ${isOutage
+                        ? 'bg-rose-500 hover:bg-rose-400'
+                        : isDegraded
                           ? 'bg-amber-500 hover:bg-amber-400'
                           : 'bg-emerald-500/80 hover:bg-emerald-400'
-                      }`}
+                        }`}
                     />
                   );
                 }
@@ -244,9 +240,8 @@ const StatusPage = () => {
               <span>90 days ago</span>
               <span className="text-slate-400 font-medium">
                 {selectedDay
-                  ? `${selectedDay.date}: ${selectedDay.uptimePercent}% uptime ${
-                      selectedDay.hasIncident ? '(1 Incident Logged)' : ''
-                    }`
+                  ? `${selectedDay.date}: ${selectedDay.uptimePercent}% uptime ${selectedDay.hasIncident ? '(1 Incident Logged)' : ''
+                  }`
                   : 'Hover over bars for daily breakdown'}
               </span>
               <span>Today</span>

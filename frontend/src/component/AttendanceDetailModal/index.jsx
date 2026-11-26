@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, Loader2, AlertCircle } from 'lucide-react';
+import { Calendar, AlertCircle } from 'lucide-react';
 import api from '../../utils/api';
 import { formatDateReadable } from '../../utils/dateUtils';
 import { logError } from '../../utils/logger';

@@ -1,7 +1,6 @@
 // src/components/Admin/common/Modal.jsx
 import React from 'react';
 import { X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 
 const Modal = ({ isOpen, onClose, title, children, size = 'md' }) => {
   const sizes = {

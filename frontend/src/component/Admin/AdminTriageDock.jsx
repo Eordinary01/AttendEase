@@ -9,12 +9,9 @@ import {
   ChevronUp,
   ArrowRight,
   Check,
-  X,
   Clock,
   Sparkles,
-  ExternalLink,
   ShieldCheck,
-  Users,
 } from 'lucide-react';
 import api from '../../utils/api';
 
@@ -38,18 +35,24 @@ export default function AdminTriageDock({
     }
   });
 
-  const [activeTab, setActiveTab] = useState('leaves'); // 'leaves' | 'biometrics' | 'defaulters'
+  const [activeTab, setActiveTab] = useState('leaves'); // 'leaves' | 'biometrics' | 'defaulters' | 'truancy'
   const [facultyLeaves, setFacultyLeaves] = useState([]);
-  const [loadingLeaves, setLoadingLeaves] = useState(false);
+  const [truancyAlerts, setTruancyAlerts] = useState([]);
+  const [, setLoadingLeaves] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState(null);
 
-  // Fetch pending faculty leaves
   const fetchLeaves = useCallback(async () => {
     try {
       setLoadingLeaves(true);
-      const res = await api.get('/leaves/admin/faculty', { params: { status: 'pending' } });
-      if (res.data?.success && Array.isArray(res.data.data)) {
-        setFacultyLeaves(res.data.data);
+      const [leavesRes, truancyRes] = await Promise.all([
+        api.get('/leaves/admin/faculty', { params: { status: 'pending' } }).catch(() => null),
+        api.get('/campus-access/truancy-alerts').catch(() => null),
+      ]);
+      if (leavesRes?.data?.success && Array.isArray(leavesRes.data.data)) {
+        setFacultyLeaves(leavesRes.data.data);
+      }
+      if (truancyRes?.data?.success && Array.isArray(truancyRes.data.data)) {
+        setTruancyAlerts(truancyRes.data.data);
       }
     } catch {
       // Non-critical fallback
@@ -100,8 +103,9 @@ export default function AdminTriageDock({
   const pendingLeavesCount = facultyLeaves.length;
   const pendingBioCount = pendingStudents.length;
   const criticalShortageCount = (atRiskSummary.criticalCount || 0) + (atRiskSummary.warningCount || 0);
+  const truancyCount = truancyAlerts.length;
 
-  const totalTriageIssues = pendingLeavesCount + pendingBioCount + criticalShortageCount;
+  const totalTriageIssues = pendingLeavesCount + pendingBioCount + criticalShortageCount + truancyCount;
 
   return (
     <div className="bg-surface rounded-2xl border border-line/80 shadow-card overflow-hidden transition-all duration-300">
@@ -267,6 +271,19 @@ export default function AdminTriageDock({
                   <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
                   <span>Statutory Shortages ({criticalShortageCount})</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('truancy')}
+                  className={`text-xs font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
+                    activeTab === 'truancy'
+                      ? 'bg-surface text-ink shadow-xs border border-line'
+                      : 'text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Gate vs Lecture ({truancyCount})</span>
+                </button>
               </div>
 
               {/* Tab 1: Pending Faculty Leaves */}
@@ -431,6 +448,49 @@ export default function AdminTriageDock({
                       </button>
                     </div>
                   </div>
+                </div>
+              )}
+              {/* Tab 4: Gate vs Classroom Cross-Check ("On Campus, Missing Lecture") */}
+              {activeTab === 'truancy' && (
+                <div className="space-y-2">
+                  {truancyAlerts.length === 0 ? (
+                    <div className="py-4 text-center text-xs text-ink-muted">
+                      Zero gate-vs-lecture discrepancies detected today.
+                    </div>
+                  ) : (
+                    truancyAlerts.slice(0, 4).map((alert) => (
+                      <div
+                        key={alert._id}
+                        className="p-3 rounded-xl border border-status-warning-border bg-status-warning-bg/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      >
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-bold text-ink">{alert.studentName}</span>
+                            {alert.rollNo && (
+                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface border border-line text-ink-muted">
+                                {alert.rollNo}
+                              </span>
+                            )}
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-status-warning-bg text-status-warning-text border border-status-warning-border">
+                              On Campus • Missed Lecture
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-ink-muted">
+                            Scanned IN at {alert.gateId}
+                            {alert.firstInTime ? ` (${new Date(alert.firstInTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})` : ''}
+                            {' '}• Marked absent in <strong className="text-ink">{alert.subjectName}</strong> (Sec {alert.section})
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => navigate('/mentor/cohort')}
+                          className="text-xs font-bold text-primary hover:underline shrink-0 self-start sm:self-center"
+                        >
+                          Mentor Console →
+                        </button>
+                      </div>
+                    ))
+                  )}
                 </div>
               )}
             </div>

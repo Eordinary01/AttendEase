@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { motion } from "framer-motion";
-import { DollarSign, Plus, Trash2, X, Check, AlertCircle, Save, Eye, Filter, Clock, CheckCircle, Crown, Lock, LayoutGrid, List, RefreshCw, Download, Layers } from "lucide-react";
+import { DollarSign, Plus, Trash2, X, Check, AlertCircle, Save, Eye, Clock, CheckCircle, Crown, Lock, LayoutGrid, List, RefreshCw, Download, Layers } from "lucide-react";
 import api from "../../utils/api";
 import { logError } from "../../utils/logger";
 import Modal from "../common/ui/Modal";
@@ -165,11 +165,15 @@ const FeeManager = () => {
     fetchInitial();
     checkPlanAccess();
     fetchTransactions();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     fetchFees();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     fetchSummary();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterCourse, filterBranch, filterStatus, selectedSection]);
 
   useEffect(() => {
@@ -248,7 +252,6 @@ const FeeManager = () => {
     const firstStudent = students.find(s => s.section === selectedSection && s._id);
     if (!firstStudent) return;
     const course = courses.find(c => c._id === firstStudent.courseId);
-    const semestersPerYear = tenantSettings?.semesterStructure?.semestersPerYear || 2;
     const totalSemesters = (course?.semestersPerYear ? course.durationYears * course.semestersPerYear : 8);
     let amount = "";
     if (formData.feeType === "tuition" && course?.feeStructure?.enabled && course.feeStructure.totalFee > 0) {
@@ -378,13 +381,6 @@ const FeeManager = () => {
     fetchStudentsForModal();
     setSelectedFee(null);
     setFormData({ studentId: "", feeType: "tuition", amount: "", dueDate: "", description: "", lateFee: 0, academicYear: autoAcademicYear, courseId: "", branch: "", semester: "" });
-    setShowForm(true);
-  };
-
-  const openBulkCreate = () => {
-    fetchStudentsForModal();
-    setSelectedFee(null);
-    setFormData({ studentId: "bulk", feeType: "tuition", amount: "", dueDate: "", description: "", lateFee: 0, academicYear: autoAcademicYear, courseId: "", branch: "", semester: "" });
     setShowForm(true);
   };
 

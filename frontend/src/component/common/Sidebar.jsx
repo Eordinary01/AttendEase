@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { GraduationCap, Link2, LogOut, X, Check, Search } from 'lucide-react';
 import NavGroup from './NavGroup';
 import NavItem from './NavItem';
-import api from '../../utils/api';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 const ROLE_LABELS = {

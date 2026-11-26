@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const CampusAccessLog = require("../models/CampusAccessLog");
+const Attendance = require("../models/Attendance");
 const User = require("../models/User");
 const Tenant = require("../models/Tenant");
 const LeaveRequest = require("../models/LeaveRequest");
@@ -405,6 +406,104 @@ exports.getTodayStudentStatus = async (req, res) => {
   } catch (error) {
     logger.error("Error in getTodayStudentStatus", { error: error.message });
     return res.status(500).json({ success: false, message: "Failed to fetch student ingress status." });
+  }
+};
+
+/**
+ * ─── GATE-VS-CLASSROOM CROSS-CHECK ("ON CAMPUS, MISSING LECTURE") ───
+ * Cross-references today's CampusAccessLog IN scans against today's Attendance 'absent' records.
+ */
+exports.getTruancyAlerts = async (req, res) => {
+  try {
+    const tenantId = req.tenantId || req.user?.tenantId;
+    const { section } = req.query;
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const inLogs = await CampusAccessLog.find({
+      tenantId,
+      direction: "IN",
+      timestamp: { $gte: startOfToday },
+    })
+      .sort({ timestamp: 1 })
+      .lean();
+
+    const firstInByStudent = new Map();
+    for (const log of inLogs) {
+      const sId = String(log.studentId);
+      if (!firstInByStudent.has(sId)) {
+        firstInByStudent.set(sId, {
+          firstInTime: log.timestamp,
+          gateId: log.gateId || "Main Campus Ingress Gate",
+        });
+      }
+    }
+
+    const onCampusIds = [...firstInByStudent.keys()];
+    if (onCampusIds.length === 0) {
+      return res.status(200).json({ success: true, data: [], count: 0 });
+    }
+
+    const attQuery = {
+      tenantId,
+      studentId: { $in: onCampusIds },
+      date: { $gte: startOfToday },
+      status: "absent",
+    };
+
+    if (section) {
+      attQuery.section = String(section).trim().toUpperCase();
+    }
+
+    if (req.user?.role === "parent" || req.user?.accessMode === "parent") {
+      const wardIds = Array.isArray(req.user.wardIds) && req.user.wardIds.length > 0
+        ? req.user.wardIds.map(String)
+        : [String(req.user.studentId || req.user._id)];
+      const filteredOnCampus = onCampusIds.filter((id) => wardIds.includes(id));
+      if (filteredOnCampus.length === 0) {
+        return res.status(200).json({ success: true, data: [], count: 0 });
+      }
+      attQuery.studentId = { $in: filteredOnCampus };
+    }
+
+    const absences = await Attendance.find(attQuery)
+      .populate("studentId", "name rollNo section semester email")
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean();
+
+    const alerts = absences
+      .filter((a) => a.studentId)
+      .map((a) => {
+        const sId = String(a.studentId._id);
+        const gateInfo = firstInByStudent.get(sId) || {};
+        return {
+          _id: a._id,
+          studentId: sId,
+          studentName: a.studentId.name || "Student",
+          rollNo: a.studentId.rollNo || "",
+          section: a.section || a.studentId.section || "",
+          gateId: gateInfo.gateId || "Main Campus Ingress Gate",
+          firstInTime: gateInfo.firstInTime || null,
+          subjectId: a.subjectId,
+          subjectName: a.subject?.subjectName || "Lecture",
+          subjectCode: a.subject?.subjectCode || "",
+          startTime: a.startTime || "",
+          endTime: a.endTime || "",
+          room: a.room || "",
+          date: a.date,
+        };
+      });
+
+    return res.status(200).json({
+      success: true,
+      data: alerts,
+      count: alerts.length,
+    });
+  } catch (error) {
+    logger.error("Error in getTruancyAlerts", { error: error.message });
+    return res.status(500).json({ success: false, message: "Failed to cross-check gate vs classroom attendance." });
   }
 };
 

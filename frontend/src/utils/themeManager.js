@@ -1,4 +1,4 @@
-﻿/**
+/**
  * AttendEase Theme Manager
  * Controls active theme, synchronizes with localStorage, and listens for system preference changes.
  */

@@ -4,15 +4,10 @@ import {
   FlaskConical,
   Download,
   Trash2,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
   Camera,
   Layers,
   Sparkles,
   ChevronDown,
-  ChevronUp,
-  Eye,
   Sliders,
 } from "lucide-react";
 import { evalLogger } from "../../utils/biometricEvalLogger";
@@ -48,7 +43,7 @@ export default function AcademicEvalDock({
   }, [isOpen]);
 
   const handleStartSession = () => {
-    const sid = evalLogger.startSession({
+    evalLogger.startSession({
       groundTruth: config.groundTruth,
       attackType: config.attackType,
       lightingCondition: config.lightingCondition,
@@ -73,7 +68,7 @@ export default function AcademicEvalDock({
     const searchTime = primaryFace.searchTimeMs || 0;
     const totalTime = detTime + landTime + embedTime + searchTime || primaryFace.inferenceTimeMs || 0;
 
-    const event = evalLogger.logEvent({
+    evalLogger.logEvent({
       detectionTimeMs: detTime,
       landmarkTimeMs: landTime,
       embeddingTimeMs: embedTime,
@@ -109,7 +104,6 @@ export default function AcademicEvalDock({
     }
 
     const n = knownDescriptors.length;
-    const totalPairs = (n * (n - 1)) / 2;
     let loggedCount = 0;
 
     for (let i = 0; i < n; i++) {
@@ -181,11 +175,14 @@ export default function AcademicEvalDock({
       }
     }, 1500);
     return () => clearInterval(interval);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAutoLogging, detected, config]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const handleDownload = () => {
     const ok = evalLogger.downloadCSV(`biometric_eval_raw_log_Sec${activeSection}_${Date.now()}.csv`);
     if (!ok) {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       window.notifyToast?.("No evaluation events logged yet. Perform some test trials first!", "error");
     }
   };

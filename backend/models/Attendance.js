@@ -119,6 +119,15 @@ const attendanceSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    isSubstituteMarked: {
+      type: Boolean,
+      default: false,
+    },
+    substitutionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "TimetableSubstitution",
+      default: null,
+    },
 
     // Proxy Detection Metadata (Item 11)
     ipAddress: String,

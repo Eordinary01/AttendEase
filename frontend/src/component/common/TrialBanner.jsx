@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Clock, ArrowRight, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { Clock, ArrowRight, ShieldAlert } from 'lucide-react';
 import api from '../../utils/api';
 import { useUpgradeModal } from '../../utils/billing';
 import PricingModal from './PricingModal';
 
 export const TrialBanner = ({ subscription, tenantId, onRefresh, role }) => {
-  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);

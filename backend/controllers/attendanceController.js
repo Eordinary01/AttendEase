@@ -2,6 +2,7 @@ const Attendance = require("../models/Attendance");
 const Subject = require("../models/Subject");
 const User = require("../models/User");
 const Timetable = require("../models/Timetable");
+const TimetableSubstitution = require("../models/TimetableSubstitution");
 const Enrollment = require("../models/Enrollment");
 const mongoose = require("mongoose");
 const { getPagination, paginate, paginatedResponse } = require("../middleware/paginate");
@@ -14,6 +15,21 @@ const {
   publishAlertCreated,
 } = require("../events/publishers");
 require("dotenv").config();
+
+async function findActiveSubstitution(tenantId, teacherId, subjectId, section, dateInput) {
+  if (!tenantId || !teacherId || !subjectId || !section) return null;
+  const dateStr = dateInput
+    ? new Date(dateInput).toISOString().slice(0, 10)
+    : new Date().toISOString().slice(0, 10);
+  return TimetableSubstitution.findOne({
+    tenantId,
+    substituteTeacherId: teacherId,
+    subjectId,
+    section: String(section).trim().toUpperCase(),
+    date: dateStr,
+    status: "assigned",
+  }).lean();
+}
 
 /**
  * Batch resolves student documents (User + Enrollment fallback) in a single query pass
@@ -153,7 +169,11 @@ const markAttendance = async (req, res) => {
         a.section?.trim().toUpperCase() === section?.trim().toUpperCase()
     );
 
-    if (!isAssigned) {
+    const activeSubstitution = !isAssigned
+      ? await findActiveSubstitution(tenantId, teacherId, subjectId, section, date)
+      : null;
+
+    if (!isAssigned && !activeSubstitution) {
       await cleanupSession(true);
       return res.status(403).json({
         success: false,
@@ -342,6 +362,8 @@ const markAttendance = async (req, res) => {
           startTime: classSlot.startTime,
           endTime: classSlot.endTime,
           room: classSlot.room || "",
+          isSubstituteMarked: Boolean(activeSubstitution),
+          substitutionId: activeSubstitution ? activeSubstitution._id : null,
           ipAddress: req.ip,
           deviceFingerprint: req.headers['x-device-fingerprint'] || req.headers['user-agent'],
           studentStats: {
@@ -815,7 +837,11 @@ const getAttendanceSummary = async (req, res) => {
         a.section?.trim().toUpperCase() === section?.trim().toUpperCase()
     );
 
-    if (!isAssigned) {
+    const activeSubForSummary = !isAssigned
+      ? await findActiveSubstitution(tenantId, teacherId, subjectId, section, new Date())
+      : null;
+
+    if (!isAssigned && !activeSubForSummary) {
       return res.status(403).json({
         success: false,
         message: "You are not assigned to teach this subject in this section",
@@ -1160,7 +1186,11 @@ const getAttendanceByDate = async (req, res) => {
         a.section?.trim().toUpperCase() === section?.trim().toUpperCase()
     );
 
-    if (!isAssigned) {
+    const activeSubForSummary = !isAssigned
+      ? await findActiveSubstitution(tenantId, teacherId, subjectId, section, new Date())
+      : null;
+
+    if (!isAssigned && !activeSubForSummary) {
       return res.status(403).json({
         success: false,
         message: "You are not assigned to teach this subject in this section",

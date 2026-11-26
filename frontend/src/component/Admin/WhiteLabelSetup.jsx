@@ -1,20 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   Globe,
   Palette,
-  Layers,
   Sparkles,
   Building2,
   CheckCircle2,
   AlertTriangle,
-  ArrowRight,
-  ShieldCheck,
-  Upload,
   RefreshCw,
-  ExternalLink,
   Plus,
-  Lock,
   Copy,
   Check,
 } from 'lucide-react';
@@ -29,7 +22,6 @@ const COLOR_PRESETS = [
 ];
 
 export const WhiteLabelSetup = () => {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('branding'); // 'branding' | 'domain' | 'fleet'
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -49,7 +41,7 @@ export const WhiteLabelSetup = () => {
 
   // Custom Domain State
   const [customDomain, setCustomDomain] = useState('');
-  const [sslStatus, setSslStatus] = useState('active');
+  const [, setSslStatus] = useState('active');
 
   // Reseller Fleet State
   const [tenants, setTenants] = useState([]);

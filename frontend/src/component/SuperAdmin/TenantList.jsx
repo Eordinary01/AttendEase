@@ -13,10 +13,7 @@ import {
   CheckCircle,
   Trash2,
   ShieldAlert,
-  Users,
-  GraduationCap,
   Clock,
-  ChevronRight,
 } from 'lucide-react';
 import Button from '../common/ui/Button';
 import Badge from '../common/ui/Badge';

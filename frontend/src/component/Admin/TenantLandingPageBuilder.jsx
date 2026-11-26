@@ -6,19 +6,14 @@ import {
   Trash2,
   ExternalLink,
   Loader2,
-  CheckCircle2,
   Sparkles,
   GraduationCap,
-  Building2,
-  Phone,
-  Mail,
   MapPin,
 } from 'lucide-react';
 import api from '../../utils/api';
 import Card from '../common/ui/Card';
 import Button from '../common/ui/Button';
 import Input from '../common/ui/Input';
-import Badge from '../common/ui/Badge';
 import { useToast } from '../../contexts/ToastContext';
 
 export default function TenantLandingPageBuilder() {
@@ -48,11 +43,6 @@ export default function TenantLandingPageBuilder() {
     duration: '4 Years',
     seats: 60,
     eligibility: '',
-  });
-
-  const [newHighlight, setNewHighlight] = useState({
-    title: '',
-    description: '',
   });
 
   useEffect(() => {
@@ -131,25 +121,6 @@ export default function TenantLandingPageBuilder() {
     setForm((prev) => ({
       ...prev,
       programsOffered: prev.programsOffered.filter((_, i) => i !== index),
-    }));
-  };
-
-  const addHighlight = () => {
-    if (!newHighlight.title) {
-      toastError('Highlight title is required');
-      return;
-    }
-    setForm((prev) => ({
-      ...prev,
-      highlights: [...prev.highlights, { ...newHighlight }],
-    }));
-    setNewHighlight({ title: '', description: '' });
-  };
-
-  const removeHighlight = (index) => {
-    setForm((prev) => ({
-      ...prev,
-      highlights: prev.highlights.filter((_, i) => i !== index),
     }));
   };
 

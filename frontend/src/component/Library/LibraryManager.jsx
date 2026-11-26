@@ -7,22 +7,15 @@ import {
   QrCode,
   RotateCcw,
   Sparkles,
-  AlertCircle,
-  CheckCircle2,
   Clock,
   Layers,
   MapPin,
   Trash2,
   Loader2,
   Upload,
-  FileSpreadsheet,
   BookMarked,
-  Check,
   Users,
   Printer,
-  Eye,
-  DollarSign,
-  Calendar,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import api from '../../utils/api';

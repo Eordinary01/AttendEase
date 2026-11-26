@@ -13,7 +13,7 @@ import { useJobs } from '../../../contexts/JobContext';
 import Progress from './Progress';
 
 export const BackgroundActivityDock = () => {
-  const { jobs, activeCount, cancelJob, dismissJob } = useJobs();
+  const { jobs, activeCount, dismissJob } = useJobs();
   const [minimized, setMinimized] = useState(false);
 
   if (!jobs || jobs.length === 0) {

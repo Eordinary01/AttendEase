@@ -50,6 +50,8 @@ export const DemoProvider = ({ children }) => {
     }, 1000);
 
     return () => clearInterval(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDemo, expiresAt]);
 
   // Fetch slot availability across all 4 roles

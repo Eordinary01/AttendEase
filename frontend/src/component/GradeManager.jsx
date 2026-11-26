@@ -44,6 +44,8 @@ const GradeManager = ({ role }) => {
   useEffect(() => {
     if (isTeacher) fetchExams();
     if (isStudent) fetchMyResults();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role]);
 
   useEffect(() => {

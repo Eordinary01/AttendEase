@@ -3,16 +3,11 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  FileText,
   ShieldCheck,
   Scale,
   Clock,
-  Sparkles,
   ArrowLeft,
   Building,
-  CreditCard,
-  AlertCircle,
-  CheckCircle,
 } from 'lucide-react';
 
 const TermsOfService = () => {

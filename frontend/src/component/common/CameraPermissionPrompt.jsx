@@ -9,12 +9,7 @@ import {
   HelpCircle,
   Shield,
   AlertTriangle,
-  ChevronRight,
-  ExternalLink,
-  Laptop,
   Smartphone,
-  CheckCircle2,
-  X,
 } from "lucide-react";
 import Modal from "./ui/Modal";
 

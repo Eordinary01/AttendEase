@@ -1,4 +1,4 @@
-﻿import api from '../utils/api';
+import api from '../utils/api';
 
 /**
  * Enterprise SLA Metrics, Technical Lead & Contractual Credit Service

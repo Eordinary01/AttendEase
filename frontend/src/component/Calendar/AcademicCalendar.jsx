@@ -9,29 +9,20 @@ import {
   Trash2,
   Edit2,
   Search,
-  Filter,
   RefreshCw,
   Clock,
   Sparkles,
-  AlertCircle,
-  CheckCircle2,
   List,
   Grid,
-  Tag,
-  Info,
-  Layers,
   Download,
-  Share2,
   Copy,
   Check,
   ExternalLink,
 } from "lucide-react";
 import api from "../../utils/api";
 import { getDateBadgeParts, formatDateReadable, formatDateDMY, getLocalTodayStr, toLocalDateStr } from "../../utils/dateUtils";
-import { useTheme } from "../../contexts/ThemeContexts";
 import Card from "../common/ui/Card";
 import Button from "../common/ui/Button";
-import Badge from "../common/ui/Badge";
 import Modal from "../common/ui/Modal";
 import EmptyState from "../common/ui/EmptyState";
 import { Input, Select, Textarea } from "../common/ui/Input";
@@ -79,9 +70,6 @@ const TYPE_CONFIG = {
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function AcademicCalendar({ role }) {
-  const { colors } = useTheme();
-  const primary = colors?.primary || "#6366f1";
-
   // Determine user role
   const userRole = useMemo(() => {
     if (role) return role;

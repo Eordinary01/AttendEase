@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { Shield, Plus, X, Check, AlertCircle, Edit, Trash2, Save, Lock } from "lucide-react";
+import { Shield, Plus, Check, AlertCircle, Edit, Trash2, Save } from "lucide-react";
 import api from "../../utils/api";
 import Modal from "../common/ui/Modal";
 import Button from "../common/ui/Button";
-import Card from "../common/ui/Card";
-import Badge from "../common/ui/Badge";
 import EmptyState from "../common/ui/EmptyState";
 import DashboardHeader from "../common/ui/DashboardHeader";
 import Input, { Textarea } from "../common/ui/Input";
@@ -53,6 +51,7 @@ const PERMISSION_GROUPS = [
     permissions: [
       { key: "timetable:read", label: "View Timetable" },
       { key: "timetable:write", label: "Manage Timetable" },
+      { key: "timetable:substitute", label: "Assign Faculty Substitutes" },
     ],
   },
   {

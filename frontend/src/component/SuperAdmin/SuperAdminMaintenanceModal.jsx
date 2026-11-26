@@ -1,21 +1,15 @@
-﻿// src/component/SuperAdmin/SuperAdminMaintenanceModal.jsx
+// src/component/SuperAdmin/SuperAdminMaintenanceModal.jsx
 import { useConfirm } from '../../contexts/ConfirmContext';
 // Platform Maintenance Command Center for Super Admin
 import React, { useState, useEffect } from "react";
 import {
-  Wrench,
   AlertTriangle,
-  Clock,
   Key,
-  Shield,
   Radio,
   CheckCircle2,
   X,
   Copy,
-  RefreshCw,
   Power,
-  Users,
-  Send,
   Loader2,
 } from "lucide-react";
 import api from "../../utils/api";
@@ -29,7 +23,7 @@ export default function SuperAdminMaintenanceModal({ isOpen, onClose, onUpdated 
   const [saving, setSaving] = useState(false);
   const [actionSuccess, setActionSuccess] = useState(null);
   const [actionError, setActionError] = useState(null);
-  const [copiedToken, setCopiedToken] = useState(false);
+  const [, setCopiedToken] = useState(false);
 
   const [settings, setSettings] = useState({
     isEnabled: false,

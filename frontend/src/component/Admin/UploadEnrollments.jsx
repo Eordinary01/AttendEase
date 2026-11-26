@@ -5,31 +5,21 @@ import React, { useState, useRef } from "react";
 import { 
   Upload, 
   FileText, 
-  CheckCircle, 
   AlertCircle,
   Download,
-  X,
-  Info,
-  ChevronRight,
-  Building2,
   Loader2,
   CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
   ShieldCheck,
   Layers,
   Users,
   CheckCheck,
-  GraduationCap,
 } from "lucide-react";
 import PricingModal from "../common/PricingModal";
 import { useUpgradeModal } from "../../utils/billing";
 import api from "../../utils/api";
 import { logError } from "../../utils/logger";
-import { useTheme } from "../../contexts/ThemeContexts";
 
 const UploadEnrollments = () => {
-  const { colors } = useTheme();
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -38,7 +28,7 @@ const UploadEnrollments = () => {
   const [dragActive, setDragActive] = useState(false);
 
   // Tab State: "csv" | "admissions"
-  const [activeTab, setActiveTab] = useState("csv");
+  const [activeTab] = useState("csv");
 
   // Admissions Pipeline State
   const [stagingBatches, setStagingBatches] = useState([]);
@@ -76,14 +66,17 @@ const UploadEnrollments = () => {
   React.useEffect(() => {
     fetchTenantInfo();
     fetchStagingBatches();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchTenantInfo = async () => {
     try {
       const response = await api.get("/auth/tenant-info");
       if (response.data.success) {
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         const tenant = response.data.data?.tenant;
         setTenantInfo(tenant);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         setPlanCode(tenant?.subscription?.plan || null);
       }
     } catch (error) {

@@ -21,6 +21,12 @@ router.get(
   campusAccessController.getTodayStudentStatus
 );
 
+// ─── Gate-vs-Classroom Truancy Cross-Check ("On Campus, Missing Lecture") ───
+router.get(
+  "/truancy-alerts",
+  campusAccessController.getTruancyAlerts
+);
+
 // ─── Turnstile Scanner, Logs & Gate Configuration (Plan Gated) ───
 router.use(featureGuard("campus_access"));
 

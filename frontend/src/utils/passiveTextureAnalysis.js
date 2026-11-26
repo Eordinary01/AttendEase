@@ -55,7 +55,6 @@ export function analyzeFaceTexture(canvasOrCtx, faceBox) {
 
   // 2. High-Frequency Moiré Grid Step Detection (Pixel grid periodicity)
   let periodicHighFreqPeaks = 0;
-  let prevRowGradient = 0;
 
   // Step by 2 pixels to keep 60 FPS real-time performance
   const step = 2;

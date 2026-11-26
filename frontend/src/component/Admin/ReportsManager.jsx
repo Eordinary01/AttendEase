@@ -1,18 +1,15 @@
 // src/component/Admin/ReportsManager.jsx
 // Redesigned with Academic Precision System (redesign/DESIGN.md & redesign/code.html)
 // Attendance Analytics, Statutory Compliance Audits, and Regulatory Registry Exports
-import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { BarChart3, Download, AlertCircle, Check, CalendarRange, Filter, RefreshCw, FileSpreadsheet } from "lucide-react";
+import React, { useState, useEffect, useCallback } from "react";
+import { BarChart3, Download, RefreshCw } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from "recharts";
 import api from "../../utils/api";
 import { getLocalTodayStr } from "../../utils/dateUtils";
-import EmptyState from "../common/ui/EmptyState";
 import { usePermissions } from "../../contexts/PermissionsContext";
-import { useTheme } from "../../contexts/ThemeContexts";
 import AttendanceHistory from "../AttendanceHistory";
 
 const ReportsManager = () => {
-  const { colors } = useTheme();
   const { can } = usePermissions();
   const canExport = can("reports:export");
   const [data, setData] = useState(null);

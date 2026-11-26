@@ -1,4 +1,4 @@
-﻿/**
+/**
  * AttendEase Optimistic UI Execution Utility
  * Immediately commits optimistic changes to local state, handles async server action,
  * and automatically rolls back if the network call rejects.

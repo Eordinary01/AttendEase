@@ -11,10 +11,8 @@ import {
   ShieldCheck,
   Clock,
   ArrowRight,
-  ExternalLink,
   Building2,
   ChevronDown,
-  Mail,
   MessageSquare
 } from 'lucide-react';
 import api from '../../utils/api';

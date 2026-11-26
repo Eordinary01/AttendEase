@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -17,11 +17,8 @@ import {
   TrendingUp,
   RefreshCw,
   ExternalLink,
-  Plus,
   DollarSign,
   X,
-  Building2,
-  FileText,
 } from 'lucide-react';
 import slaService from '../../services/slaService';
 import SuperAdminSLALedgerModal from '../SuperAdmin/SuperAdminSLALedgerModal';
@@ -33,7 +30,7 @@ const SLADashboard = () => {
   const [slaData, setSlaData] = useState(null);
   const confirm = useConfirm();
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [, setError] = useState(null);
 
   const userRole = localStorage.getItem('role');
   const isSuperAdmin = userRole === 'super_admin';

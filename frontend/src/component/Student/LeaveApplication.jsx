@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Calendar,
   Clock,
@@ -8,22 +8,18 @@ import {
   Upload,
   CheckCircle2,
   AlertCircle,
-  XCircle,
   Info,
   Trash2,
   ExternalLink,
-  BookOpen,
   CalendarDays,
   ShieldAlert,
   Send,
   Loader2,
-  ChevronRight,
   WifiOff,
-  Wifi,
   Users,
 } from "lucide-react";
 import api from "../../utils/api";
-import { formatDateDMY, formatDateTime } from "../../utils/dateUtils";
+import { formatDateDMY } from "../../utils/dateUtils";
 import Button from "../common/ui/Button";
 import Card from "../common/ui/Card";
 import Badge from "../common/ui/Badge";

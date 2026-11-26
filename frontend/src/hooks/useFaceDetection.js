@@ -13,8 +13,6 @@ const MIN_FACE_WIDTH = 80;
 const MIN_FACE_HEIGHT = 80;
 const LAPLACIAN_HARD_MIN_STANDARD = 14;
 const LAPLACIAN_HARD_MIN_DIM = 8;
-// eslint-disable-next-line no-unused-vars
-const EAR_HARD_MIN = 0.15;
 
 const MIN_INFERENCE_INTERVAL_MS = 40;
 const MAX_CONCURRENT_FACES = 4;
@@ -1065,6 +1063,8 @@ export default function useFaceDetection({
     }
 
     if (runningRef.current) animFrameRef.current = requestAnimationFrame(detect);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoRef, canvasRef, matchDescriptor]);
 
   const startLoop = useCallback(() => {

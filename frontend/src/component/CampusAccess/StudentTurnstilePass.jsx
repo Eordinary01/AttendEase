@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
-import { ShieldCheck, RefreshCw, Clock, Building, Camera, AlertTriangle, ArrowRight, UserCheck } from "lucide-react";
+import { ShieldCheck, RefreshCw, Clock, Building, Camera, ArrowRight } from "lucide-react";
 import api from "../../utils/api";
 import Card from "../common/ui/Card";
 import Badge from "../common/ui/Badge";

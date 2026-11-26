@@ -28,6 +28,8 @@ const {
   getTeacherMyLeaves,
   getFacultyLeavesAdmin,
   reviewFacultyLeaveAdmin,
+  getFacultySubstitutionSuggestions,
+  assignFacultySubstitutes,
 } = require('../controllers/leaveController');
 
 // ============================================================================
@@ -275,6 +277,32 @@ router.post(
   param('id').isMongoId().withMessage('Invalid leave request ID'),
   validate,
   reviewFacultyLeaveAdmin
+);
+
+/**
+ * GET /api/leaves/admin/faculty/:id/substitution-suggestions
+ * Fetch impacted timetable slots & available substitute faculty
+ */
+router.get(
+  '/admin/faculty/:id/substitution-suggestions',
+  authenticateToken,
+  requireAnyPermission('leaves:faculty_approve', 'timetable:write', 'timetable:substitute'),
+  param('id').isMongoId().withMessage('Invalid leave request ID'),
+  validate,
+  getFacultySubstitutionSuggestions
+);
+
+/**
+ * POST /api/leaves/admin/faculty/:id/assign-substitutes
+ * Save date-scoped substitute assignments and notify faculty
+ */
+router.post(
+  '/admin/faculty/:id/assign-substitutes',
+  authenticateToken,
+  requireAnyPermission('leaves:faculty_approve', 'timetable:write', 'timetable:substitute'),
+  param('id').isMongoId().withMessage('Invalid leave request ID'),
+  validate,
+  assignFacultySubstitutes
 );
 
 module.exports = router;

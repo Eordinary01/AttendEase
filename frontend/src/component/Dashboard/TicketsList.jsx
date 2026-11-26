@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Ticket, FileText, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import { Ticket, FileText } from 'lucide-react';
 import Badge from '../common/ui/Badge';
 import EmptyState from '../common/ui/EmptyState';
 import { formatDateReadable } from '../../utils/dateUtils';

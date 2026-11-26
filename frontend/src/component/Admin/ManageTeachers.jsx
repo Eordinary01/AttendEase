@@ -5,43 +5,27 @@ import {
   UserPlus,
   Search,
   Filter,
-  Mail,
-  Phone,
-  MapPin,
-  BookOpen,
-  Calendar,
-  MoreVertical,
   Edit,
   Trash2,
   Eye,
   X,
-  Check,
-  AlertCircle,
-  Users,
-  ChevronDown,
-  Building2,
-  GraduationCap,
   Loader2,
   Shield,
   Upload,
   Plus,
   Lock,
-  Crown,
 } from "lucide-react";
-import { motion } from "framer-motion";
 import Button from "../common/ui/Button";
 import Modal from "../common/ui/Modal";
 import DataGrid from "../common/ui/DataGrid";
 import Badge from "../common/ui/Badge";
 import Input, { Select, Textarea } from "../common/ui/Input";
 import DashboardHeader from "../common/ui/DashboardHeader";
-import Card from "../common/ui/Card";
 import BulkImportModal from "../common/ui/BulkImportModal";
 import PricingModal from "../common/PricingModal";
 import { useUpgradeModal } from "../../utils/billing";
 import api from "../../utils/api";
 import { logError } from "../../utils/logger";
-import { useTheme } from "../../contexts/ThemeContexts";
 import { useToast } from "../../contexts/ToastContext";
 
 const BULK_TEACHERS_EXAMPLE = `[
@@ -82,7 +66,6 @@ const BULK_TEACHERS_COLUMNS = [
 ];
 
 const ManageTeachers = () => {
-  const { colors } = useTheme();
   const { success: toastSuccess, error: toastError } = useToast();
   const confirm = useConfirm();
   const [teachers, setTeachers] = useState([]);
@@ -130,16 +113,12 @@ const ManageTeachers = () => {
     joiningDate: "",
   });
 
-  const themeColors = {
-    primary: colors?.primary || '#7c3aed',
-    secondary: colors?.secondary || '#06b6d4',
-  };
-
   useEffect(() => {
     fetchTenantInfo();
     fetchTeachers();
     fetchRoles();
     fetchAcademicData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -154,7 +133,9 @@ const ManageTeachers = () => {
 
   const fetchTenantInfo = async () => {
     try {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       const response = await api.get('/auth/tenant-info');
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       if (response.data.success) {
         setTenantInfo(response.data.data?.tenant);
       }

@@ -1,21 +1,17 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Calendar,
   Clock,
   FileText,
   CheckCircle2,
   XCircle,
-  AlertCircle,
   ExternalLink,
   Search,
-  Filter,
-  User,
   BookOpen,
   CalendarCheck,
   Send,
-  MessageSquare,
   ShieldCheck,
   ShieldAlert,
   RefreshCw,
@@ -30,7 +26,7 @@ import Button from "../common/ui/Button";
 import Card from "../common/ui/Card";
 import Badge from "../common/ui/Badge";
 import DashboardHeader from "../common/ui/DashboardHeader";
-import { Select, Textarea, Input } from "../common/ui/Input";
+import { Select, Textarea } from "../common/ui/Input";
 import UniversalSpinner from "../common/ui/UniversalSpinner";
 import EmptyState from "../common/ui/EmptyState";
 import Drawer from "../common/ui/Drawer";
@@ -138,10 +134,13 @@ export default function LeaveApprovalQueue() {
 
   useEffect(() => {
     fetchLeaves();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
   const openActionModal = (leave, action) => {
     setCurrentLeave(leave);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     setModalAction(action);
     setActionRemarks("");
     setActionError("");
@@ -242,7 +241,6 @@ export default function LeaveApprovalQueue() {
 
   const currentUserId = localStorage.getItem("userId") || "";
   const currentUserName = localStorage.getItem("userName") || "";
-  const currentUserRole = localStorage.getItem("role") || "";
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">

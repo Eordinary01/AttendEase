@@ -4,11 +4,7 @@ import {
   Search,
   Sparkles,
   CheckCircle2,
-  Clock,
-  GraduationCap,
-  FileText,
   UserCheck,
-  TrendingUp,
   Loader2,
   Download,
   Layers,
@@ -20,7 +16,6 @@ import Card from '../common/ui/Card';
 import Button from '../common/ui/Button';
 import Badge from '../common/ui/Badge';
 import Modal from '../common/ui/Modal';
-import Input from '../common/ui/Input';
 import DraftRestoredBanner from '../common/ui/DraftRestoredBanner';
 import useFormDraft from '../../utils/useFormDraft';
 import { useToast } from '../../contexts/ToastContext';
@@ -204,21 +199,6 @@ export default function AdmissionsManager() {
       toastError(err.response?.data?.message || 'Failed to stage admissions batch');
     } finally {
       setStagingLoading(false);
-    }
-  };
-
-  const handleAutoOnboard = async () => {
-    try {
-      setActionLoading(true);
-      const res = await api.post('/admissions/auto-onboard', { limit: 50, defaultSection: 'A' });
-      if (res.data?.success) {
-        toastSuccess(res.data.message || 'Automated merit list onboarding completed successfully!');
-        fetchApplications();
-      }
-    } catch (err) {
-      toastError(err.response?.data?.message || 'Failed to auto-onboard applicants');
-    } finally {
-      setActionLoading(false);
     }
   };
 

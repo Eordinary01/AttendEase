@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Crown, Lock, Loader2 } from "lucide-react";
+import { Crown, Lock } from "lucide-react";
 import api from "../../utils/api";
 import PricingModal from "./PricingModal";
 import UniversalSpinner from "./ui/UniversalSpinner";
@@ -67,6 +67,8 @@ const PlanGate = ({ requiredModule, children }) => {
       window.removeEventListener("attendease:auth-changed", handleReset);
       window.removeEventListener("attendease:plan-updated", handleReset);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const checkAccess = async () => {

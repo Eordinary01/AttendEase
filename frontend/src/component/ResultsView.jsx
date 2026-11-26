@@ -49,6 +49,8 @@ const ResultsView = ({ role }) => {
   const [viewMode, setViewMode] = useState("report");
   const [subjectFilter, setSubjectFilter] = useState("all");
   const [semesterFilter, setSemesterFilter] = useState("all");
+  const [targetCgpa, setTargetCgpa] = useState(8.5);
+  const [remainingSemesters, setRemainingSemesters] = useState(2);
 
   const isParent = role === "parent";
   const isStaff = role === "admin" || role === "teacher";
@@ -68,6 +70,7 @@ const ResultsView = ({ role }) => {
     } else {
       fetchData("");
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role]);
 
   const fetchData = async (stuId = selectedStudentId) => {
@@ -204,7 +207,7 @@ const ResultsView = ({ role }) => {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-2xl border border-slate-200/80 bg-slate-100/80 p-1">
+            <div className="flex rounded-2xl border border-line bg-surface-subtle p-1">
               {[
                 { key: "report", label: "Grade Report", icon: TrendingUp },
                 { key: "results", label: "All Results", icon: FileText },
@@ -212,7 +215,7 @@ const ResultsView = ({ role }) => {
                 <button
                   key={tab.key}
                   onClick={() => setViewMode(tab.key)}
-                  className={`px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${viewMode === tab.key ? "bg-white text-primary shadow-xs border border-slate-200/80" : "text-slate-600 hover:text-slate-900"}`}
+                  className={`px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${viewMode === tab.key ? "bg-surface text-primary shadow-xs border border-line" : "text-ink-muted hover:text-ink"}`}
                 >
                   <tab.icon className="w-3.5 h-3.5" />
                   {tab.label}
@@ -223,7 +226,7 @@ const ResultsView = ({ role }) => {
               <select
                 value={semesterFilter}
                 onChange={e => setSemesterFilter(e.target.value)}
-                className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-800 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer font-medium"
+                className="px-3 py-1.5 text-xs rounded-xl border border-line bg-surface text-ink outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer font-medium"
               >
                 <option value="all">All Semesters</option>
                 {semesterOptions.map(s => <option key={s} value={s}>Semester {s}</option>)}
@@ -291,6 +294,68 @@ const ResultsView = ({ role }) => {
               </Card>
             ))}
           </div>
+
+          {/* Interactive Target CGPA Simulator */}
+          <Card padding="md" className="border border-line">
+            {(() => {
+              const completedSems = Math.max(1, (gradeReport.semesters || []).length || 1);
+              const currentCgpa = gradeReport.cgpa != null ? gradeReport.cgpa : 7.5;
+              const requiredSgpa = Number(
+                (((targetCgpa * (completedSems + remainingSemesters)) - (currentCgpa * completedSems)) / Math.max(1, remainingSemesters)).toFixed(2)
+              );
+              const achievable = requiredSgpa <= 10 && requiredSgpa >= 0;
+              return (
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="text-xs font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                      <TrendingUp className="w-3.5 h-3.5 text-primary" />
+                      Target CGPA Simulator
+                    </div>
+                    <p className="text-xs text-ink-soft">
+                      Based on {completedSems} completed semester{completedSems === 1 ? "" : "s"} ({gradeReport.cgpa != null ? `${currentCgpa.toFixed(2)} CGPA` : "baseline 7.50"}):
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4 text-xs">
+                    <label className="space-y-1">
+                      <span className="block text-[11px] text-ink-muted">Target CGPA: <strong className="font-mono text-ink">{targetCgpa.toFixed(1)}</strong></span>
+                      <input
+                        type="range"
+                        min={5}
+                        max={10}
+                        step={0.1}
+                        value={targetCgpa}
+                        onChange={(e) => setTargetCgpa(Number(e.target.value))}
+                        className="w-32 accent-primary cursor-pointer"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="block text-[11px] text-ink-muted">Remaining Sems: <strong className="font-mono text-ink">{remainingSemesters}</strong></span>
+                      <input
+                        type="range"
+                        min={1}
+                        max={6}
+                        step={1}
+                        value={remainingSemesters}
+                        onChange={(e) => setRemainingSemesters(Number(e.target.value))}
+                        className="w-24 accent-primary cursor-pointer"
+                      />
+                    </label>
+                    <div className={`px-3 py-1.5 rounded-xl border font-mono text-xs font-bold ${
+                      achievable
+                        ? "bg-status-success-bg border-status-success-border text-status-success-text"
+                        : "bg-status-error-bg border-status-error-border text-status-error-text"
+                    }`}>
+                      {requiredSgpa <= 0
+                        ? "Target Already Met!"
+                        : achievable
+                        ? `Need ${requiredSgpa.toFixed(2)} Avg SGPA`
+                        : `Requires ${requiredSgpa.toFixed(2)} (>10.0)`}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </Card>
 
           {/* Backlog warning */}
           {gradeReport.hasBack && (

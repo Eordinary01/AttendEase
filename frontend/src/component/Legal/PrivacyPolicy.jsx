@@ -8,13 +8,10 @@ import {
   Database,
   Cpu,
   FileCheck2,
-  Users,
   ArrowLeft,
-  CheckCircle,
   EyeOff,
   Server,
   KeyRound,
-  Sparkles,
 } from 'lucide-react';
 
 const PrivacyPolicy = () => {

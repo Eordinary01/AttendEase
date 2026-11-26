@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
@@ -10,12 +10,9 @@ import {
   CheckCircle2,
   AlertCircle,
   AlertTriangle,
-  ExternalLink,
-  Download,
   Printer,
   Sparkles,
   ArrowRight,
-  RefreshCw,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import api from '../../utils/api';

@@ -7,7 +7,6 @@ import {
   Mail,
   Phone,
   MapPin,
-  Globe,
   Palette,
   Settings as SettingsIcon,
   Save,
@@ -16,43 +15,23 @@ import {
   AlertCircle,
   Loader2,
   RefreshCw,
-  User,
   CreditCard,
   Database,
   Shield,
-  Bell,
-  Moon,
-  Sun,
-  Languages,
   Clock,
-  Calendar,
-  Users,
-  BookOpen,
   Award,
   Upload,
   Image as ImageIcon,
-  Trash2,
-  Edit2,
-  Eye,
-  EyeOff,
   Lock,
   Key,
-  Smartphone,
-  Globe2,
-  Server,
-  Cloud,
   Zap,
   TrendingUp,
-  PieChart,
-  BarChart3,
-  Activity,
   Crown,
   ArrowUpRight,
   Wrench,
   AlertTriangle,
   Power,
   Radio,
-  CheckCircle2,
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import api from "../../utils/api";
@@ -92,6 +71,7 @@ const TenantSettings = () => {
     if (tabParam && tabParam !== activeTab) {
       setActiveTab(tabParam);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
   const handleTabSelect = (tabId) => {
@@ -113,6 +93,8 @@ const TenantSettings = () => {
   const [savingMaintenance, setSavingMaintenance] = useState(false);
   const [maintenanceSuccess, setMaintenanceSuccess] = useState(null);
   const [maintenanceError, setMaintenanceError] = useState(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const [newGateName, setNewGateName] = useState("");
   const [usage, setUsage] = useState(null);
   // plan modules from the usage endpoint — used to gate feature toggles

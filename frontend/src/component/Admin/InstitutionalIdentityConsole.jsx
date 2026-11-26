@@ -1,27 +1,19 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   ShieldCheck,
-  Mail,
   Server,
   RefreshCw,
   Users,
-  Settings2,
   CheckCircle2,
-  AlertCircle,
-  Key,
   Globe,
   Sliders,
   Send,
   Loader2,
   Lock,
   Eye,
-  UserCheck,
-  UserX,
   Sparkles,
   Layers,
-  ChevronRight,
   Search,
-  Filter,
 } from 'lucide-react';
 import api from '../../utils/api';
 import Card from '../common/ui/Card';
@@ -79,7 +71,7 @@ export default function InstitutionalIdentityConsole() {
   const [accounts, setAccounts] = useState([]);
   const [accountsLoading, setAccountsLoading] = useState(false);
   const [accountsPage, setAccountsPage] = useState(1);
-  const [accountsTotal, setAccountsTotal] = useState(0);
+  const [, setAccountsTotal] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');

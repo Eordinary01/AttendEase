@@ -49,6 +49,8 @@ const TimetableView = ({ role: roleProp, userId }) => {
     } else {
       fetchStudentTimetable();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentRole]);
 
   useEffect(() => {

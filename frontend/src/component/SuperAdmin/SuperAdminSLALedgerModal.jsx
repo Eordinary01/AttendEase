@@ -4,22 +4,13 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import React, { useState, useEffect } from "react";
 import {
   ShieldCheck,
-  Award,
-  Clock,
   CheckCircle2,
-  XCircle,
   AlertTriangle,
   Play,
   RefreshCw,
   Search,
-  Filter,
-  DollarSign,
   FileText,
-  User,
-  ArrowRight,
   Zap,
-  Activity,
-  Layers,
 } from "lucide-react";
 import Modal from "../common/ui/Modal";
 import Button from "../common/ui/Button";
@@ -37,7 +28,6 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [actionSuccess, setActionSuccess] = useState(null);
   const [actionError, setActionError] = useState(null);
-  const [processingId, setProcessingId] = useState(null);
   const [sweepLoading, setSweepLoading] = useState(false);
 
   // Outage Simulator State
@@ -46,7 +36,7 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
   const [simImpact, setSimImpact] = useState("critical");
   const [simMinutes, setSimMinutes] = useState(50);
   const [simIsMaintenance, setSimIsMaintenance] = useState(false);
-  const [simComponents, setSimComponents] = useState(["api", "database"]);
+  const [simComponents] = useState(["api", "database"]);
   const [simulating, setSimulating] = useState(false);
   const [simResult, setSimResult] = useState(null);
 
@@ -94,6 +84,7 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
       setActionSuccess(null);
       setActionError(null);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, filterStatus]);
 
   // Handle Monthly Batch Credit Sweep
@@ -101,8 +92,10 @@ export default function SuperAdminSLALedgerModal({ isOpen, onClose }) {
     if (!(await confirm({ title: "Run Monthly SLA Sweep", description: "Run the automated monthly SLA credit sweep? All approved credits for the active billing cycle will be marked 'applied' and tenant admins notified.", confirmLabel: "Run Sweep", confirmVariant: "primary" }))) {
       return;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     setSweepLoading(true);
     setActionError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     try {
       const result = await slaService.applyMonthlyCredits();
       setActionSuccess(`Monthly credit sweep executed successfully: ${result.applied} credit(s) applied totaling ₹${result.totalCredit.toLocaleString()}.`);

@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Timetable = require("../models/Timetable");
+const TimetableSubstitution = require("../models/TimetableSubstitution");
 const User = require("../models/User");
 const Subject = require("../models/Subject");
 const Enrollment = require("../models/Enrollment");
@@ -649,9 +650,20 @@ const getAll = async (req, res) => {
       .sort({ day: 1, startTime: 1 })
       .lean();
 
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const subFilter = {
+      tenantId: req.user.tenantId,
+      date: todayStr,
+      status: "assigned",
+    };
+    if (filter.section) subFilter.section = filter.section;
+    const todaySubs = await TimetableSubstitution.find(subFilter).lean();
+    const subBySlot = new Map(todaySubs.map((s) => [String(s.timetableSlotId), s]));
+
     entries = entries.map((e) => {
       const sub = e.subjectId;
       const t = e.teacherId;
+      const activeSub = subBySlot.get(String(e._id));
       return {
         ...e,
         subjectId: sub?._id || e.subjectId,
@@ -659,6 +671,15 @@ const getAll = async (req, res) => {
         subjectName: e.subjectName || sub?.subjectName || (e.isNoClass ? "No Class" : "Subject"),
         teacherId: t?._id || e.teacherId,
         teacherName: e.teacherName || t?.name || (e.isNoClass ? "N/A" : ""),
+        ...(activeSub
+          ? {
+              isSubstitute: true,
+              substituteTeacherId: activeSub.substituteTeacherId,
+              substituteTeacherName: activeSub.substituteTeacherName,
+              originalTeacherName: activeSub.originalTeacherName,
+              substitutionDate: activeSub.date,
+            }
+          : {}),
       };
     });
 
@@ -770,9 +791,20 @@ const getBySection = async (req, res) => {
       .sort({ day: 1, startTime: 1 })
       .lean();
 
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const subFilter = {
+      tenantId: req.user.tenantId,
+      date: todayStr,
+      status: "assigned",
+    };
+    if (filter.section) subFilter.section = filter.section;
+    const todaySubs = await TimetableSubstitution.find(subFilter).lean();
+    const subBySlot = new Map(todaySubs.map((s) => [String(s.timetableSlotId), s]));
+
     entries = entries.map((e) => {
       const sub = e.subjectId;
       const t = e.teacherId;
+      const activeSub = subBySlot.get(String(e._id));
       return {
         ...e,
         subjectId: sub?._id || e.subjectId,
@@ -780,6 +812,15 @@ const getBySection = async (req, res) => {
         subjectName: e.subjectName || sub?.subjectName || (e.isNoClass ? "No Class" : "Subject"),
         teacherId: t?._id || e.teacherId,
         teacherName: e.teacherName || t?.name || (e.isNoClass ? "N/A" : ""),
+        ...(activeSub
+          ? {
+              isSubstitute: true,
+              substituteTeacherId: activeSub.substituteTeacherId,
+              substituteTeacherName: activeSub.substituteTeacherName,
+              originalTeacherName: activeSub.originalTeacherName,
+              substitutionDate: activeSub.date,
+            }
+          : {}),
       };
     });
 
@@ -844,9 +885,27 @@ const getByTeacher = async (req, res) => {
       .sort({ day: 1, startTime: 1 })
       .lean();
 
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const [coveringForMe, assignedToMe] = await Promise.all([
+      TimetableSubstitution.find({
+        tenantId,
+        originalTeacherId: teacherId,
+        date: todayStr,
+        status: "assigned",
+      }).lean(),
+      TimetableSubstitution.find({
+        tenantId,
+        substituteTeacherId: teacherId,
+        date: todayStr,
+        status: "assigned",
+      }).lean(),
+    ]);
+    const coveredSlotMap = new Map(coveringForMe.map((s) => [String(s.timetableSlotId), s]));
+
     // Enrich entries with subject fallback metadata if missing on Timetable document
     const enrichedEntries = entries.map((e) => {
       const sub = e.subjectId && typeof e.subjectId === "object" ? e.subjectId : null;
+      const covered = coveredSlotMap.get(String(e._id));
       return {
         ...e,
         subjectId: sub ? sub._id : e.subjectId,
@@ -855,7 +914,37 @@ const getByTeacher = async (req, res) => {
         courseCode: e.courseCode || sub?.courseCode || "",
         branch: e.branch || sub?.branch || "",
         semester: e.semester || sub?.semester || "",
+        ...(covered
+          ? {
+              isCoveredBySubstitute: true,
+              substituteTeacherName: covered.substituteTeacherName,
+            }
+          : {}),
       };
+    });
+
+    // Append classes where this teacher is assigned as today's substitute
+    assignedToMe.forEach((s) => {
+      const alreadyPresent = enrichedEntries.some((e) => String(e._id) === String(s.timetableSlotId));
+      if (!alreadyPresent) {
+        enrichedEntries.push({
+          _id: s.timetableSlotId,
+          tenantId,
+          day: s.day,
+          startTime: s.startTime,
+          endTime: s.endTime,
+          subjectId: s.subjectId,
+          subjectName: s.subjectName || "Subject",
+          subjectCode: s.subjectCode || "",
+          section: s.section,
+          room: s.room || "",
+          teacherId,
+          isSubstitute: true,
+          substitutionId: s._id,
+          coveringForName: s.originalTeacherName || "Faculty",
+          substitutionDate: s.date,
+        });
+      }
     });
 
     const grouped = {};

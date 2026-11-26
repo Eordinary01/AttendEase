@@ -4,15 +4,10 @@ import {
   CheckCircle2,
   AlertTriangle,
   Clock,
-  ArrowRightLeft,
-  Users,
   Search,
-  Sparkles,
   Camera,
   CameraOff,
   UserCheck,
-  ShieldCheck,
-  Award,
 } from 'lucide-react';
 import { Html5Qrcode } from 'html5-qrcode';
 import api from '../../utils/api';
@@ -130,11 +125,14 @@ export default function EventScanner() {
         setTimeout(() => setProcessing(false), 1200);
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [processing, selectedEventId, scanMode]
   );
 
   // Start Camera QR Scanner
   const startScanner = useCallback(async () => {
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     try {
       setErrorMsg('');
       setErrorInfo(null);

@@ -11,52 +11,21 @@ import {
   Mail,
   ArrowRight,
   CheckCircle2,
-  Calendar,
   Building2,
   Sparkles,
   ShieldCheck,
   Send,
   Loader2,
-  FileText,
   Clock,
-  ExternalLink,
-  Edit3,
-  Sliders,
   Palette,
-  Layout,
-  Eye,
-  Save,
   X,
   Plus,
   Trash2,
-  Check,
-  ChevronRight,
-  RotateCcw,
-  SlidersHorizontal,
-  MoveHorizontal,
-  Maximize2,
-  Minimize2,
-  Layers,
-  Wand2,
-  CheckSquare,
-  ListPlus,
-  AlignLeft,
   Tag,
-  HelpCircle,
   Menu,
-  Shield,
-  Briefcase,
-  Activity,
-  Fingerprint,
-  Globe,
-  Compass,
   Search,
-  Monitor,
-  Tablet,
-  Smartphone,
   CalendarDays,
   EyeOff,
-  Megaphone,
 } from 'lucide-react';
 import api from '../../utils/api';
 import {
@@ -67,77 +36,15 @@ import {
   BlockTemplateModal,
   StickyCanvasToolbar,
   CustomSectionRenderer,
-  CURATED_CAMPUS_PRESETS,
   DEFAULT_INSTITUTIONAL_STANDING,
   DEFAULT_SECTION_ORDER,
-  TEMPLATE_BLOCKS,
   resolveAssetUrl,
 } from './CanvasBuilderHelpers';
 import Modal from '../common/ui/Modal';
 import Button from '../common/ui/Button';
 import Input from '../common/ui/Input';
 import Card from '../common/ui/Card';
-import Badge from '../common/ui/Badge';
 import { useToast } from '../../contexts/ToastContext';
-
-// 5 Classic Theme Presets
-const THEME_PRESETS = [
-  {
-    name: 'Prestige Navy',
-    primary: '#1e3a8a',
-    secondary: '#3b82f6',
-    accent: '#60a5fa',
-    heroTheme: 'navy',
-  },
-  {
-    name: 'Emerald Ivy',
-    primary: '#065f46',
-    secondary: '#059669',
-    accent: '#10b981',
-    heroTheme: 'emerald',
-  },
-  {
-    name: 'Slate Minimal',
-    primary: '#0f172a',
-    secondary: '#334155',
-    accent: '#64748b',
-    heroTheme: 'slate',
-  },
-  {
-    name: 'Royal Indigo',
-    primary: '#3730a3',
-    secondary: '#4f46e5',
-    accent: '#818cf8',
-    heroTheme: 'indigo',
-  },
-  {
-    name: 'Sunset Crimson',
-    primary: '#881337',
-    secondary: '#b91c1c',
-    accent: '#f43f5e',
-    heroTheme: 'crimson',
-  },
-];
-
-// 16 Non-Generic High-Contrast Curated Institutional Themes for "Surprise Me" Engine
-const SURPRISE_PALETTES = [
-  { name: 'Oxford Midnight & Champagne Gold', primary: '#0f172a', secondary: '#d97706', accent: '#f59e0b', heroTheme: 'navy' },
-  { name: 'Tokyo Obsidian & Electric Cyan', primary: '#090d16', secondary: '#06b6d4', accent: '#22d3ee', heroTheme: 'slate' },
-  { name: 'Cambridge Pine & Warm Amber', primary: '#064e3b', secondary: '#d97706', accent: '#10b981', heroTheme: 'emerald' },
-  { name: 'Royal Byzantine & Rose Copper', primary: '#4c1d95', secondary: '#f43f5e', accent: '#c084fc', heroTheme: 'indigo' },
-  { name: 'Nordic Glacial & Deep Azure', primary: '#0c4a6e', secondary: '#38bdf8', accent: '#7dd3fc', heroTheme: 'navy' },
-  { name: 'Kyoto Blossom & Slate Stone', primary: '#1e293b', secondary: '#e11d48', accent: '#fb7185', heroTheme: 'slate' },
-  { name: 'Imperial Velvet & Canary Gold', primary: '#701a75', secondary: '#eab308', accent: '#f472b6', heroTheme: 'crimson' },
-  { name: 'Harvard Crimson & Antique Brass', primary: '#881337', secondary: '#ca8a04', accent: '#fbbf24', heroTheme: 'crimson' },
-  { name: 'Deep Atlantic & Coral Glow', primary: '#134e4a', secondary: '#f97316', accent: '#fdba74', heroTheme: 'emerald' },
-  { name: 'Vibrant Ultraviolet & Neon Mint', primary: '#312e81', secondary: '#10b981', accent: '#34d399', heroTheme: 'indigo' },
-  { name: 'Onyx Monolith & Pure Emerald', primary: '#18181b', secondary: '#059669', accent: '#34d399', heroTheme: 'slate' },
-  { name: 'Bordeaux Wine & Sunset Orange', primary: '#4c0519', secondary: '#ea580c', accent: '#fb923c', heroTheme: 'crimson' },
-  { name: 'Aegean Cobalt & Sunburst Amber', primary: '#1d4ed8', secondary: '#eab308', accent: '#60a5fa', heroTheme: 'navy' },
-  { name: 'Scottish Highlands & Wild Heather', primary: '#3b0764', secondary: '#15803d', accent: '#a855f7', heroTheme: 'indigo' },
-  { name: 'Titanium Stealth & Aurora Lime', primary: '#09090b', secondary: '#84cc16', accent: '#a3e635', heroTheme: 'slate' },
-  { name: 'Swiss Alpine Teal & Sunset Glow', primary: '#083344', secondary: '#ea580c', accent: '#38bdf8', heroTheme: 'navy' },
-];
 
 const HERO_GRADIENTS = {
   navy: 'from-blue-50/60 via-slate-50/40 to-white',
@@ -146,50 +53,6 @@ const HERO_GRADIENTS = {
   indigo: 'from-indigo-50/60 via-purple-50/30 to-white',
   crimson: 'from-rose-50/60 via-stone-50/40 to-white',
 };
-
-// 4 Sovereign Institutional Design Archetypes
-const DESIGN_ARCHETYPES = [
-  {
-    id: 'ivy-league',
-    name: 'Ivy League Classic',
-    tagline: 'Collegiate prestige, warm ivory, and oxblood heraldry',
-    primary: '#881337',
-    secondary: '#4C0519',
-    accent: '#D97706',
-    heroTheme: 'crimson',
-    badge: 'COLLEGIATE HERITAGE',
-  },
-  {
-    id: 'polytechnic',
-    name: 'Polytechnic Precision',
-    tagline: 'Advanced STEM, architectural cobalt, and crisp grids',
-    primary: '#1E3A8A',
-    secondary: '#0284C7',
-    accent: '#0D9488',
-    heroTheme: 'navy',
-    badge: 'ADVANCED STEM',
-  },
-  {
-    id: 'oxford-heritage',
-    name: 'Oxford Heritage',
-    tagline: 'Enduring historic dignity, racing emerald quads, and gold foils',
-    primary: '#064E3B',
-    secondary: '#065F46',
-    accent: '#B45309',
-    heroTheme: 'emerald',
-    badge: 'HISTORIC RIGOR',
-  },
-  {
-    id: 'nordic-modern',
-    name: 'Nordic Modernist',
-    tagline: 'Ultra-clean porcelain canvas and deep graphite charcoal',
-    primary: '#1E293B',
-    secondary: '#475569',
-    accent: '#E11D48',
-    heroTheme: 'slate',
-    badge: 'MODERN MINIMAL',
-  },
-];
 
 // Curated Institutional Colloquiums & Research Dispatches
 const CURATED_COLLOQUIUMS = [
@@ -247,19 +110,6 @@ const DEFAULT_HIGHLIGHT_BENTO = [
   },
 ];
 
-const AVAILABLE_ICONS = [
-  'Award',
-  'Cpu',
-  'BookOpen',
-  'Users',
-  'ShieldCheck',
-  'Sparkles',
-  'Building2',
-  'Clock',
-  'GraduationCap',
-  'CheckCircle2',
-];
-
 const renderHighlightIcon = (iconName, className = 'w-4 h-4') => {
   switch (iconName) {
     case 'Award': return <Award className={className} />;
@@ -313,7 +163,6 @@ export default function TenantPublicPortal() {
   const [applySubmitting, setApplySubmitting] = useState(false);
   const [applySuccessData, setApplySuccessData] = useState(null);
   const [customFieldValues, setCustomFieldValues] = useState({});
-  const [activeSurpriseThemeName, setActiveSurpriseThemeName] = useState(null);
   const [selectedDegreeCategory, setSelectedDegreeCategory] = useState('all');
   const [selectedFacultyTab, setSelectedFacultyTab] = useState('all');
   const [programSearchQuery, setProgramSearchQuery] = useState('');
@@ -345,42 +194,6 @@ export default function TenantPublicPortal() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-
-  // New program modal state in editor
-  const [newProgram, setNewProgram] = useState({
-    title: '',
-    degree: 'Undergraduate',
-    duration: '4 Years',
-    seats: 60,
-    eligibility: '10+2 with Science stream or equivalent',
-  });
-  const [showAddProgramForm, setShowAddProgramForm] = useState(false);
-
-  // New Highlight card state in editor
-  const [newHighlight, setNewHighlight] = useState({
-    title: '',
-    description: '',
-    icon: 'Award',
-  });
-  const [showAddHighlightForm, setShowAddHighlightForm] = useState(false);
-
-  // New Checklist item in About editor
-  const [newChecklistItem, setNewChecklistItem] = useState({
-    text: '',
-    icon: 'CheckCircle2',
-  });
-
-  // New Dynamic Custom Field state in editor
-  const [newCustomField, setNewCustomField] = useState({
-    fieldKey: '',
-    label: '',
-    fieldType: 'text',
-    required: false,
-    optionsStr: '',
-    placeholder: '',
-    helpText: '',
-  });
-  const [showAddCustomFieldForm, setShowAddCustomFieldForm] = useState(false);
 
   // Admission application state
   const [applicantForm, setApplicantForm] = useState({
@@ -538,33 +351,14 @@ export default function TenantPublicPortal() {
       }
     }
     fetchPortalData(targetSubdomain);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subdomain]);
-
-  // Magic "Surprise Me" Theme Matchmaker
-  const handleSurpriseMe = () => {
-    const currentPrimary = editableConfig?.themeColors?.primary?.toLowerCase();
-    const available = SURPRISE_PALETTES.filter(
-      (p) => p.primary.toLowerCase() !== currentPrimary
-    );
-    const picked = available[Math.floor(Math.random() * available.length)] || SURPRISE_PALETTES[0];
-
-    setEditableConfig((prev) => ({
-      ...prev,
-      themeColors: {
-        primary: picked.primary,
-        secondary: picked.secondary,
-        accent: picked.accent,
-        heroTheme: picked.heroTheme,
-      },
-    }));
-    setActiveSurpriseThemeName(picked.name);
-    toastSuccess(`✨ Applied Magic Theme: ${picked.name}`);
-  };
 
   // Submit Admission Application
   const handleApplySubmit = async (e) => {
     e.preventDefault();
     if (!applicantForm.applicantName || !applicantForm.email || !applicantForm.phone) {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       toastError('Please fill in all required contact information.');
       return;
     }
@@ -572,6 +366,7 @@ export default function TenantPublicPortal() {
     // Validate dynamic custom fields
     const dynamicFields = (portal?.cms?.customFieldsConfig) || (editableConfig?.customFieldsConfig) || [];
     for (const f of dynamicFields) {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       if (f.required) {
         const val = customFieldValues[f.fieldKey];
         if (val === undefined || val === null || val === '' || (f.fieldType === 'boolean' && !val)) {
@@ -658,95 +453,6 @@ export default function TenantPublicPortal() {
     } finally {
       setSaveLoading(false);
     }
-  };
-
-  // Discard draft and reset to saved portal config
-  const handleDiscardChanges = () => {
-    if (!portal) return;
-    setEditableConfig({
-      themeColors: {
-        primary: portal.cms?.themeColors?.primary || portal.branding?.primaryColor || '#0f766e',
-        secondary: portal.cms?.themeColors?.secondary || '#047857',
-        accent: portal.cms?.themeColors?.accent || '#2563eb',
-        heroTheme: portal.cms?.themeColors?.heroTheme || 'navy',
-      },
-      layoutConfig: {
-        navbarHeight: portal.cms?.layoutConfig?.navbarHeight || 'standard',
-        heroLayout: portal.cms?.layoutConfig?.heroLayout || 'editorial',
-        heroPadding: portal.cms?.layoutConfig?.heroPadding || 'standard',
-        contentWidth: portal.cms?.layoutConfig?.contentWidth || 'standard',
-        sectionSpacing: portal.cms?.layoutConfig?.sectionSpacing || 'standard',
-      },
-      navbarConfig: {
-        brandTitleOverride: portal.cms?.navbarConfig?.brandTitleOverride || '',
-        brandSubtitleOverride: portal.cms?.navbarConfig?.brandSubtitleOverride || '',
-        showNaacBadge: portal.cms?.navbarConfig?.showNaacBadge !== false,
-        ctaButtonText: portal.cms?.navbarConfig?.ctaButtonText || 'Apply Online',
-        loginButtonText: portal.cms?.navbarConfig?.loginButtonText || 'Sign In',
-      },
-      aboutConfig: {
-        badgeText: portal.cms?.aboutConfig?.badgeText || 'About Our Institution',
-        title: portal.cms?.aboutConfig?.title || 'Inspiring Academic Excellence, Innovation & Character',
-        paragraphs: portal.cms?.aboutConfig?.paragraphs?.length
-          ? portal.cms.aboutConfig.paragraphs
-          : [
-            portal.cms?.aboutHtml || `${portal.name} is a premier educational institution committed to comprehensive student growth, cutting-edge pedagogy, and academic rigor.`,
-            'Our campus integrates state-of-the-art laboratory infrastructure, dynamic industry partnerships, and forward-looking research hubs designed to nurture ethical leadership and high-impact scholarship.'
-          ],
-        checklist: portal.cms?.aboutConfig?.checklist?.length
-          ? portal.cms.aboutConfig.checklist
-          : [
-            { text: 'UGC Recognized & AICTE Approved Curriculum Standards', icon: 'Award' },
-            { text: 'Continuous Internal Assessment & Vector-Safe Biometric Integrity', icon: 'ShieldCheck' },
-            { text: 'Automated Online Fee Collection & Transparent Scholarship Concessions', icon: 'CheckCircle2' }
-          ],
-        deanCard: portal.cms?.aboutConfig?.deanCard || {
-          title: 'Academic Leadership',
-          subtitle: 'Office of the Provost & Dean',
-          quote: 'Our educational philosophy marries uncompromising mathematical and engineering rigor with practical societal impact, cultivating graduates who lead with competence and conscience.',
-          author: 'Board of Academic Governors',
-          footnote: 'EST. 1994',
-        },
-      },
-      customFieldsConfig: portal.cms?.customFieldsConfig || [],
-      sectionVisibility: {
-        hero: portal.cms?.sectionVisibility?.hero !== false,
-        stats: portal.cms?.sectionVisibility?.stats !== false,
-        about: portal.cms?.sectionVisibility?.about !== false,
-        programs: portal.cms?.sectionVisibility?.programs !== false,
-        highlights: portal.cms?.sectionVisibility?.highlights !== false,
-        admissions: portal.cms?.sectionVisibility?.admissions !== false,
-        contact: portal.cms?.sectionVisibility?.contact !== false,
-      },
-      customBadge: portal.cms?.customBadge || 'Admissions Open for Academic Year 2026-27',
-      heroTitle: portal.cms?.heroTitle || `Welcome to ${portal.name}`,
-      heroSubtitle:
-        portal.cms?.heroSubtitle ||
-        'Empowering the next generation of engineers, leaders, and innovators through world-class academic excellence.',
-      aboutHtml:
-        portal.cms?.aboutHtml ||
-        `${portal.name} is a premier educational institution committed to comprehensive student growth, cutting-edge pedagogy, and academic rigor.`,
-      admissionsOpen: portal.cms?.admissionsOpen !== false,
-      admissionsNotice:
-        portal.cms?.admissionsNotice ||
-        'Applications for the upcoming academic session are now open. Apply online through our official intake portal.',
-      programsOffered: portal.cms?.programsOffered || [],
-      highlights: portal.cms?.highlights || [],
-      contactPhone: portal.cms?.contactPhone || portal.contact?.phone || '',
-      contactEmail: portal.cms?.contactEmail || portal.contact?.email || '',
-      campusAddress: portal.cms?.campusAddress || portal.contact?.address || '',
-      sectionOrder: portal.cms?.sectionOrder?.length ? portal.cms.sectionOrder : DEFAULT_SECTION_ORDER,
-      sectionStyles: portal.cms?.sectionStyles || {},
-      institutionalStanding: portal.cms?.institutionalStanding || DEFAULT_INSTITUTIONAL_STANDING,
-      complianceBadges: portal.cms?.complianceBadges?.length
-        ? portal.cms.complianceBadges
-        : ['UGC Autonomous 12(B)', 'AICTE Tier-1 Accreditations', '100% Outcome-Based CBCS'],
-      highlightsBento: portal.cms?.highlightsBento || DEFAULT_HIGHLIGHT_BENTO,
-      colloquiums: portal.cms?.colloquiums || CURATED_COLLOQUIUMS,
-      customSections: portal.cms?.customSections || [],
-    });
-    setActiveSurpriseThemeName(null);
-    toastSuccess('Draft changes reverted');
   };
 
   // Canvas Builder Handlers
@@ -867,133 +573,6 @@ export default function TenantPublicPortal() {
     setEditableConfig((prev) => ({
       ...prev,
       customSections: (prev?.customSections || []).map((s) => (s.id === sectionId ? updatedData : s)),
-    }));
-  };
-
-  // Add program helper
-  const handleAddProgram = (e) => {
-    e.preventDefault();
-    if (!newProgram.title) {
-      toastError('Program title is required');
-      return;
-    }
-    setEditableConfig((prev) => ({
-      ...prev,
-      programsOffered: [...(prev.programsOffered || []), { ...newProgram, isActive: true }],
-    }));
-    setNewProgram({
-      title: '',
-      degree: 'Undergraduate',
-      duration: '4 Years',
-      seats: 60,
-      eligibility: '10+2 with Science stream or equivalent',
-    });
-    setShowAddProgramForm(false);
-    toastSuccess('New program added to list');
-  };
-
-  // Remove program helper
-  const handleRemoveProgram = (index) => {
-    setEditableConfig((prev) => ({
-      ...prev,
-      programsOffered: prev.programsOffered.filter((_, i) => i !== index),
-    }));
-  };
-
-  // Add Highlight Card helper
-  const handleAddHighlight = (e) => {
-    e.preventDefault();
-    if (!newHighlight.title) {
-      toastError('Highlight title is required');
-      return;
-    }
-    setEditableConfig((prev) => ({
-      ...prev,
-      highlights: [...(prev.highlights || []), { ...newHighlight }],
-    }));
-    setNewHighlight({ title: '', description: '', icon: 'Award' });
-    setShowAddHighlightForm(false);
-    toastSuccess('New highlight card added');
-  };
-
-  const handleRemoveHighlight = (index) => {
-    setEditableConfig((prev) => ({
-      ...prev,
-      highlights: prev.highlights.filter((_, i) => i !== index),
-    }));
-  };
-
-  // Add Checklist item in About helper
-  const handleAddChecklistItem = (e) => {
-    e.preventDefault();
-    if (!newChecklistItem.text) {
-      toastError('Checklist item text is required');
-      return;
-    }
-    setEditableConfig((prev) => ({
-      ...prev,
-      aboutConfig: {
-        ...prev.aboutConfig,
-        checklist: [...(prev.aboutConfig?.checklist || []), { ...newChecklistItem }],
-      },
-    }));
-    setNewChecklistItem({ text: '', icon: 'CheckCircle2' });
-    toastSuccess('Checklist item added');
-  };
-
-  const handleRemoveChecklistItem = (index) => {
-    setEditableConfig((prev) => ({
-      ...prev,
-      aboutConfig: {
-        ...prev.aboutConfig,
-        checklist: prev.aboutConfig?.checklist?.filter((_, i) => i !== index) || [],
-      },
-    }));
-  };
-
-  // Dynamic Custom Field helper
-  const handleAddCustomField = (e) => {
-    e.preventDefault();
-    if (!newCustomField.label || !newCustomField.fieldKey) {
-      toastError('Field label and key are required');
-      return;
-    }
-    const cleanKey = newCustomField.fieldKey.trim().replace(/[^a-zA-Z0-9_]/g, '_');
-    const options = newCustomField.fieldType === 'select'
-      ? newCustomField.optionsStr.split(',').map((s) => s.trim()).filter(Boolean)
-      : [];
-
-    const fieldObj = {
-      fieldKey: cleanKey,
-      label: newCustomField.label.trim(),
-      fieldType: newCustomField.fieldType,
-      required: Boolean(newCustomField.required),
-      options,
-      placeholder: newCustomField.placeholder.trim(),
-      helpText: newCustomField.helpText.trim(),
-    };
-
-    setEditableConfig((prev) => ({
-      ...prev,
-      customFieldsConfig: [...(prev.customFieldsConfig || []), fieldObj],
-    }));
-    setNewCustomField({
-      fieldKey: '',
-      label: '',
-      fieldType: 'text',
-      required: false,
-      optionsStr: '',
-      placeholder: '',
-      helpText: '',
-    });
-    setShowAddCustomFieldForm(false);
-    toastSuccess('New custom field added for prospective admissions');
-  };
-
-  const handleRemoveCustomField = (index) => {
-    setEditableConfig((prev) => ({
-      ...prev,
-      customFieldsConfig: prev.customFieldsConfig.filter((_, i) => i !== index),
     }));
   };
 
@@ -1148,7 +727,6 @@ export default function TenantPublicPortal() {
       bgColor: styles.bgColor || undefined,
     };
   };
-  const customSections = editableConfig?.customSections || currentConfig?.customSections || [];
   const standardSectionKeys = ['hero', 'about', 'programs', 'highlights', 'colloquiums', 'admissions', 'contact'];
   const customSectionList = editableConfig?.customSections || currentConfig?.customSections || [];
   const customSectionKeys = customSectionList.map((cs) => cs.id);

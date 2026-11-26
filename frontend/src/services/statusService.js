@@ -1,4 +1,4 @@
-﻿import api from '../utils/api';
+import api from '../utils/api';
 
 /**
  * Service for public status, incidents, and enterprise SLA metrics

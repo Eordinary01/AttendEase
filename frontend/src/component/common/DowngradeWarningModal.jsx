@@ -3,17 +3,14 @@ import React, { useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
-  Frown,
   AlertTriangle,
   ArrowRight,
-  ShieldAlert,
   XCircle,
   GraduationCap,
   Users,
   UserCog,
   HardDrive,
   Heart,
-  Sparkles,
   RefreshCw,
   HeartCrack
 } from "lucide-react";

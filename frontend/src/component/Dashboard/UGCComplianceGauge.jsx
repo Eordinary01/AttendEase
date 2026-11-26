@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ShieldCheck, AlertCircle, Sparkles } from 'lucide-react';
+import { ShieldCheck, AlertCircle, Sparkles, SlidersHorizontal, RotateCcw } from 'lucide-react';
 import Badge from '../common/ui/Badge';
 import StatTile from '../common/ui/StatTile';
 import { cardEnter } from '../../utils/motion';
@@ -14,6 +14,13 @@ export default function UGCComplianceGauge({
   ugcSafetyMargin,
   subjectPercentages = [],
 }) {
+  const [simAttend, setSimAttend] = useState(0);
+  const [simMiss, setSimMiss] = useState(0);
+
+  const simTotal = totalClasses + simAttend + simMiss;
+  const simAttended = attendedClasses + simAttend;
+  const simPercent = simTotal > 0 ? Number(((simAttended / simTotal) * 100).toFixed(1)) : 0;
+  const isSimActive = simAttend > 0 || simMiss > 0;
   return (
     <motion.div
       initial={cardEnter.initial}
@@ -104,6 +111,73 @@ export default function UGCComplianceGauge({
                 : 'Fresh Academic Semester'}
             </strong>
             <span className="opacity-90">{ugcSafetyMargin.message}</span>
+          </div>
+        </div>
+
+        {/* Interactive What-If Attendance Simulator */}
+        <div className="p-3.5 rounded-xl border border-line bg-surface-subtle/50 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
+              What-If Simulator
+            </span>
+            <div className="flex items-center gap-2">
+              {isSimActive && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSimAttend(0);
+                    setSimMiss(0);
+                  }}
+                  className="text-[10px] font-semibold text-ink-muted hover:text-ink inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Reset
+                </button>
+              )}
+              <span
+                className={`text-xs font-mono font-bold px-2 py-0.5 rounded-md border ${
+                  simTotal === 0
+                    ? 'bg-surface border-line text-ink-muted'
+                    : simPercent >= 75
+                    ? 'bg-status-success-bg border-status-success-border text-status-success-text'
+                    : 'bg-status-error-bg border-status-error-border text-status-error-text'
+                }`}
+              >
+                {simTotal > 0 ? `${simPercent}%` : '--'}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <label className="space-y-1">
+              <div className="flex justify-between text-[11px] text-ink-muted">
+                <span>Attend next classes</span>
+                <strong className="font-mono text-ink">+{simAttend}</strong>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={20}
+                value={simAttend}
+                onChange={(e) => setSimAttend(Number(e.target.value))}
+                className="w-full accent-primary cursor-pointer"
+              />
+            </label>
+            <label className="space-y-1">
+              <div className="flex justify-between text-[11px] text-ink-muted">
+                <span>Miss next classes</span>
+                <strong className="font-mono text-ink">-{simMiss}</strong>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={10}
+                value={simMiss}
+                onChange={(e) => setSimMiss(Number(e.target.value))}
+                className="w-full accent-primary cursor-pointer"
+              />
+            </label>
           </div>
         </div>
       </div>

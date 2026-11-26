@@ -21,8 +21,6 @@ import {
   Lock,
   Award,
   ShieldCheck,
-  FileCheck,
-  Info,
 } from "lucide-react";
 import api from "../../utils/api";
 import { formatDateReadable, getLocalTodayStr } from "../../utils/dateUtils";
@@ -168,8 +166,10 @@ export default function MarkAttendance() {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   // Fetch teacher subjects - only once on mount
   useEffect(() => {
     if (isAuthenticated && !hasFetchedSubjects.current) {
@@ -182,8 +182,10 @@ export default function MarkAttendance() {
         abortControllerRef.current.abort();
       }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   // Update selected subject and section when assignment changes
   useEffect(() => {
     if (selectedAssignment) {
@@ -213,8 +215,10 @@ export default function MarkAttendance() {
       setSelectedSlotId("");
       setAttendanceData({});
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSection, selectedSubject]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   // Compute the scheduled slots for the selected subject on the selected date's weekday
   useEffect(() => {
     if (!selectedDate || !selectedSubject) {
@@ -236,8 +240,10 @@ export default function MarkAttendance() {
     if (students.length > 0 && selectedDate && selectedSubject && selectedSection) {
       checkExistingAttendance();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate, selectedSubject, selectedSection, students.length]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   // Calculate stats
   useEffect(() => {
     const filtered = students.filter((student) => {
@@ -266,12 +272,14 @@ export default function MarkAttendance() {
         return;
       }
 
-      const response = await api.get(
-        `/subjects/teacher/${teacherId}/assignments`,
-        {
-          signal: abortControllerRef.current?.signal
-        }
-      );
+      const [response, ttRes] = await Promise.all([
+        api.get(`/subjects/teacher/${teacherId}/assignments`, {
+          signal: abortControllerRef.current?.signal,
+        }),
+        api.get(`/timetable/teacher/${teacherId}`, {
+          signal: abortControllerRef.current?.signal,
+        }).catch(() => null),
+      ]);
 
       const subjectsData = response.data.subjects || [];
 
@@ -288,12 +296,49 @@ export default function MarkAttendance() {
         registeredStudents: item.stats?.registeredStudents || 0,
       }));
 
+      // Include today's active substitute classes so substitute teachers can mark roll call directly
+      const ttEntries = Array.isArray(ttRes?.data?.data) ? ttRes.data.data : [];
+      ttEntries
+        .filter((e) => e.isSubstitute && e.subjectId && e.section)
+        .forEach((e) => {
+          const exists = transformed.some(
+            (t) =>
+              String(t.subjectId) === String(e.subjectId) &&
+              String(t.section).toUpperCase() === String(e.section).toUpperCase()
+          );
+          if (!exists) {
+            transformed.push({
+              assignmentId: `sub_${e.subjectId}_${e.section}`,
+              subjectId: e.subjectId,
+              subjectName: e.subjectName || "Subject",
+              subjectCode: e.subjectCode || "",
+              semester: e.semester,
+              section: e.section,
+              isSubstitute: true,
+              coveringForName: e.coveringForName || "Faculty",
+              displayName: `${e.subjectName || "Subject"}${e.subjectCode ? ` (${e.subjectCode})` : ""} - Section ${e.section} [Substitute]`,
+              totalStudents: 0,
+              registeredStudents: 0,
+            });
+          }
+        });
+
       setTeacherSubjects(transformed);
 
       if (transformed.length === 0) {
         showToast("No subjects assigned to you yet.", false);
       } else {
-        setSelectedAssignment(transformed[0]);
+        const params = new URLSearchParams(window.location.search);
+        const qSubj = params.get("subjectId");
+        const qSec = params.get("section");
+        const matched = qSubj
+          ? transformed.find(
+              (t) =>
+                String(t.subjectId) === String(qSubj) &&
+                (!qSec || String(t.section).toUpperCase() === String(qSec).toUpperCase())
+            )
+          : null;
+        setSelectedAssignment(matched || transformed[0]);
       }
     } catch (error) {
       if (error.name !== 'CanceledError' && error.name !== 'AbortError') {

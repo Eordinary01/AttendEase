@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Menu as MenuIcon, PanelLeftClose, PanelLeft, Search, ChevronRight, Sun, Moon } from 'lucide-react';
+import { Menu as MenuIcon, PanelLeftClose, PanelLeft, Search, Sun, Moon } from 'lucide-react';
 import UserMenu from './UserMenu';
 import NotificationBell from './NotificationBell';
 import Breadcrumb from './ui/Breadcrumb';

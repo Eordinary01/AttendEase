@@ -10,7 +10,6 @@ import {
   Sparkles,
   Upload,
   RefreshCw,
-  UserCheck,
   ShieldCheck,
   Search,
   ArrowRight,
@@ -22,10 +21,8 @@ import {
   Calendar,
   RotateCcw,
   Filter,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Hash,
 } from "lucide-react";
 import api from "../../utils/api";
 import { logError } from "../../utils/logger";
@@ -33,51 +30,8 @@ import { saveDescriptorsToIDB } from "../../utils/idbStorage";
 import useFaceModels from "../../hooks/useFaceModels";
 import useCamera from "../../hooks/useCamera";
 import CameraPermissionPrompt from "../common/CameraPermissionPrompt";
-import { estimatePoseAngles, computeLaplacianVariance } from "../../utils/biometricEvalLogger";
+import { estimatePoseAngles } from "../../utils/biometricEvalLogger";
 import "./faceAttendance.css";
-
-// Module-level static branch aliases
-const BRANCH_ALIASES = {
-  "CSE": ["CSE", "CS", "COMPUTER SCIENCE", "COMPUTER SCIENCE & ENGINEERING", "COMPUTER SCIENCE AND ENGINEERING"],
-  "CS": ["CSE", "CS", "COMPUTER SCIENCE", "COMPUTER SCIENCE & ENGINEERING", "COMPUTER SCIENCE AND ENGINEERING"],
-  "COMPUTER SCIENCE": ["CSE", "CS", "COMPUTER SCIENCE", "COMPUTER SCIENCE & ENGINEERING", "COMPUTER SCIENCE AND ENGINEERING"],
-  "COMPUTER SCIENCE & ENGINEERING": ["CSE", "CS", "COMPUTER SCIENCE", "COMPUTER SCIENCE & ENGINEERING", "COMPUTER SCIENCE AND ENGINEERING"],
-  "COMPUTER SCIENCE AND ENGINEERING": ["CSE", "CS", "COMPUTER SCIENCE", "COMPUTER SCIENCE & ENGINEERING", "COMPUTER SCIENCE AND ENGINEERING"],
-  "IT": ["IT", "INFORMATION TECHNOLOGY"],
-  "INFORMATION TECHNOLOGY": ["IT", "INFORMATION TECHNOLOGY"],
-  "ECE": ["ECE", "ELECTRONICS", "ELECTRONICS & COMMUNICATION", "ELECTRONICS & COMMUNICATION ENGINEERING", "ELECTRONICS AND COMMUNICATION ENGINEERING"],
-  "ELECTRONICS": ["ECE", "ELECTRONICS", "ELECTRONICS & COMMUNICATION", "ELECTRONICS & COMMUNICATION ENGINEERING", "ELECTRONICS AND COMMUNICATION ENGINEERING"],
-  "ELECTRONICS & COMMUNICATION": ["ECE", "ELECTRONICS", "ELECTRONICS & COMMUNICATION", "ELECTRONICS & COMMUNICATION ENGINEERING", "ELECTRONICS AND COMMUNICATION ENGINEERING"],
-  "EE": ["EE", "EEE", "ELECTRICAL", "ELECTRICAL & ELECTRONICS", "ELECTRICAL & ELECTRONICS ENGINEERING", "ELECTRICAL ENGINEERING"],
-  "EEE": ["EE", "EEE", "ELECTRICAL", "ELECTRICAL & ELECTRONICS", "ELECTRICAL & ELECTRONICS ENGINEERING", "ELECTRICAL ENGINEERING"],
-  "ELECTRICAL": ["EE", "EEE", "ELECTRICAL", "ELECTRICAL & ELECTRONICS", "ELECTRICAL & ELECTRONICS ENGINEERING", "ELECTRICAL ENGINEERING"],
-  "ME": ["ME", "MECHANICAL", "MECHANICAL ENGINEERING"],
-  "MECHANICAL": ["ME", "MECHANICAL", "MECHANICAL ENGINEERING"],
-  "MECHANICAL ENGINEERING": ["ME", "MECHANICAL", "MECHANICAL ENGINEERING"],
-  "CE": ["CE", "CIVIL", "CIVIL ENGINEERING"],
-  "CIVIL": ["CE", "CIVIL", "CIVIL ENGINEERING"],
-  "CIVIL ENGINEERING": ["CE", "CIVIL", "CIVIL ENGINEERING"],
-  "CHEM": ["CHEM", "CHEMISTRY", "CHEMICAL", "CHEMICAL ENGINEERING"],
-  "CHEMISTRY": ["CHEM", "CHEMISTRY", "CHEMICAL", "CHEMICAL ENGINEERING"],
-  "CHEMICAL": ["CHEM", "CHEMISTRY", "CHEMICAL", "CHEMICAL ENGINEERING"],
-  "AIML": ["AIML", "AI & ML", "AI/ML", "ARTIFICIAL INTELLIGENCE & MACHINE LEARNING", "ARTIFICIAL INTELLIGENCE AND MACHINE LEARNING"],
-  "AI & ML": ["AIML", "AI & ML", "AI/ML", "ARTIFICIAL INTELLIGENCE & MACHINE LEARNING", "ARTIFICIAL INTELLIGENCE AND MACHINE LEARNING"],
-  "AIDS": ["AIDS", "AI & DS", "AI/DS", "ARTIFICIAL INTELLIGENCE & DATA SCIENCE", "ARTIFICIAL INTELLIGENCE AND DATA SCIENCE"],
-  "DS": ["DS", "DATA SCIENCE"],
-  "DATA SCIENCE": ["DS", "DATA SCIENCE"],
-  "CY": ["CY", "CYBER", "CYBER SECURITY", "CYBERSECURITY"],
-  "CYBER SECURITY": ["CY", "CYBER", "CYBER SECURITY", "CYBERSECURITY"],
-  "RA": ["RA", "ROBOTICS", "ROBOTICS & AUTOMATION", "ROBOTICS AND AUTOMATION"],
-  "ROBOTICS": ["RA", "ROBOTICS", "ROBOTICS & AUTOMATION", "ROBOTICS AND AUTOMATION"],
-  "MKT": ["MKT", "MARKETING"],
-  "MARKETING": ["MKT", "MARKETING"],
-  "FIN": ["FIN", "FINANCE"],
-  "FINANCE": ["FIN", "FINANCE"],
-  "HR": ["HR", "HUMAN RESOURCES", "HUMAN RESOURCE MANAGEMENT"],
-  "IB": ["IB", "INTERNATIONAL BUSINESS"],
-  "GM": ["GM", "GENERAL MANAGEMENT"],
-  "VLSI": ["VLSI", "VLSI DESIGN"],
-};
 
 export default function FaceRegistration() {
   const [students, setStudents] = useState([]);
@@ -257,52 +211,6 @@ export default function FaceRegistration() {
     };
     fetchCourses();
   }, [isAdmin]);
-
-  const matchBranch = useCallback((filterBranch, itemBranch) => {
-    if (!filterBranch || filterBranch === "all") return true;
-    if (!itemBranch) return true;
-    const fUpper = String(filterBranch).trim().toUpperCase();
-    const iUpper = String(itemBranch).trim().toUpperCase();
-    if (fUpper === iUpper) return true;
-    const fAliases = BRANCH_ALIASES[fUpper] || [fUpper];
-    const iAliases = BRANCH_ALIASES[iUpper] || [iUpper];
-    return (
-      fAliases.includes(iUpper) ||
-      iAliases.includes(fUpper) ||
-      fAliases.some((a) => iAliases.includes(a)) ||
-      fUpper.includes(iUpper) ||
-      iUpper.includes(fUpper)
-    );
-  }, []);
-
-  const matchCourse = useCallback((filterCourse, item) => {
-    if (!filterCourse || filterCourse === "all") return true;
-    const fStr = String(filterCourse).trim().toLowerCase();
-
-    const foundCourse = coursesList.find(
-      (c) => String(c._id).toLowerCase() === fStr || String(c.code).toLowerCase() === fStr || String(c.name).toLowerCase() === fStr
-    );
-
-    const targetIds = [fStr];
-    const targetCodes = [fStr];
-    const targetNames = [fStr];
-    if (foundCourse) {
-      targetIds.push(String(foundCourse._id).toLowerCase());
-      if (foundCourse.code) targetCodes.push(String(foundCourse.code).toLowerCase());
-      if (foundCourse.name) targetNames.push(String(foundCourse.name).toLowerCase());
-    }
-
-    const iCourseId = String(item?.courseId?._id || item?.courseId || "").trim().toLowerCase();
-    const iCourseCode = String(item?.courseCode || item?.courseId?.code || "").trim().toLowerCase();
-    const iCourseName = String(item?.courseName || item?.courseId?.name || "").trim().toLowerCase();
-
-    return (
-      (iCourseId && targetIds.includes(iCourseId)) ||
-      (iCourseCode && targetCodes.includes(iCourseCode)) ||
-      (iCourseName && targetNames.includes(iCourseName)) ||
-      (!iCourseId && !iCourseCode && !iCourseName)
-    );
-  }, [coursesList]);
 
   // Current Subject Object
   const currentSubjectObj = useMemo(() => {
@@ -547,16 +455,21 @@ export default function FaceRegistration() {
       return new window.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 });
     }
     return null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelsReady]);
+// eslint-disable-next-line react-hooks/exhaustive-deps
 
   const captureOptions = useMemo(() => {
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     if (window.faceapi?.TinyFaceDetectorOptions) {
       return new window.faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.4 });
     }
     return null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelsReady]);
 
   // 3. Real-Time Face Alignment & Quality Loop (Calm, Zero Spam)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const checkFaceQuality = useCallback(async () => {
     if (!videoRef?.current || !cameraActive || !modelsReady || capturedImage) return;
     const video = videoRef.current;

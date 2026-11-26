@@ -3,19 +3,11 @@ import {
   Award,
   Download,
   Users,
-  GraduationCap,
-  FileCheck,
-  TrendingUp,
   BarChart3,
-  Calendar,
-  Layers,
   Sparkles,
   Loader2,
-  CheckCircle2,
   Settings,
   ShieldCheck,
-  ExternalLink,
-  Info,
   Save,
 } from 'lucide-react';
 import api from '../../utils/api';
@@ -34,6 +26,22 @@ export default function AccreditationConsole() {
   const [naacData, setNaacData] = useState(null);
   const [nirfData, setNirfData] = useState(null);
   const [exporting, setExporting] = useState(false);
+  const [dossierOpen, setDossierOpen] = useState(false);
+  const [dossierData, setDossierData] = useState(null);
+  const [dossierLoading, setDossierLoading] = useState(false);
+
+  const handleOpenDossier = async (framework) => {
+    setDossierOpen(true);
+    setDossierLoading(true);
+    try {
+      const res = await api.get(`/accreditation/export/${framework}?format=json`);
+      setDossierData(res.data?.data || null);
+    } catch {
+      toastError('Failed to generate accreditation evidence dossier');
+    } finally {
+      setDossierLoading(false);
+    }
+  };
 
   // Audit Proof Modal state
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
@@ -182,6 +190,14 @@ export default function AccreditationConsole() {
             IQAC Compliance Settings
           </Button>
           <Button
+            variant="outline"
+            onClick={() => handleOpenDossier(activeTab)}
+            className="text-xs font-bold flex items-center gap-1.5"
+          >
+            <Award className="w-4 h-4 text-primary" />
+            Print / PDF Dossier
+          </Button>
+          <Button
             onClick={() => handleExport(activeTab)}
             loading={exporting}
             className="text-xs font-bold flex items-center gap-1.5 shadow-sm"
@@ -219,7 +235,7 @@ export default function AccreditationConsole() {
         <div className="space-y-6">
           {/* Top Scorecard */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card className="p-5 border-line bg-gradient-to-br from-primary/5 via-white to-white">
+            <Card className="p-5 border-line bg-gradient-to-br from-primary/10 via-surface to-surface">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs font-semibold text-ink-soft uppercase">Institutional Standing</p>
@@ -232,7 +248,7 @@ export default function AccreditationConsole() {
               </div>
             </Card>
 
-            <Card className="p-5 border-line bg-gradient-to-br from-emerald-500/5 via-white to-white">
+            <Card className="p-5 border-line bg-gradient-to-br from-emerald-500/10 via-surface to-surface">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs font-semibold text-ink-soft uppercase">Continuous Cumulative GPA</p>
@@ -658,6 +674,68 @@ export default function AccreditationConsole() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Print / PDF Evidence Dossier Modal */}
+      <Modal
+        isOpen={dossierOpen}
+        onClose={() => setDossierOpen(false)}
+        title={`${dossierData?.framework || activeTab.toUpperCase()} Institutional Evidence Dossier`}
+        subtitle={dossierData ? `${dossierData.institutionName} • ${dossierData.cycle}` : "Compiling verified ERP metrics..."}
+        size="lg"
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setDossierOpen(false)}>
+              Close
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => window.print()}
+              disabled={dossierLoading || !dossierData}
+            >
+              Print / Save PDF
+            </Button>
+          </>
+        }
+      >
+        {dossierLoading ? (
+          <div className="py-10 flex items-center justify-center gap-2 text-ink-muted text-xs">
+            <Loader2 className="w-5 h-5 animate-spin text-primary" />
+            <span>Mining live Attendance, Exam, and Enrollment records...</span>
+          </div>
+        ) : dossierData ? (
+          <div className="space-y-4 text-xs">
+            <div className="p-3.5 rounded-xl bg-surface-subtle border border-line flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-bold text-ink text-sm">{dossierData.institutionName}</div>
+                <div className="text-ink-muted font-mono text-[11px]">
+                  Framework: {dossierData.framework} • Cycle: {dossierData.cycle}
+                </div>
+              </div>
+              <Badge tone="primary">Verified ERP Snapshot</Badge>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {[
+                { label: "Enrolled Students", value: dossierData.metrics?.totalStudents ?? 0 },
+                { label: "Faculty Strength", value: dossierData.metrics?.totalFaculty ?? 0 },
+                { label: "Faculty-Student Ratio", value: dossierData.metrics?.studentFacultyRatio || "—" },
+                { label: "Active Subjects", value: dossierData.metrics?.subjectsCount ?? 0 },
+                { label: "Attendance Compliance", value: dossierData.metrics?.attendanceComplianceRate || "N/A" },
+                { label: "Exam Pass Rate", value: dossierData.metrics?.examPassRate || "Pending" },
+                { label: "Campus Events", value: dossierData.metrics?.eventsCount ?? 0 },
+                { label: "Total Attendance Logs", value: dossierData.metrics?.totalAttendanceLogs ?? 0 },
+              ].map((m) => (
+                <div key={m.label} className="p-3 rounded-xl border border-line bg-surface">
+                  <div className="text-[10px] uppercase tracking-wider text-ink-muted font-bold">{m.label}</div>
+                  <div className="text-base font-black font-mono text-ink mt-1">{m.value}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-ink-muted">No dossier data available.</p>
+        )}
       </Modal>
     </div>
   );

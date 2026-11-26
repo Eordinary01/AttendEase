@@ -11,13 +11,8 @@ import {
   RefreshCw,
   RotateCcw,
   Sparkles,
-  ShieldCheck,
-  Download,
-  Info,
   Layers,
-  FileCheck,
   AlertCircle,
-  HelpCircle,
 } from 'lucide-react';
 import api from '../../utils/api';
 import { useMigration } from '../../hooks/useMigration';
@@ -71,7 +66,6 @@ const MigrationWizard = () => {
     setStep,
     selectedSource,
     selectSource,
-    file,
     inspection,
     fieldMapping,
     setMappingForHeader,
@@ -84,7 +78,6 @@ const MigrationWizard = () => {
     reset,
     loading,
     error,
-    progress,
   } = useMigration();
 
   const fetchHistory = async () => {

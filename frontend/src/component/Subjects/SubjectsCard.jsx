@@ -80,28 +80,6 @@ const SubjectCard = ({ subject, role, viewMode }) => {
 
   const data = getSubjectData();
 
-  // Dynamic styles
-  const cardStyles = {
-    borderColor: `${themeColors.primary}30`,
-    hoverBorderColor: themeColors.primary,
-  };
-
-  const iconBgStyles = {
-    backgroundColor: themeColors.light,
-    color: themeColors.primary,
-  };
-
-  const iconBgHoverStyles = {
-    backgroundColor: themeColors.primary,
-    color: 'white',
-  };
-
-  const footerStyles = {
-    backgroundColor: themeColors.lighter,
-    borderColor: `${themeColors.primary}20`,
-    color: themeColors.primary,
-  };
-
   if (viewMode === 'list') {
     return (
       <>

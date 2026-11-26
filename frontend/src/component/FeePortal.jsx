@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { DollarSign, CheckCircle2, Clock, AlertCircle, FileText, Lock, ArrowUpRight, Receipt, Calendar, ShieldCheck, Filter, Download } from "lucide-react";
+import { CheckCircle2, Clock, AlertCircle, FileText, Lock, Receipt, Calendar, ShieldCheck, Download } from "lucide-react";
 import api from "../utils/api";
 import Card from "./common/ui/Card";
 import Badge from "./common/ui/Badge";
 import StatTile from "./common/ui/StatTile";
 import DashboardHeader from "./common/ui/DashboardHeader";
 import EmptyState from "./common/ui/EmptyState";
-import Table from "./common/ui/Table";
 import DataGrid from "./common/ui/DataGrid";
 import UniversalSpinner from "./common/ui/UniversalSpinner";
 import { formatDateDMY, formatDateReadable } from "../utils/dateUtils";
@@ -15,7 +14,7 @@ const FeePortal = () => {
   const [fees, setFees] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [, setError] = useState(null);
   const [planModules, setPlanModules] = useState(null);
   const [semesterFilter, setSemesterFilter] = useState("");
   const [totalSemesters, setTotalSemesters] = useState(0);
@@ -48,7 +47,9 @@ const FeePortal = () => {
   useEffect(() => {
     checkPlanAccess();
     fetchMyFees();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [semesterFilter]);
+// eslint-disable-next-line react-hooks/exhaustive-deps
 
   const checkPlanAccess = async () => {
     try {
@@ -184,7 +185,6 @@ const FeePortal = () => {
 
   const currentFee = fees.find(f => f.isCurrentSemester);
   const upcomingFees = fees.filter(f => f.isUpcomingSemester);
-  const pastFees = fees.filter(f => f.isPastSemester);
 
   return (
     <div className="space-y-6 font-sans antialiased text-ink">

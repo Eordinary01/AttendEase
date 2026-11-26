@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { getInitialTheme, applyTheme, toggleTheme } from '../../utils/themeManager';
 
 export default function DarkModeToggle({ className = '' }) {

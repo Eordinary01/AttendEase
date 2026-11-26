@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, LogOut, Sparkles, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Clock, LogOut, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { useDemo } from '../../contexts/DemoContext';
 
 export const DemoBanner = () => {
@@ -38,11 +38,10 @@ export const DemoBanner = () => {
         {/* Right side: Countdown Timer & End Button */}
         <div className="flex items-center gap-3">
           <div
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded font-mono text-xs font-semibold tracking-wider transition-colors ${
-              isExpiringSoon
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded font-mono text-xs font-semibold tracking-wider transition-colors ${isExpiringSoon
                 ? 'bg-status-error-bg text-status-error-text border border-status-error-border'
                 : 'bg-surface-subtle text-ink border border-line'
-            }`}
+              }`}
           >
             {isExpiringSoon ? (
               <AlertTriangle className="w-3.5 h-3.5 text-status-error-text" />

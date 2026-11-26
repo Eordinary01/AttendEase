@@ -17,12 +17,10 @@ import {
   CalendarDays,
   Shield,
   Clock,
-  Sparkles,
   AlertTriangle,
   CheckCircle2,
   Play,
   ArrowRight,
-  TrendingDown,
 } from "lucide-react";
 
 import api from "../../utils/api";
@@ -669,6 +667,16 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
                             <span className="text-[11px] font-bold text-ink-muted">
                               • {String(slot.room || "101").toLowerCase().startsWith("room") ? slot.room : `Room ${slot.room || "101"}`}
                             </span>
+                            {slot.isSubstitute && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-status-warning-bg text-status-warning-text border border-status-warning-border">
+                                Substitute{slot.coveringForName ? ` • For ${slot.coveringForName}` : ''}
+                              </span>
+                            )}
+                            {slot.isCoveredBySubstitute && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-status-info-bg text-status-info-text border border-status-info-border">
+                                Covered by {slot.substituteTeacherName}
+                              </span>
+                            )}
                             {isNow && (
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-status-success-bg text-status-success-text border border-status-success-border animate-pulse">
                                 In Progress
@@ -690,7 +698,13 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => navigate("/attendance")}
+                          onClick={() =>
+                            navigate(
+                              slot.subjectId && slot.section
+                                ? `/attendance?subjectId=${encodeURIComponent(slot.subjectId)}&section=${encodeURIComponent(slot.section)}`
+                                : "/attendance"
+                            )
+                          }
                           leftIcon={ClipboardCheck}
                           className="text-xs py-1 px-2.5 h-auto"
                         >
@@ -699,7 +713,13 @@ export default function TeacherDashboard({ userId, userName, userEmail }) {
                         <Button
                           variant={isNow ? "primary" : "outline"}
                           size="sm"
-                          onClick={() => navigate("/face-attendance")}
+                          onClick={() =>
+                            navigate(
+                              slot.subjectId && slot.section
+                                ? `/face-attendance?subjectId=${encodeURIComponent(slot.subjectId)}&section=${encodeURIComponent(slot.section)}`
+                                : "/face-attendance"
+                            )
+                          }
                           leftIcon={Camera}
                           className="text-xs py-1 px-2.5 h-auto"
                         >

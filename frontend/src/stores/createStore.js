@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Lightweight Concurrent-Safe Reactive Store Engine
  * Built on React 18's native useSyncExternalStore primitive.
  * Matches Zustand API with zero external dependencies and zero tearing.
