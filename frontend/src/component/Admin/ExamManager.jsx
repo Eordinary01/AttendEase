@@ -105,8 +105,6 @@ const ExamManager = () => {
     fetchExams(selectedSection, selectedSemester, selectedCourse, selectedBranch, 1);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCourse, selectedBranch, selectedSemester, selectedSection]);
-// eslint-disable-next-line react-hooks/exhaustive-deps
-// eslint-disable-next-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (error || success) {

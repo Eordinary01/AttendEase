@@ -131,10 +131,8 @@ const Header = ({ isAuthenticated, onLogout, role, userName, userId }) => {
     const amt = Math.round(2.55 * (100 - percent));
     const R = Math.min(255, Math.max(0, (num >> 16) + amt));
     const G = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amt));
-    // eslint-disable-next-line no-mixed-operators
     const B = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
-    // eslint-disable-next-line no-mixed-operators
-    return `#${(1 << 24 | R << 16 | G << 8 | B).toString(16).slice(1)}`;
+    return `#${((1 << 24) | (R << 16) | (G << 8) | B).toString(16).slice(1)}`;
   };
 
   // Get the display name

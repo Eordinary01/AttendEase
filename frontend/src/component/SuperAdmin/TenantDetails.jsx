@@ -58,8 +58,6 @@ const TenantDetails = () => {
   const fetchTenantDetails = async () => {
     try {
       setLoading(true);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      // eslint-disable-next-line react-hooks/exhaustive-deps
       const response = await api.get(`/admin/super/tenants/${tenantId}`);
       if (response.data.success) {
         const data = response.data.data;

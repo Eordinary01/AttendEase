@@ -131,8 +131,6 @@ export default function EventScanner() {
 
   // Start Camera QR Scanner
   const startScanner = useCallback(async () => {
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     try {
       setErrorMsg('');
       setErrorInfo(null);

@@ -50,7 +50,12 @@ exports.uploadMaterial = async (req, res) => {
 
     let fileUrl = req.body.fileUrl;
     if (req.file) {
-      fileUrl = storageService.resolveFileUrl(req.file, tenantId);
+      fileUrl = await storageService.storeFile(req.file, tenantId);
+    } else if (fileUrl && !/^(https?:\/\/|\/uploads\/)/i.test(String(fileUrl).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid fileUrl protocol. Only http(s) or /uploads/ URLs are allowed.',
+      });
     }
 
     if (!courseId || !subjectId || !title || !fileUrl) {
@@ -221,8 +226,13 @@ exports.createAssignment = async (req, res) => {
     let attachmentUrl = req.body.attachmentUrl || '';
     let attachmentName = '';
     if (req.file) {
-      attachmentUrl = storageService.resolveFileUrl(req.file, tenantId);
+      attachmentUrl = await storageService.storeFile(req.file, tenantId);
       attachmentName = req.file.originalname;
+    } else if (attachmentUrl && !/^(https?:\/\/|\/uploads\/)/i.test(String(attachmentUrl).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid attachmentUrl protocol. Only http(s) or /uploads/ URLs are allowed.',
+      });
     }
 
     const targetSection = (section || 'ALL').toUpperCase().trim();
@@ -394,7 +404,12 @@ exports.submitAssignment = async (req, res) => {
         });
       }
 
-      fileUrl = storageService.resolveFileUrl(req.file, tenantId);
+      fileUrl = await storageService.storeFile(req.file, tenantId);
+    } else if (fileUrl && !/^(https?:\/\/|\/uploads\/)/i.test(String(fileUrl).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid submission fileUrl protocol. Only http(s) or /uploads/ URLs are allowed.',
+      });
     }
 
     if (!fileUrl) {
@@ -540,10 +555,20 @@ exports.updateMaterial = async (req, res) => {
     if (fileType) material.fileType = fileType;
 
     if (req.file) {
-      material.fileUrl = storageService.resolveFileUrl(req.file, tenantId);
+      if (material.fileUrl) {
+        await storageService.deleteFile(material.fileUrl);
+      }
+      material.fileUrl = await storageService.storeFile(req.file, tenantId);
       material.fileType = req.file.mimetype;
     } else if (req.body.fileUrl) {
-      material.fileUrl = String(req.body.fileUrl).trim();
+      const nextUrl = String(req.body.fileUrl).trim();
+      if (!/^(https?:\/\/|\/uploads\/)/i.test(nextUrl)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid fileUrl protocol. Only http(s) or /uploads/ URLs are allowed.',
+        });
+      }
+      material.fileUrl = nextUrl;
     }
 
     await material.save();
@@ -673,10 +698,20 @@ exports.updateAssignment = async (req, res) => {
     }
 
     if (req.file) {
-      assignment.attachmentUrl = storageService.resolveFileUrl(req.file, tenantId);
+      if (assignment.attachmentUrl) {
+        await storageService.deleteFile(assignment.attachmentUrl);
+      }
+      assignment.attachmentUrl = await storageService.storeFile(req.file, tenantId);
       assignment.attachmentName = req.file.originalname;
     } else if (req.body.attachmentUrl !== undefined) {
-      assignment.attachmentUrl = String(req.body.attachmentUrl).trim();
+      const nextUrl = String(req.body.attachmentUrl).trim();
+      if (nextUrl && !/^(https?:\/\/|\/uploads\/)/i.test(nextUrl)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid attachmentUrl protocol. Only http(s) or /uploads/ URLs are allowed.',
+        });
+      }
+      assignment.attachmentUrl = nextUrl;
     }
 
     await assignment.save();

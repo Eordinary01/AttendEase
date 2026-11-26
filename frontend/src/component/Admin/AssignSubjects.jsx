@@ -37,12 +37,10 @@ import DashboardHeader from "../common/ui/DashboardHeader";
 import { Select } from "../common/ui/Input";
 import api from "../../utils/api";
 import { logError } from "../../utils/logger";
-import { useTheme } from '../../contexts/ThemeContexts';
 import Pagination from "../common/ui/Pagination";
 import { useToast } from "../../contexts/ToastContext";
 
 const AssignSubjects = () => {
-  const { colors } = useTheme();
   const { success: toastSuccess, error: toastError } = useToast();
   const confirm = useConfirm();
   const [teachers, setTeachers] = useState([]);

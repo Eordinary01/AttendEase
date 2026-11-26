@@ -93,8 +93,6 @@ const TenantSettings = () => {
   const [savingMaintenance, setSavingMaintenance] = useState(false);
   const [maintenanceSuccess, setMaintenanceSuccess] = useState(null);
   const [maintenanceError, setMaintenanceError] = useState(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const [newGateName, setNewGateName] = useState("");
   const [usage, setUsage] = useState(null);
   // plan modules from the usage endpoint — used to gate feature toggles
