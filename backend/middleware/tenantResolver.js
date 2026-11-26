@@ -58,6 +58,8 @@ const tenantResolver = async (req, res, next) => {
     '/api/auth/tenant-info',
     '/api/auth/verify',
     '/api/tenant/register',
+    '/api/tenant/public/portal',
+    '/api/events/verify',
     '/api/landing',
     '/api/billing/plans',
     '/api/super-admin',

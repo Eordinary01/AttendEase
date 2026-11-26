@@ -340,14 +340,8 @@ export default function TenantPublicPortal() {
       if (storedSubdomain && storedSubdomain !== 'demo') {
         targetSubdomain = storedSubdomain;
       } else {
-        const hostname = window.location.hostname;
-        const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname);
-        const hostParts = hostname.split('.');
-        if (!isIpAddress && hostParts.length > 2 && hostParts[0] !== 'www' && hostParts[0] !== 'localhost') {
-          targetSubdomain = hostParts[0];
-        } else {
-          targetSubdomain = storedSubdomain || 'apex';
-        }
+        const { extractTenantSubdomainFromHost } = require('../../utils/activeTenant');
+        targetSubdomain = extractTenantSubdomainFromHost(window.location.hostname) || storedSubdomain || 'apex';
       }
     }
     fetchPortalData(targetSubdomain);

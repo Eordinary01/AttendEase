@@ -7,6 +7,37 @@
 const STORAGE_KEY = 'attendease:last_active_tenant';
 const RECENT_KEY = 'attendease:recent_tenants';
 
+const PLATFORM_DOMAINS = [
+  'vercel.app',
+  'onrender.com',
+  'railway.app',
+  'herokuapp.com',
+  'netlify.app',
+  'pages.dev',
+  'render.com',
+];
+
+/**
+ * Extract tenant subdomain from hostname, ignoring 3-level cloud platform
+ * deployment hosts such as `attend-ease-kappa.vercel.app`.
+ */
+export const extractTenantSubdomainFromHost = (hostname) => {
+  if (!hostname || typeof hostname !== 'string') return '';
+  const cleanHost = hostname.split(':')[0].toLowerCase();
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(cleanHost) || cleanHost === 'localhost') {
+    return '';
+  }
+
+  const isPlatformHost = PLATFORM_DOMAINS.some((suffix) => cleanHost.endsWith(`.${suffix}`));
+  const parts = cleanHost.split('.');
+  const minParts = isPlatformHost ? 4 : 3;
+
+  if (parts.length >= minParts && !['www', 'app', 'api', 'localhost'].includes(parts[0])) {
+    return parts[0];
+  }
+  return '';
+};
+
 /**
  * Get the currently remembered / last active tenant
  */
@@ -56,13 +87,13 @@ export const getActiveTenant = () => {
 
     // 4. Hostname subdomain detection (e.g. apex.attendease.com)
     if (window.location && window.location.hostname) {
-      const parts = window.location.hostname.split('.');
-      if (parts.length > 2 && parts[0] !== 'www' && parts[0] !== 'app' && parts[0] !== 'localhost') {
+      const hostSub = extractTenantSubdomainFromHost(window.location.hostname);
+      if (hostSub) {
         return {
-          subdomain: parts[0],
-          name: parts[0].toUpperCase(),
+          subdomain: hostSub,
+          name: hostSub.toUpperCase(),
           logo: null,
-          loginUrl: `/login/${parts[0]}`,
+          loginUrl: `/login/${hostSub}`,
           lastActiveAt: Date.now(),
         };
       }

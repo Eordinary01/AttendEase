@@ -54,14 +54,8 @@ const NewLogin = ({ onLogin }) => {
       process.env.REACT_APP_ENABLE_HOSTNAME_SUBDOMAIN === 'true';
     if (!enableHostnameSubdomain) return '';
 
-    const hostname = window.location.hostname;
-    const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname);
-    if (isIpAddress) return '';
-    const parts = hostname.split('.');
-    if (parts.length > 2 && parts[0] !== 'www' && parts[0] !== 'app') {
-      return parts[0];
-    }
-    return '';
+    const { extractTenantSubdomainFromHost } = require('../../utils/activeTenant');
+    return extractTenantSubdomainFromHost(window.location.hostname);
   }, [urlSubdomain]);
 
   const resolvedSubdomain = resolveSubdomain();

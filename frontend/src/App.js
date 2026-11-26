@@ -485,10 +485,8 @@ const App = () => {
               <Navigate to="/dashboard" replace />
             ) : (
               (() => {
-                const hostname = window.location.hostname;
-                const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname);
-                const hostParts = hostname.split('.');
-                const hasSubdomain = !isIpAddress && hostParts.length > 2 && hostParts[0] !== 'www' && hostParts[0] !== 'localhost';
+                const { extractTenantSubdomainFromHost } = require("./utils/activeTenant");
+                const hasSubdomain = Boolean(extractTenantSubdomainFromHost(window.location.hostname));
                 const urlParams = new URLSearchParams(window.location.search);
                 const forcePortal = urlParams.get('portal') === '1' || urlParams.get('tenant');
                 if (hasSubdomain || forcePortal) {

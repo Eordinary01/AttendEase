@@ -294,9 +294,9 @@
     "semantic_hash": "843bc3a94a4c631ec70b504aa83fbfa3"
   },
   "backend/middleware/tenantResolver.js": {
-    "mtime": 1795605001.2070882,
-    "seen": 1795605589.2648077,
-    "ast_hash": "a47e7090c01a8f4da5c4357c86e2e411",
+    "mtime": 1795717512.9584513,
+    "seen": 1795717791.2213666,
+    "ast_hash": "b693976843de185ceff1692589ecb97b",
     "semantic_hash": ""
   },
   "backend/middleware/tenantScope.js": {
@@ -1050,9 +1050,9 @@
     "semantic_hash": "f6127f856aeaaafb7fe3fb7d4e64fc64"
   },
   "frontend/src/App.js": {
-    "mtime": 1795605002.2991667,
-    "seen": 1795605589.2663121,
-    "ast_hash": "eb57241a921702cb09a852f4a957b948",
+    "mtime": 1795717629.597277,
+    "seen": 1795717791.2224374,
+    "ast_hash": "16b85e3b242ff3311b9c4b3cb77bb4c0",
     "semantic_hash": ""
   },
   "frontend/src/component/Admin/AcademicStructure.jsx": {
@@ -1710,9 +1710,9 @@
     "semantic_hash": ""
   },
   "frontend/src/component/newLogin/index.jsx": {
-    "mtime": 1795623619.3566484,
-    "seen": 1795624279.539923,
-    "ast_hash": "701c1624fac9f97bef1ee460f639add6",
+    "mtime": 1795717631.4805048,
+    "seen": 1795717791.2231338,
+    "ast_hash": "838d61ea0d019b36d47261821aeb5f32",
     "semantic_hash": ""
   },
   "frontend/src/component/profile/index.jsx": {
@@ -2172,9 +2172,9 @@
     "semantic_hash": ""
   },
   "frontend/src/utils/activeTenant.js": {
-    "mtime": 1795605003.4700155,
-    "seen": 1795605589.2671525,
-    "ast_hash": "33468b768a2b4cc3267151ac63de94f7",
+    "mtime": 1795717631.7637143,
+    "seen": 1795717791.223271,
+    "ast_hash": "1c48f404eb735ec893559d4c6d544fc3",
     "semantic_hash": ""
   },
   "frontend/src/component/Legal/PrivacyPolicy.jsx": {
@@ -2316,8 +2316,8 @@
     "semantic_hash": ""
   },
   "backend/controllers/lmsController.js": {
-    "mtime": 1795716486.456134,
-    "seen": 1795716639.2196672,
+    "mtime": 1795716736.9025416,
+    "seen": 1795717791.2211845,
     "ast_hash": "4d10c3f440ddef245d40ff20147b5256",
     "semantic_hash": ""
   },
@@ -2520,8 +2520,8 @@
     "semantic_hash": ""
   },
   "backend/utils/storageService.js": {
-    "mtime": 1795716448.4957223,
-    "seen": 1795716639.2208755,
+    "mtime": 1795716737.395675,
+    "seen": 1795717791.2222974,
     "ast_hash": "50e6bef3541ef1f5dd5212c95e709070",
     "semantic_hash": ""
   },
@@ -2562,9 +2562,9 @@
     "semantic_hash": ""
   },
   "frontend/src/component/Landing/TenantPublicPortal.jsx": {
-    "mtime": 1795707601.8474586,
-    "seen": 1795708007.3117816,
-    "ast_hash": "251ac09f6ee54da692c18ebde7359a93",
+    "mtime": 1795717630.7994938,
+    "seen": 1795717791.22272,
+    "ast_hash": "3b6a75d4033834e8e98f94aa036d7d9a",
     "semantic_hash": ""
   },
   "frontend/src/component/Library/LibraryManager.jsx": {
