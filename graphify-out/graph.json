@@ -64509,7 +64509,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "frontend/src/component/Landing/LandingPage.jsx",
-      "source_location": "L660",
+      "source_location": "L680",
       "weight": 1.0
     },
     {
@@ -171539,5 +171539,5 @@
       "source_file": "ARCHITECTURE.md"
     }
   ],
-  "built_at_commit": "023345745cc169165f25d5a3b1102272f7f8a20e"
+  "built_at_commit": "537512008996f26b0674075a43489318d24b29fd"
 }

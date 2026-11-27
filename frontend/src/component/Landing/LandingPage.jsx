@@ -397,16 +397,36 @@ export const LandingPage = () => {
           const fetched = res.data.data.map((p) => {
             const code = (p.code || p.name || '').toLowerCase();
             const fallback = CANONICAL_PLANS.find((c) => c.code === code) || CANONICAL_PLANS[0];
-            const basePrice = p.priceInr ?? p.price?.monthly ?? p.price ?? fallback.price.monthly;
+            const monthlyPrice =
+              p.pricing?.monthly ??
+              p.priceInr ??
+              p.price?.monthly ??
+              (typeof p.price === 'number' ? p.price : undefined) ??
+              fallback.price.monthly;
+            const annualMonthlyPrice =
+              typeof p.pricing?.yearly === 'number' && p.pricing.yearly > 0
+                ? Math.round(p.pricing.yearly / 12)
+                : Math.round(monthlyPrice * 0.8);
+            const hasDbPopular = typeof p.isPopular === 'boolean' || typeof p.popular === 'boolean';
+            const isPlanPopular = hasDbPopular ? Boolean(p.isPopular ?? p.popular) : Boolean(fallback.popular);
+            const dbHighlights =
+              Array.isArray(p.features) && p.features.length > 0
+                ? p.features
+                    .filter((f) => f && f.included !== false && (f.name || typeof f === 'string'))
+                    .map((f) => (typeof f === 'string' ? f : f.name))
+                : null;
             return {
               ...fallback,
               ...p,
               code: code || fallback.code,
               name: p.name || fallback.name,
               tagline: p.description || fallback.tagline,
+              popular: isPlanPopular,
+              isPopular: isPlanPopular,
+              highlights: dbHighlights && dbHighlights.length > 0 ? dbHighlights : fallback.highlights,
               price: {
-                monthly: basePrice,
-                annual: Math.round(basePrice * 0.8), // 20% annual discount
+                monthly: monthlyPrice,
+                annual: annualMonthlyPrice,
               },
               limits: { ...fallback.limits, ...(p.limits || {}) },
               modules: { ...fallback.modules, ...(p.modules || {}) },
@@ -1696,7 +1716,7 @@ export const LandingPage = () => {
             {/* Pricing Cards Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
               {plans.map((p, idx) => {
-                const isPopular = p.popular || p.code === 'professional';
+                const isPopular = Boolean(p.isPopular ?? p.popular);
                 const currentPrice = p.price ? p.price[billingCycle] : 0;
 
                 return (
@@ -1790,7 +1810,10 @@ export const LandingPage = () => {
                         <button
                           type="button"
                           onClick={() => scrollTo('contact', 'enterprise')}
-                          className="w-full h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded text-xs font-semibold bg-surface hover:bg-surface-subtle text-ink border border-line transition cursor-pointer"
+                          className={`w-full h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded text-xs font-semibold transition cursor-pointer ${isPopular
+                              ? 'bg-primary hover:bg-primary-hover text-on-primary shadow-xs'
+                              : 'bg-surface hover:bg-surface-subtle text-ink border border-line'
+                            }`}
                         >
                           <span>{p.cta || 'Request Enterprise Quote'}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -1822,7 +1845,7 @@ export const LandingPage = () => {
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-line hover:border-line-strong text-xs font-medium text-ink transition shadow-xs cursor-pointer"
               >
                 <Layers className="w-3.5 h-3.5 text-primary" />
-                <span>{showFullMatrix ? 'Collapse capability matrix' : 'Compare all 16+ module capabilities across tiers'}</span>
+                <span>{showFullMatrix ? 'Collapse capability matrix' : 'Compare all 18+ module capabilities across tiers'}</span>
                 {showFullMatrix ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>
             </div>
@@ -1856,11 +1879,13 @@ export const LandingPage = () => {
                           { name: 'Academic Structure & Course Schemas', key: 'academicStructure' },
                           { name: 'Announcements & Institutional Alerts', key: 'alerts' },
                           { name: 'Academic Calendar & Semester Terms', key: 'calendar' },
-                          { name: 'Timetable Scheduling & Clash Prevention', key: 'timetable' },
+                          { name: 'Timetable Scheduling, Clashes & Auto-Substitution', key: 'timetable' },
                           { name: 'Exam Grid Scheduling & Hall Allocation', key: 'examManagement' },
                           { name: 'Automated Exam Seating Engine', key: 'examSeating' },
                           { name: 'Institutional Analytics & Custom Reports', key: 'analytics' },
                           { name: 'Fee Collection, Waivers & Receipt Ledger', key: 'financeManagement' },
+                          { name: 'QR Library Management & Overdue Fines', key: 'libraryManagement' },
+                          { name: 'Attendance-Linked HR & Staff Payroll', key: 'hrManagement' },
                           { name: 'Parent & Student Dedicated Portals', key: 'parentPortal' },
                           { name: 'Custom Staff Roles & Module Permissions', key: 'customRoles' },
                           { name: 'Custom Subdomain & Per-Campus Theme/Branding', key: 'customBranding' },

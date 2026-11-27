@@ -1302,9 +1302,9 @@
     "semantic_hash": ""
   },
   "frontend/src/component/Landing/LandingPage.jsx": {
-    "mtime": 1795753996.1016126,
-    "seen": 1795758033.874277,
-    "ast_hash": "de35c816b0eff49e86ceb08828e3fdb4",
+    "mtime": 1795770384.8821406,
+    "seen": 1795770751.580605,
+    "ast_hash": "68fb2480662bbc9575de522a3bb298ab",
     "semantic_hash": ""
   },
   "frontend/src/component/Landing/RoleSelectorModal.jsx": {
