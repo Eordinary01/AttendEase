@@ -261,16 +261,15 @@ api.interceptors.response.use(
     const status = error?.response?.status;
     const data = error?.response?.data;
 
-    // Retry idempotent GET requests once on transient gateway timeout / cold start before surfacing errors
+    // Retry idempotent GET requests once on fast 502/503/504 gateway errors (avoid re-waiting 15s after ECONNABORTED)
     const reqMethod = (originalRequest?.method || "").toLowerCase();
-    const isTransientTimeout =
-      error?.code === "ECONNABORTED" ||
+    const isTransientGateway =
       status === 502 ||
       status === 503 ||
       status === 504;
     if (
       reqMethod === "get" &&
-      isTransientTimeout &&
+      isTransientGateway &&
       originalRequest &&
       !originalRequest._getRetry &&
       !(status === 503 && (data?.maintenance || data?.code === "MAINTENANCE_MODE" || data?.offline)) &&

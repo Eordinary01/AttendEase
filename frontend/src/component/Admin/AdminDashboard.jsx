@@ -428,14 +428,6 @@ export default function AdminDashboard({ role, userId, userName, userEmail }) {
     return arr.sort();
   }, [enrollmentStats.bySection, students]);
 
-  if (loading) {
-    return (
-      <div className="min-h-[70vh] flex items-center justify-center font-sans">
-        <UniversalSpinner size="lg" label="Loading Academic Management Console..." />
-      </div>
-    );
-  }
-
   if (error) {
     return (
       <div className="p-8 max-w-lg mx-auto text-center space-y-4 font-sans">
@@ -563,6 +555,11 @@ export default function AdminDashboard({ role, userId, userName, userEmail }) {
             <span className="bg-surface-subtle text-ink-muted text-xs font-semibold px-2.5 py-0.5 rounded-full border border-line/80">
               Institutional Administrator
             </span>
+            {loading && (
+              <span className="text-[11px] font-medium text-ink-muted animate-pulse">
+                Syncing live metrics...
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2 text-xs text-ink-muted flex-wrap">

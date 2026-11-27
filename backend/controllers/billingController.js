@@ -51,18 +51,21 @@ async function generateInvoiceNumber(tenantId) {
 
 const getSubscriptionDetails = async (req, res) => {
   try {
-    const tenant = await Tenant.findById(req.tenantId).select('subscription');
+    const tenant = await Tenant.findById(req.tenantId).select('subscription').lean();
     if (!tenant) {
       return res.status(404).json({ success: false, message: 'Tenant not found' });
     }
-    const plan = await Plan.findOne({ code: tenant.subscription.plan });
+    const plan = await Plan.findOne({ code: tenant.subscription.plan }).lean();
     
     let razorpaySubscription = null;
     if (tenant.subscription.razorpaySubscriptionId) {
       try {
-        razorpaySubscription = await razorpay.subscriptions.fetch(
-          tenant.subscription.razorpaySubscriptionId
-        );
+        razorpaySubscription = await Promise.race([
+          razorpay.subscriptions.fetch(tenant.subscription.razorpaySubscriptionId),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Razorpay fetch timeout')), 3000)
+          ),
+        ]);
       } catch (rpErr) {
         logger.warn('Could not fetch Razorpay subscription', {
           subscriptionId: tenant.subscription.razorpaySubscriptionId,
