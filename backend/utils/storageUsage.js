@@ -8,35 +8,40 @@ const mongoose = require("mongoose");
  */
 async function computeStorageUsedBytes(tenantId) {
   const oid = new mongoose.Types.ObjectId(String(tenantId));
-  let totalBytes = 0;
+  const tasks = [];
 
   for (const Model of Object.values(mongoose.models)) {
     if (!Model.modelName || Model.modelName === "Tenant") continue;
     if (!Model.schema || !Model.schema.paths || !Model.schema.paths.tenantId) continue;
-    try {
-      const rows = await Model.aggregate([
+    tasks.push(
+      Model.aggregate([
         { $match: { tenantId: oid } },
         { $group: { _id: null, bytes: { $sum: { $bsonSize: "$$ROOT" } } } },
-      ]);
-      totalBytes += (rows[0] && rows[0].bytes) || 0;
-    } catch (err) {
-      // Collection may not support this aggregation shape; skip it.
-    }
+      ])
+        .option({ maxTimeMS: 2500 })
+        .then((rows) => (rows[0] && rows[0].bytes) || 0)
+        .catch(() => 0)
+    );
   }
 
   // Include the Tenant document itself (matched by _id, not tenantId).
   try {
     const Tenant = mongoose.model("Tenant");
-    const rows = await Tenant.aggregate([
-      { $match: { _id: oid } },
-      { $group: { _id: null, bytes: { $sum: { $bsonSize: "$$ROOT" } } } },
-    ]);
-    totalBytes += (rows[0] && rows[0].bytes) || 0;
+    tasks.push(
+      Tenant.aggregate([
+        { $match: { _id: oid } },
+        { $group: { _id: null, bytes: { $sum: { $bsonSize: "$$ROOT" } } } },
+      ])
+        .option({ maxTimeMS: 2500 })
+        .then((rows) => (rows[0] && rows[0].bytes) || 0)
+        .catch(() => 0)
+    );
   } catch (err) {
     // ignore
   }
 
-  return totalBytes;
+  const results = await Promise.all(tasks);
+  return results.reduce((sum, bytes) => sum + bytes, 0);
 }
 
 /**

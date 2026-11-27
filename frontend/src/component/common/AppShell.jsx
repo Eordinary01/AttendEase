@@ -62,7 +62,7 @@ import { BackgroundActivityDock } from './ui';
 export const roleNav = {
   super_admin: [
     { group: 'Platform', items: [
-      { to: '/super-admin/dashboard', label: 'Dashboard', icon: LayoutDashboard, keywords: ['overview', 'metrics', 'stats'] },
+      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, keywords: ['overview', 'metrics', 'stats'] },
       { to: '/super-admin/tenants', label: 'Tenants', icon: Building2, keywords: ['campuses', 'colleges', 'institutions'] },
       { to: '/super-admin/leads', label: 'Inbound Inquiries', icon: Ticket, keywords: ['demo', 'prospects', 'contacts'] },
       { to: '/super-admin/plans', label: 'Plans & Pricing', icon: Package, keywords: ['subscriptions', 'tiers', 'limits'] },

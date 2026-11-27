@@ -383,7 +383,7 @@ const NewLogin = ({ onLogin }) => {
         setMessage({ text: `Parent access granted. Welcome! Viewing ${user.studentName}'s progress.`, type: "success" });
 
         setTimeout(() => {
-          navigate("/parent/dashboard");
+          navigate("/dashboard");
         }, 1000);
       }
     } catch (error) {

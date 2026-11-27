@@ -1,3 +1,5 @@
+const crypto = require('crypto');
+
 /**
  * CSRF protection via double-submit cookie.
  *
@@ -5,6 +7,14 @@
  * Public auth and landing endpoints that establish sessions are exempt.
  * If authentication is cookie-based, mutating requests must provide a matching X-XSRF-TOKEN header.
  */
+function tokensMatch(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 function csrfProtection(req, res, next) {
   const method = req.method.toLowerCase();
   if (['get', 'head', 'options'].includes(method)) {
@@ -52,7 +62,7 @@ function csrfProtection(req, res, next) {
   const cookieToken = req.cookies?.['XSRF-TOKEN'];
   const headerToken = req.headers['x-xsrf-token'] || req.headers['X-XSRF-TOKEN'];
 
-  if (!cookieToken || !headerToken || cookieToken !== headerToken) {
+  if (!tokensMatch(cookieToken, headerToken)) {
     return res.status(403).json({
       success: false,
       message: 'Invalid or missing CSRF token',

@@ -100,8 +100,28 @@ self.addEventListener('fetch', (event) => {
   // Guarantees zero cross-tenant data leakage and zero stale permission reads
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
-      fetch(request).catch(() => {
-        // Return structured offline JSON response if network fails
+      fetch(request).catch(async () => {
+        // Retry once after a brief delay if the browser is online (handles cold starts / transient drops)
+        if (self.navigator && self.navigator.onLine !== false) {
+          await new Promise((r) => setTimeout(r, 600));
+          try {
+            return await fetch(request);
+          } catch (_) {
+            return new Response(
+              JSON.stringify({
+                success: false,
+                timeout: true,
+                message: 'Server is taking longer than expected to respond. Please try again.',
+              }),
+              {
+                status: 504,
+                statusText: 'Gateway Timeout',
+                headers: { 'Content-Type': 'application/json' },
+              }
+            );
+          }
+        }
+        // Return structured offline JSON response only when truly offline
         return new Response(
           JSON.stringify({
             success: false,

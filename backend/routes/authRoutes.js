@@ -145,6 +145,15 @@ authRoute.get('/tenant-info', async (req, res) => {
   }
 });
 
+// Public auth CSRF token bootstrap (for cross-origin sessions where document.cookie cannot read backend cookies)
+authRoute.get('/csrf-token', (req, res) => {
+  const { cookieConfig, generateXsrfToken } = require('../utils/cookieConfig');
+  const token = req.cookies?.['XSRF-TOKEN'] || generateXsrfToken();
+  res.cookie('XSRF-TOKEN', token, cookieConfig.xsrf);
+  res.setHeader('X-XSRF-TOKEN', token);
+  res.json({ success: true });
+});
+
 // ==================== PROTECTED ROUTES (Require authentication) ====================
 
 /**

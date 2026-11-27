@@ -20,7 +20,7 @@ import NavItem from './NavItem';
 
 const ROLE_PRIMARY_NAV = {
   super_admin: [
-    { to: '/super-admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/super-admin/tenants', label: 'Tenants', icon: Building2 },
     { to: '/super-admin/plans', label: 'Plans', icon: Package },
     { to: '/super-admin/monitoring', label: 'Logs', icon: Activity },

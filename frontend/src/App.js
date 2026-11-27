@@ -174,7 +174,12 @@ const PublicHeader = ({ isAuthenticated, onLogout, role, userName }) => {
 const DashboardRouter = ({ role, userId, userName, userEmail }) => {  switch (role) {
     case "super_admin":
       return (
-        <Navigate to="/super-admin/dashboard" replace />
+        <SuperAdminDashboard
+          role={role}
+          userId={userId}
+          userName={userName}
+          userEmail={userEmail}
+        />
       );
     case "admin":
       return (
@@ -204,7 +209,11 @@ const DashboardRouter = ({ role, userId, userName, userEmail }) => {  switch (ro
         />
       );
     case "parent":
-      return <Navigate to="/parent/dashboard" replace />;
+      return (
+        <PlanGate requiredModule="parentPortal">
+          <ParentDashboard />
+        </PlanGate>
+      );
     default:
       return <Navigate to={getPostLogoutPath(role)} replace />;
   }
@@ -835,19 +844,10 @@ const App = () => {
           }
         />
 
-        {/* Super Admin Routes */}
+        {/* Super Admin Dashboard Alias (unified into /dashboard) */}
         <Route
           path="/super-admin/dashboard"
-          element={
-            <Protected requiredRole="super_admin">
-              <SuperAdminDashboard
-                role={role}
-                userId={userId}
-                userName={userName}
-                userEmail={userEmail}
-              />
-            </Protected>
-          }
+          element={<Navigate to="/dashboard" replace />}
         />
         <Route
           path="/super-admin/monitoring"
@@ -935,16 +935,10 @@ const App = () => {
           }
         />
 
-        {/* Parent Portal Route */}
+        {/* Parent Portal Alias (unified into /dashboard) */}
         <Route
           path="/parent/dashboard"
-          element={
-            <Protected requiredRole="parent">
-              <PlanGate requiredModule="parentPortal">
-                <ParentDashboard />
-              </PlanGate>
-            </Protected>
-          }
+          element={<Navigate to="/dashboard" replace />}
         />
 
         {/* Campus Turnstile & Gate Terminal Route - Gated to campus_access:scan or admin */}

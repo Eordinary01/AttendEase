@@ -184,7 +184,7 @@ app.use(cors({
     'X-XSRF-TOKEN',
     'x-xsrf-token',
   ],
-  exposedHeaders: ['X-Request-ID', 'Last-Event-ID'],
+  exposedHeaders: ['X-Request-ID', 'Last-Event-ID', 'X-XSRF-TOKEN'],
   credentials: true,
 }));
 

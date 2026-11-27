@@ -21,6 +21,27 @@ export function getApiBaseUrl() {
 
 const API_URL = getApiBaseUrl();
 
+const XSRF_STORAGE_KEY = "attendease:xsrf_token";
+
+export function getStoredXsrfToken() {
+  try {
+    return typeof sessionStorage !== "undefined" ? sessionStorage.getItem(XSRF_STORAGE_KEY) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredXsrfToken(token) {
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      if (token) sessionStorage.setItem(XSRF_STORAGE_KEY, token);
+      else sessionStorage.removeItem(XSRF_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function getCookie(name) {
   if (typeof document === "undefined") return null;
   const value = `; ${document.cookie}`;
@@ -34,6 +55,7 @@ export function getCookie(name) {
 const api = axios.create({
   baseURL: API_URL,
   withCredentials: true,
+  timeout: 15000,
 });
 
 /**
@@ -60,7 +82,7 @@ api.interceptors.request.use((config) => {
 
   const method = (config.method || "").toLowerCase();
   if (["post", "put", "patch", "delete"].includes(method)) {
-    const xsrf = getCookie("XSRF-TOKEN");
+    const xsrf = getCookie("XSRF-TOKEN") || getStoredXsrfToken();
     if (xsrf) {
       config.headers["X-XSRF-TOKEN"] = xsrf;
     }
@@ -162,6 +184,21 @@ api.interceptors.request.use((config) => {
         });
         return config;
       }
+
+      if (url.includes('/tenant/settings')) {
+        config.adapter = async () => ({
+          data: {
+            success: true,
+            message: 'Settings saved in Demo Sandbox (database unchanged).',
+            data: parsedBody,
+          },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        });
+        return config;
+      }
     }
   }
 
@@ -189,6 +226,11 @@ export const onAuthError = (handler) => {
 
 api.interceptors.response.use(
   (response) => {
+    const headerXsrf = response?.headers?.['x-xsrf-token'] || response?.data?.xsrfToken;
+    if (headerXsrf) {
+      setStoredXsrfToken(headerXsrf);
+    }
+
     const method = (response.config?.method || "").toLowerCase();
     const url = response.config?.url || '';
 
@@ -218,6 +260,48 @@ api.interceptors.response.use(
     const originalRequest = error?.config;
     const status = error?.response?.status;
     const data = error?.response?.data;
+
+    // Retry idempotent GET requests once on transient gateway timeout / cold start before surfacing errors
+    const reqMethod = (originalRequest?.method || "").toLowerCase();
+    const isTransientTimeout =
+      error?.code === "ECONNABORTED" ||
+      status === 502 ||
+      status === 503 ||
+      status === 504;
+    if (
+      reqMethod === "get" &&
+      isTransientTimeout &&
+      originalRequest &&
+      !originalRequest._getRetry &&
+      !(status === 503 && (data?.maintenance || data?.code === "MAINTENANCE_MODE" || data?.offline)) &&
+      (typeof navigator === "undefined" || navigator.onLine !== false)
+    ) {
+      originalRequest._getRetry = true;
+      await new Promise((r) => setTimeout(r, 700));
+      return api(originalRequest);
+    }
+
+    // Auto-recover cross-origin CSRF token mismatch once by bootstrapping from /auth/csrf-token
+    if (
+      status === 403 &&
+      data?.code === "CSRF_INVALID" &&
+      originalRequest &&
+      !originalRequest._csrfRetry
+    ) {
+      originalRequest._csrfRetry = true;
+      try {
+        const csrfRes = await axios.get(`${API_URL}/auth/csrf-token`, { withCredentials: true });
+        const freshXsrf = csrfRes?.headers?.["x-xsrf-token"] || getCookie("XSRF-TOKEN");
+        if (freshXsrf) {
+          setStoredXsrfToken(freshXsrf);
+          originalRequest.headers = originalRequest.headers || {};
+          originalRequest.headers["X-XSRF-TOKEN"] = freshXsrf;
+          return api(originalRequest);
+        }
+      } catch {
+        // Fall through to normal error handling
+      }
+    }
 
     let displayMessage = data?.message;
 
@@ -269,7 +353,9 @@ api.interceptors.response.use(
       // NEVER attempt refresh token and NEVER redirect to /login or /login/demo!
       if (isDemoActive()) {
         clearDemoSession();
+        setStoredXsrfToken(null);
         localStorage.removeItem("token");
+        setStoredXsrfToken(null);
         localStorage.removeItem("refreshToken");
         localStorage.removeItem("role");
         localStorage.removeItem("userId");
@@ -334,6 +420,7 @@ api.interceptors.response.use(
         }
 
         localStorage.removeItem("token");
+        setStoredXsrfToken(null);
         localStorage.removeItem("refreshToken");
         localStorage.removeItem("role");
         localStorage.removeItem("userId");

@@ -360,8 +360,8 @@ export const LandingPage = () => {
         phone: leadForm.phone || undefined,
         institutionName: leadForm.institutionName,
         studentCount: leadForm.studentCount === 'Under 500' ? 250 :
-                      leadForm.studentCount === '500 - 2000' ? 1000 :
-                      leadForm.studentCount === '2000 - 10000' ? 5000 : 15000,
+          leadForm.studentCount === '500 - 2000' ? 1000 :
+            leadForm.studentCount === '2000 - 10000' ? 5000 : 15000,
         notes: leadForm.notes || undefined,
         leadType: 'demo_request',
       });
@@ -1029,9 +1029,9 @@ export const LandingPage = () => {
                   <div className="w-8 h-8 rounded border border-line bg-surface flex items-center justify-center text-primary mb-4">
                     <Calendar className="w-4 h-4" />
                   </div>
-                  <h3 className="text-base font-semibold text-ink mb-2">Timetable conflict detection</h3>
+                  <h3 className="text-base font-semibold text-ink mb-2">Timetable &amp; auto-substitution</h3>
                   <p className="text-xs text-ink-muted mb-6 leading-relaxed">
-                    Timetable conflict detection prevents room double-booking, faculty overlaps, and section clashes across scheduled lecture slots.
+                    Conflict-free timetable matrix with leave-triggered substitute assignment and direct substitute roll call.
                   </p>
                 </div>
                 <div>
@@ -1043,11 +1043,11 @@ export const LandingPage = () => {
                     </li>
                     <li className="flex items-center gap-2">
                       <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
-                      Timetable-linked attendance session mapping
+                      Slot-free faculty suggestion &amp; 409 overlap guard
                     </li>
                     <li className="flex items-center gap-2">
                       <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
-                      Automatic slot matrix synchronization
+                      Automated date-scoped substitute attendance
                     </li>
                   </ul>
                 </div>
@@ -1113,15 +1113,105 @@ export const LandingPage = () => {
                 </div>
               </div>
 
-              {/* Module 5: Roles and Permissions (Spans 2 cols on lg) */}
+              {/* Module 5: Smart LMS, QR Library & Events */}
+              <div className="bg-background border border-line rounded-panel p-6 flex flex-col justify-between shadow-xs">
+                <div>
+                  <div className="w-8 h-8 rounded border border-line bg-surface flex items-center justify-center text-primary mb-4">
+                    <Layers className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-base font-semibold text-ink mb-2">Smart LMS, library &amp; events</h3>
+                  <p className="text-xs text-ink-muted mb-6 leading-relaxed">
+                    Course material dropboxes, ISBN QR library circulation, and verifiable campus event certificates.
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-mono tracking-wider text-ink-muted font-semibold block mb-2">Specifications</span>
+                  <ul className="space-y-1.5 text-xs text-ink">
+                    <li className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
+                      Cloud-backed lecture handouts &amp; assignments
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
+                      QR library issue/return &amp; overdue fine ledger
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
+                      Cryptographic event certificate verification
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Module 6: Gate Turnstile & Truancy Cross-Check */}
+              <div className="bg-background border border-line rounded-panel p-6 flex flex-col justify-between shadow-xs">
+                <div>
+                  <div className="w-8 h-8 rounded border border-line bg-surface flex items-center justify-center text-primary mb-4">
+                    <Scan className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-base font-semibold text-ink mb-2">Gate turnstile &amp; truancy alerts</h3>
+                  <p className="text-xs text-ink-muted mb-6 leading-relaxed">
+                    Real-time campus ingress/egress QR turnstile matched against classroom roll call to flag discrepancies.
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-mono tracking-wider text-ink-muted font-semibold block mb-2">Specifications</span>
+                  <ul className="space-y-1.5 text-xs text-ink">
+                    <li className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
+                      Live gate scan vs scheduled lecture cross-check
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
+                      Admin triage &amp; parent portal alert banners
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
+                      Section mentorship &amp; parent transparency
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Module 7: Accreditation, Admissions & Portal Builder */}
+              <div className="bg-background border border-line rounded-panel p-6 flex flex-col justify-between shadow-xs">
+                <div>
+                  <div className="w-8 h-8 rounded border border-line bg-surface flex items-center justify-center text-primary mb-4">
+                    <School className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-base font-semibold text-ink mb-2">Accreditation, intake &amp; portal CMS</h3>
+                  <p className="text-xs text-ink-muted mb-6 leading-relaxed">
+                    Live NAAC/NIRF evidence dossiers, automated admissions merit onboarding, payroll, and sovereign campus portals.
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-mono tracking-wider text-ink-muted font-semibold block mb-2">Specifications</span>
+                  <ul className="space-y-1.5 text-xs text-ink">
+                    <li className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
+                      Live MongoDB NAAC SSR &amp; NIRF PDF dossiers
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
+                      Merit admissions &amp; attendance-linked payroll
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
+                      Visual Canvas Builder for institutional portals
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Module 8: Roles, Unified Dashboards & Simulators (Spans 2 cols on lg) */}
               <div className="md:col-span-2 lg:col-span-2 bg-background border border-line rounded-panel p-6 flex flex-col justify-between shadow-xs">
                 <div>
                   <div className="w-8 h-8 rounded border border-line bg-surface flex items-center justify-center text-primary mb-4">
                     <Shield className="w-4 h-4" />
                   </div>
-                  <h3 className="text-base font-semibold text-ink mb-2">Roles and permissions</h3>
+                  <h3 className="text-base font-semibold text-ink mb-2">Roles, unified dashboards &amp; simulators</h3>
                   <p className="text-xs text-ink-muted mb-6 leading-relaxed">
-                    Custom roles with granular permissions per module. Provide role-specific views for admin, teacher, student, and parent.
+                    Custom roles with granular permissions per module, unified role-adaptive dashboards, and interactive student simulators.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1130,24 +1220,24 @@ export const LandingPage = () => {
                     <ul className="space-y-1.5 text-xs text-ink">
                       <li className="flex items-center gap-2">
                         <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
-                        Granular permissions per module
+                        Granular permissions per module (incl. substitution)
                       </li>
                       <li className="flex items-center gap-2">
                         <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
-                        tenant-scoped data isolation
+                        Strict tenant-scoped data isolation &amp; CSRF guards
                       </li>
                     </ul>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-mono tracking-wider text-ink-muted font-semibold block mb-2">Lifecycle &amp; Views</span>
+                    <span className="text-[10px] uppercase font-mono tracking-wider text-ink-muted font-semibold block mb-2">Lifecycle &amp; Student Tools</span>
                     <ul className="space-y-1.5 text-xs text-ink">
                       <li className="flex items-center gap-2">
                         <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
-                        Role-specific views for admin, teacher, student, parent
+                        Unified /dashboard for admin, teacher, student &amp; parent
                       </li>
                       <li className="flex items-center gap-2">
                         <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
-                        Automatic semester promotion and graduation
+                        What-If attendance &amp; Target CGPA simulators
                       </li>
                     </ul>
                   </div>
@@ -1231,9 +1321,8 @@ export const LandingPage = () => {
               {/* Instance A: Deep Teal */}
               <div
                 onClick={() => setActiveAccentTab('a')}
-                className={`border rounded-panel p-4 cursor-pointer transition-all ${
-                  activeAccentTab === 'a' ? 'border-primary ring-2 ring-primary/20 bg-background' : 'border-line bg-background hover:border-line-hover'
-                }`}
+                className={`border rounded-panel p-4 cursor-pointer transition-all ${activeAccentTab === 'a' ? 'border-primary ring-2 ring-primary/20 bg-background' : 'border-line bg-background hover:border-line-hover'
+                  }`}
               >
                 <div className="flex items-center justify-between pb-3 border-b border-line mb-4">
                   <span className="font-mono text-xs text-ink-muted">oxford.attendease.app</span>
@@ -1272,9 +1361,8 @@ export const LandingPage = () => {
               {/* Instance B: Forest Green */}
               <div
                 onClick={() => setActiveAccentTab('b')}
-                className={`border rounded-panel p-4 cursor-pointer transition-all ${
-                  activeAccentTab === 'b' ? 'border-[#166534] ring-2 ring-[#166534]/20 bg-background' : 'border-line bg-background hover:border-line-hover'
-                }`}
+                className={`border rounded-panel p-4 cursor-pointer transition-all ${activeAccentTab === 'b' ? 'border-[#166534] ring-2 ring-[#166534]/20 bg-background' : 'border-line bg-background hover:border-line-hover'
+                  }`}
               >
                 <div className="flex items-center justify-between pb-3 border-b border-line mb-4">
                   <span className="font-mono text-xs text-ink-muted">stjude.attendease.app</span>
@@ -1313,9 +1401,8 @@ export const LandingPage = () => {
               {/* Instance C: Crimson Maroon */}
               <div
                 onClick={() => setActiveAccentTab('c')}
-                className={`border rounded-panel p-4 cursor-pointer transition-all ${
-                  activeAccentTab === 'c' ? 'border-[#881337] ring-2 ring-[#881337]/20 bg-background' : 'border-line bg-background hover:border-line-hover'
-                }`}
+                className={`border rounded-panel p-4 cursor-pointer transition-all ${activeAccentTab === 'c' ? 'border-[#881337] ring-2 ring-[#881337]/20 bg-background' : 'border-line bg-background hover:border-line-hover'
+                  }`}
               >
                 <div className="flex items-center justify-between pb-3 border-b border-line mb-4">
                   <span className="font-mono text-xs text-ink-muted">horizon.attendease.app</span>
@@ -1583,22 +1670,20 @@ export const LandingPage = () => {
                 <button
                   type="button"
                   onClick={() => setBillingCycle('monthly')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded transition-all cursor-pointer ${
-                    billingCycle === 'monthly'
+                  className={`px-3 py-1.5 text-xs font-medium rounded transition-all cursor-pointer ${billingCycle === 'monthly'
                       ? 'bg-surface text-ink shadow-xs border border-line font-semibold'
                       : 'text-ink-muted hover:text-ink'
-                  }`}
+                    }`}
                 >
                   Monthly billing
                 </button>
                 <button
                   type="button"
                   onClick={() => setBillingCycle('annual')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded transition-all cursor-pointer ${
-                    billingCycle === 'annual'
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded transition-all cursor-pointer ${billingCycle === 'annual'
                       ? 'bg-surface text-ink shadow-xs border border-line font-semibold'
                       : 'text-ink-muted hover:text-ink'
-                  }`}
+                    }`}
                 >
                   <span>Annual billing</span>
                   <span className="px-1.5 py-0.2 bg-primary-soft text-primary font-mono text-[10px] font-bold rounded">
@@ -1621,11 +1706,10 @@ export const LandingPage = () => {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: "-40px" }}
                     transition={{ duration: 0.4, delay: idx * 0.1 }}
-                    className={`bg-background rounded-panel p-6 flex flex-col justify-between border transition-all ${
-                      isPopular
+                    className={`bg-background rounded-panel p-6 flex flex-col justify-between border transition-all ${isPopular
                         ? 'border-primary ring-2 ring-primary/20 shadow-md relative'
                         : 'border-line shadow-xs hover:border-line-strong'
-                    }`}
+                      }`}
                   >
                     <div>
                       {/* Top Badge */}
@@ -1715,11 +1799,10 @@ export const LandingPage = () => {
                         <button
                           type="button"
                           onClick={() => navigate(`/register/tenant?plan=${p.code}`)}
-                          className={`w-full h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded text-xs font-semibold transition cursor-pointer ${
-                            isPopular
+                          className={`w-full h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded text-xs font-semibold transition cursor-pointer ${isPopular
                               ? 'bg-primary hover:bg-primary-hover text-on-primary shadow-xs'
                               : 'bg-surface hover:bg-surface-subtle text-ink border border-line'
-                          }`}
+                            }`}
                         >
                           <span>{p.cta || 'Start Trial'}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -1797,9 +1880,8 @@ export const LandingPage = () => {
                               return (
                                 <td
                                   key={p.code}
-                                  className={`py-2.5 px-4 text-center ${
-                                    isPro ? 'bg-primary-soft/20 border-l border-r border-line' : ''
-                                  }`}
+                                  className={`py-2.5 px-4 text-center ${isPro ? 'bg-primary-soft/20 border-l border-r border-line' : ''
+                                    }`}
                                 >
                                   {hasModule ? (
                                     <span className="inline-flex items-center gap-1 text-status-success-text font-semibold">

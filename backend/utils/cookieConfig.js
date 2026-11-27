@@ -44,6 +44,7 @@ function setAuthCookies(res, accessJwt, refreshTokenRaw, xsrfToken) {
   }
   if (xsrfToken) {
     res.cookie('XSRF-TOKEN', xsrfToken, cookieConfig.xsrf);
+    res.setHeader('X-XSRF-TOKEN', xsrfToken);
   }
 }
 

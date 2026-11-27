@@ -123,7 +123,7 @@ export const DemoProvider = ({ children }) => {
         }
 
         // Navigate directly to dashboard
-        const destination = data.role === 'parent' ? '/parent/dashboard' : '/dashboard';
+        const destination = '/dashboard';
         window.location.href = destination;
         return { success: true };
       }

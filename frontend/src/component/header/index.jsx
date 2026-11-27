@@ -282,7 +282,7 @@ const Header = ({ isAuthenticated, onLogout, role, userName, userId }) => {
           {isAuthenticated && role === 'parent' && (
             <>
               <Link
-                to="/parent/dashboard"
+                to="/dashboard"
                 className="flex items-center space-x-2 hover:bg-white/20 transition-colors duration-200 px-3 py-2 rounded-lg"
               >
                 <Home className="h-5 w-5" />
@@ -393,7 +393,7 @@ const Header = ({ isAuthenticated, onLogout, role, userName, userId }) => {
           {isAuthenticated && role === 'super_admin' && (
             <>
               <Link 
-                to="/super-admin/dashboard" 
+                to="/dashboard" 
                 className="flex items-center space-x-2 hover:bg-white/20 transition-colors duration-200 px-3 py-2 rounded-lg"
               >
                 <Home className="h-5 w-5" />
@@ -715,7 +715,7 @@ const Header = ({ isAuthenticated, onLogout, role, userName, userId }) => {
           {isAuthenticated && role === 'parent' && (
             <>
               <Link
-                to="/parent/dashboard"
+                to="/dashboard"
                 className="flex items-center space-x-2 text-gray-700 hover:bg-primary/10 hover:text-primary px-3 py-2 rounded-lg transition"
                 onClick={() => setIsMenuOpen(false)}
               >
@@ -833,7 +833,7 @@ const Header = ({ isAuthenticated, onLogout, role, userName, userId }) => {
           {isAuthenticated && role === 'super_admin' && (
             <>
               <Link 
-                to="/super-admin/dashboard" 
+                to="/dashboard" 
                 className="flex items-center space-x-2 text-gray-700 hover:bg-primary/10 hover:text-primary px-3 py-2 rounded-lg transition"
                 onClick={() => setIsMenuOpen(false)}
               >
