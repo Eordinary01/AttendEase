@@ -1,9 +1,10 @@
-﻿/**
+/**
  * AttendEase Per-Endpoint Rate Limiters
  * Guards sensitive and computationally heavy routes (reports, exports, bulk operations)
  */
 
 const rateLimit = require('express-rate-limit');
+const { clientKeyGenerator } = require('./rateLimiter');
 
 /**
  * Custom handler formatting consistent JSON 429 responses
@@ -20,6 +21,7 @@ const rateLimitHandler = (message) => (req, res) => {
 const exportLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 10,
+  keyGenerator: clientKeyGenerator,
   skip: (req) => req.headers['x-k6-test'] === 'true' || process.env.NODE_ENV === 'test',
   standardHeaders: true,
   legacyHeaders: false,
@@ -30,6 +32,7 @@ const exportLimiter = rateLimit({
 const bulkEmailLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 5,
+  keyGenerator: clientKeyGenerator,
   skip: (req) => req.headers['x-k6-test'] === 'true' || process.env.NODE_ENV === 'test',
   standardHeaders: true,
   legacyHeaders: false,
@@ -40,6 +43,7 @@ const bulkEmailLimiter = rateLimit({
 const credentialResetLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
+  keyGenerator: clientKeyGenerator,
   skip: (req) => req.headers['x-k6-test'] === 'true' || process.env.NODE_ENV === 'test',
   standardHeaders: true,
   legacyHeaders: false,

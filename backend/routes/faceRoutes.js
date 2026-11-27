@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const rateLimit = require("express-rate-limit");
 const multer = require("multer");
 const path = require("path");
@@ -60,12 +60,14 @@ const uploadFaceImage = multer({
 // ------------------------------------------------------------------
 // Rate limiters (Per-User Keyed with Structured Production Logging)
 // ------------------------------------------------------------------
+const { clientKeyGenerator } = require("../middleware/rateLimiter");
+
 const faceReadLimiter = rateLimit({
   windowMs: 5 * 60 * 1000, // 5 min window
   max: 600, // Generous read capacity for loading class rosters and descriptor batches
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => req.user?._id?.toString() || req.ip,
+  keyGenerator: (req) => req.user?._id?.toString() || clientKeyGenerator(req),
   validate: { keyGeneratorIpFallback: false },
   handler: (req, res) => {
     logger.warn("Face descriptor read rate limit exceeded", {
@@ -87,7 +89,7 @@ const faceWriteLimiter = rateLimit({
   max: 150, // Capacity for marking and enrolling
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => req.user?._id?.toString() || req.ip,
+  keyGenerator: (req) => req.user?._id?.toString() || clientKeyGenerator(req),
   validate: { keyGeneratorIpFallback: false },
   handler: (req, res) => {
     logger.warn("Face attendance write rate limit exceeded", {

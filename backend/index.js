@@ -93,6 +93,7 @@ if (process.env.NODE_ENV !== 'test') {
 const requestIdMiddleware = require('./middleware/requestId');
 
 const app = express();
+app.set('trust proxy', 1);
 const path = require('path');
 
 // Request ID middleware (attaches X-Request-ID to req and res)

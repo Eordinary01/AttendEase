@@ -159,10 +159,12 @@ router.get('/tenant-info', async (req, res) => {
 });
 
 const rateLimit = require('express-rate-limit');
+const { clientKeyGenerator } = require('../middleware/rateLimiter');
 
 const searchLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 60,
+  keyGenerator: clientKeyGenerator,
   message: {
     success: false,
     message: 'Too many search requests. Please slow down.',

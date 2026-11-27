@@ -40,9 +40,12 @@ const {
   verifyEmail,
 } = require("../controllers/authController");
 
+const { clientKeyGenerator } = require('../middleware/rateLimiter');
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
+  keyGenerator: clientKeyGenerator,
   message: { success: false, message: 'Too many login attempts. Try again in 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false
@@ -51,6 +54,7 @@ const loginLimiter = rateLimit({
 const mobileLoginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
+  keyGenerator: clientKeyGenerator,
   message: { success: false, message: 'Too many mobile login attempts. Try again in 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -59,6 +63,7 @@ const mobileLoginLimiter = rateLimit({
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
+  keyGenerator: clientKeyGenerator,
   message: { success: false, message: 'Too many requests. Try again in 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false

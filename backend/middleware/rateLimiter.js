@@ -1,6 +1,22 @@
 const rateLimit = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
 const logger = require('../utils/logger');
 const { getSharedRedisClient } = require('../utils/redisClient');
+
+/**
+ * Extract client IP from RFC 7239 Forwarded header (used by Vercel/proxies)
+ * or Express req.ip (with trust proxy = 1), normalized via ipKeyGenerator.
+ */
+function clientKeyGenerator(req) {
+  const forwarded = req.headers?.forwarded;
+  if (typeof forwarded === 'string') {
+    const match = forwarded.match(/for=(?:"?\[?([^;\s",\]]+)\]?(?::\d+)?"?)/i);
+    if (match && match[1]) {
+      return ipKeyGenerator(match[1]);
+    }
+  }
+  return ipKeyGenerator(req.ip || req.socket?.remoteAddress || '127.0.0.1');
+}
 
 let RedisStore = null;
 try {
@@ -41,6 +57,7 @@ const createRateLimiter = (tenantId, planCode) => {
   return rateLimit({
     windowMs: limit.windowMs,
     max: limit.max,
+    keyGenerator: clientKeyGenerator,
     handler: (req, res) => {
       res.status(429).json({
         success: false,
@@ -79,4 +96,4 @@ const apiRateLimiter = (req, res, next) => {
 };
 
 
-module.exports = { apiRateLimiter };
+module.exports = { apiRateLimiter, clientKeyGenerator };
